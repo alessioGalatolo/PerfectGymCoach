@@ -44,7 +44,7 @@ android {
         minSdk = 26
         // wait on targeting sdk 37 as it will break volume change from watch when workout not in foreground
         targetSdk = 36
-        versionCode = 37
+        versionCode = 39
         versionName = "0.1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -63,6 +63,12 @@ android {
             isMinifyEnabled = true
             // Enables resource shrinking.
             isShrinkResources = true
+            isShrinkResources = true
+
+            // Bundle native debug symbols (from dependencies' .so files) for Play Console
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
