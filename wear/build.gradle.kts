@@ -54,7 +54,7 @@ android {
         applicationId = "agdesigns.elevatefitness"
         minSdk = 30
         targetSdk = 37
-        versionCode = 38  // cannot match app version
+        versionCode = 40  // cannot match app version
         versionName = "0.1.4" // match phone app version + eventual revisions
     }
 
@@ -65,6 +65,11 @@ android {
 
             // Enables resource shrinking.
             isShrinkResources = true
+
+            // Bundle native debug symbols (from dependencies' .so files) for Play Console
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
