@@ -7,13 +7,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.utils.largeLandscapeDirective
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberSupportingPaneSceneStrategy
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.scene.SceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -122,6 +131,11 @@ fun RootDestinationGraph(
     ) }
 
     val activity = LocalActivity.current
+    val windowInsetsDecorator = remember {
+        NavEntryDecorator<Any> { entry ->
+            Box(Modifier.fillMaxSize().recalculateWindowInsets()) { entry.Content() }
+        }
+    }
 
     NavigationSuiteScaffold(
         state = state,
@@ -172,10 +186,16 @@ fun RootDestinationGraph(
                     NavigationSuiteType.NavigationBar,
                     NavigationSuiteType.ShortNavigationBarCompact,
                     NavigationSuiteType.ShortNavigationBarMedium -> {
+                        // The scaffold only insets the bar itself; keep the FAB clear of a
+                        // navigation bar or cutout on the side (e.g. phone landscape).
+                        val fabModifier = Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
                         if (!content.showLabel) {
                             MediumFloatingActionButton(
                                 onClick = { content.onClick() },
-                                containerColor = MaterialTheme.colorScheme.primary
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                modifier = fabModifier
                             ) {
                                 Icon(
                                     imageVector = content.icon,
@@ -199,7 +219,8 @@ fun RootDestinationGraph(
                                 },
                                 expanded = true,
                                 onClick = { content.onClick() },
-                                containerColor = MaterialTheme.colorScheme.primary
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                modifier = fabModifier
                             )
                         }
                     }
@@ -253,7 +274,12 @@ fun RootDestinationGraph(
                     // Add the default decorators for managing scenes and saving state
                     rememberSaveableStateHolderNavEntryDecorator(),
                     // Then add the view model store decorator
-                    rememberViewModelStoreNavEntryDecorator()
+                    rememberViewModelStoreNavEntryDecorator(),
+                    // Window insets are window-wide, so an entry shown in a pane that does not
+                    // touch a screen edge would still pad for that edge (e.g. the right pane in
+                    // phone landscape padding for a navigation bar on the left). Recompute the
+                    // insets from where each entry is actually placed.
+                    windowInsetsDecorator
                 ),
                 entryProvider = entryProvider<Any> {
                     bottomBarEntryBuilder(

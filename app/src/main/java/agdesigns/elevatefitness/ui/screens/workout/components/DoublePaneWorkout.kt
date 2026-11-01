@@ -53,6 +53,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.recalculateWindowInsets
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -215,8 +224,13 @@ fun SharedTransitionScope.DoublePaneWorkout(
                 // instead of the image always staying pinned above the list.
                 Box(
                     Modifier
+                        .fillMaxSize()
+                        // insets are window-wide, only keep the ones this pane actually touches
+                        .recalculateWindowInsets()
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .fillMaxHeight()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
                         .clipToBounds()
                 ) {
                     val currentImageId = if (pagerState.currentPage == pagesContent.exercises.size)
@@ -401,6 +415,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
             AnimatedPane {
                 AnimatedContent(
                     targetState = rightPaneStack.lastOrNull(),
+                    // insets are window-wide, only keep the ones this pane actually touches
+                    modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
                     transitionSpec = { slideIntoContainer(
                         AnimatedContentTransitionScope.SlideDirection.Left,
                         MotionScheme.expressive().slowSpatialSpec()
@@ -655,9 +671,14 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                 }
                             ) { innerPadding ->
                                 // ---- RIGHT PANE: exercise content + bottom bar ----
+                                val layoutDirection = LocalLayoutDirection.current
                                 Column(
                                     Modifier
                                         .fillMaxHeight()
+                                        .padding(
+                                            start = innerPadding.calculateStartPadding(layoutDirection),
+                                            end = innerPadding.calculateEndPadding(layoutDirection)
+                                        )
                                         .verticalScroll(scrollState)
                                 ) {
                                     Spacer(Modifier.height(innerPadding.calculateTopPadding()))
