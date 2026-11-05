@@ -100,6 +100,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.roundToInt
+import agdesigns.elevatefitness.ui.navigation.ExerciseStatsPane
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
@@ -153,6 +161,8 @@ fun WorkoutRecap(
         state.workoutRecord != null
     ){
         val listState = rememberLazyListState()
+        // only used in the two-column layout
+        val sheetListState = rememberLazyListState()
         val records = state.olderRecords
         Scaffold(
             topBar = {
@@ -178,6 +188,9 @@ fun WorkoutRecap(
                     scope.launch {
                         listState.animateScrollToItem(0)
                     }
+                    scope.launch {
+                        sheetListState.animateScrollToItem(0)
+                    }
                 }
             )
         }) { innerPadding ->
@@ -187,396 +200,245 @@ fun WorkoutRecap(
             val otherPadding = innerPadding.minus(
                 PaddingValues(top = topPadding)
             )
-            LazyColumn(
-                state = listState,
-                contentPadding = otherPadding,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
-            ){
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Spacer(Modifier.height(topPadding))
-                    }
-                }
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            stringResource(R.string.workout_recap_praise),
-                            style = MaterialTheme.typography.headlineLargeEmphasized,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontStyle = FontStyle.Italic,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp)
-                                .padding(horizontal = 16.dp)
-                        )
-                    }
-                }
-                if (state.achievements.isNotEmpty()) {
+            // summary on the surfaceContainerHigh "header", the rest in the sheet below it
+            val headerItems: LazyListScope.() -> Unit = {
                     item {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            AchievementsCard(
-                                achievements = state.achievements,
-                                useImperialSystem = state.imperialSystem,
-                                animate = !achievementsCelebrated.value,
-                                onAnimationStarted = { achievementsCelebrated.value = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
-                                    .padding(bottom = 8.dp)
-                            )
+                            Spacer(Modifier.height(topPadding))
                         }
                     }
-                }
-                // Stats grid — 2 cards per row
-                if (state.workoutRecord != null) {
                     item {
-                        val record = state.workoutRecord!!
-                        val prev = state.previousRecord
-                        val cardPadding = dimensionResource(R.dimen.card_outside_padding)
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = cardPadding)
-                                    .padding(top = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                // Row 1: Calories + Volume
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    StatCard(
-                                        icon = {
-                                            Icon(
-                                                Icons.Outlined.LocalFireDepartment,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(28.dp)
-                                            )
-                                        },
-                                        value = stringResource(
-                                            R.string.kcal_value,
-                                            record.calories.toInt()
-                                        ),
-                                        label = stringResource(R.string.calories_burned),
-                                        trendDelta = prev?.let { record.calories - it.calories },
-                                        onHelpClick = { calorieDialogIsOpen.value = true },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    StatCard(
-                                        icon = {
-                                            Icon(
-                                                Icons.Outlined.FitnessCenter,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(28.dp)
-                                            )
-                                        },
-                                        value = maybeKgToLb(
-                                            record.volume.toFloat(),
-                                            state.imperialSystem
-                                        ).toInt()
-                                            .toString() + if (state.imperialSystem) " " + stringResource(
-                                            R.string.lb
-                                        ) else " " + stringResource(R.string.kg),
-                                        label = stringResource(R.string.volume_lifted),
-                                        trendDelta = prev?.let { (record.volume - it.volume).toFloat() },
-                                        onHelpClick = { volumeDialogIsOpen.value = true },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                // Row 2: Total time + Total sets
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    StatCard(
-                                        icon = {
-                                            Icon(
-                                                Icons.Outlined.Schedule,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(28.dp)
-                                            )
-                                        },
-                                        value = DateUtils.formatElapsedTime(record.durationSeconds)
-                                            .toString(),
-                                        label = stringResource(R.string.workout_time),
-                                        trendDelta = prev?.let { (record.durationSeconds - it.durationSeconds).toFloat() },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    val totalSets = state.exerciseRecords.sumOf { it.reps.size }
-                                    StatCard(
-                                        icon = {
-                                            Icon(
-                                                Icons.Outlined.Repeat,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(28.dp)
-                                            )
-                                        },
-                                        value = totalSets.toString(),
-                                        label = stringResource(R.string.total_sets),
-                                        trendDelta = state.previousWorkoutTotalSets?.let {
-                                            (totalSets - it).toFloat()
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                // Row 3: HR zone breakdown (only if HR data available)
-                                if (state.hasHRData && record.heartRates != null) {
-                                    HrZoneCard(
-                                        heartRates = record.heartRates,
-                                        userAge = state.userAge,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Card(
-                            shape = MaterialTheme.shapes.extraExtraLarge.copy(
-                                bottomStart = CornerSize(0.dp),
-                                bottomEnd = CornerSize(0.dp)
-                            ),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-                        ) {
-                            Spacer(Modifier.height(16.dp))
-                        }
-                    }
-                }
-                if (state.hasHRData) {
-                    item {
-                        Card(Modifier
-                            .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
-                            .padding(bottom = dimensionResource(R.dimen.card_outside_padding))
-                        ) {
-                            val cartesianLayer = rememberLineCartesianLayer(
-                                lineProvider = LineCartesianLayer.LineProvider.series(
-                                    LineCartesianLayer.rememberLine(
-                                        // Solid red line
-                                        fill = LineCartesianLayer.LineFill.single(
-                                            Fill(
-                                                vicoTheme.lineCartesianLayerColors[0]//HrLineColor
-                                            )
-                                        ),
-                                        stroke = LineCartesianLayer.LineStroke.Continuous(
-                                            thickness = 2.dp,
-                                        ),
-                                    )
-                                ),
-                                rangeProvider = object : CartesianLayerRangeProvider {
-                                    override fun getMinY(
-                                        minY: Double,
-                                        maxY: Double,
-                                        extraStore: ExtraStore
-                                    ) = state.minHR
-
-                                    override fun getMaxY(
-                                        minY: Double,
-                                        maxY: Double,
-                                        extraStore: ExtraStore
-                                    ) = state.maxHR
-                                }
-                            )
-
-                            val zoneDecorations = remember(state.userAge, state.minHR, state.maxHR) {
-                                hrZonesForAge(state.userAge).filter {
-                                    it.maxBpm > state.minHR &&
-                                            it.minBpm < state.maxHR
-                                }.map { zone ->
-                                    HorizontalBox(
-                                        y = {
-                                            maxOf(zone.minBpm, state.minHR)..minOf(
-                                                zone.maxBpm,
-                                                state.maxHR
-                                            )
-                                        },
-                                        box = ShapeComponent(
-                                            fill = Fill(zone.color.copy(alpha = 0.15f)),
-                                            shape = RectangleShape,
-                                        ),
-                                    )
-                                }
-                            }
-
                             Text(
-                                stringResource(R.string.heart_rate_bpm),
-                                style = MaterialTheme.typography.titleMediumEmphasized,
-                                color = MaterialTheme.colorScheme.tertiary,
+                                stringResource(R.string.workout_recap_praise),
+                                style = MaterialTheme.typography.headlineLargeEmphasized,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontStyle = FontStyle.Italic,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 8.dp)
-                            )
-                            val initialZoom = 0f
-                            val targetZoom = 0.05f
-                            val zoomState = rememberVicoZoomState(initialZoom = Zoom.fixed(initialZoom))
-                            val scrollState = rememberVicoScrollState(
-                                scrollEnabled = true,
-                                initialScroll = Scroll.Absolute.Start
-                            )
-                            // Show to the user that this chart can be zoom-ed in
-                            LaunchedEffect(Unit) {
-                                val delayMs = 250
-                                val easing = FastOutSlowInEasing
-                                val durationMs = 800
-
-                                delay(delayMs.toLong())
-
-                                val startTime = System.currentTimeMillis()
-                                while (true) {
-                                    val elapsed = System.currentTimeMillis() - startTime
-                                    val fraction = (elapsed.toFloat() / durationMs).coerceIn(0f, 1f)
-                                    val easedFraction = easing.transform(fraction)
-
-                                    // Interpolate from initialZoom down to 1f (Zoom.Content equivalent)
-                                    val currentZoom = initialZoom + (targetZoom - initialZoom) * easedFraction
-                                    zoomState.zoom(Zoom.fixed(currentZoom))
-                                    scrollState.scroll(Scroll.Absolute.Start)
-
-                                    if (fraction >= 1f) break
-                                    delay(16L) // ~60fps
-                                }
-                            }
-                            CartesianChartHost(
-                                chart = rememberCartesianChart(
-                                    cartesianLayer,
-                                    decorations = zoneDecorations,
-                                    startAxis = VerticalAxis.rememberStart(
-                                        itemPlacer = remember {
-                                            VerticalAxis.ItemPlacer.step(step = { 20.0 })
-                                        }
-                                    ),
-                                    bottomAxis = HorizontalAxis.rememberBottom(
-                                        valueFormatter = CartesianValueFormatter { _, value, _ ->
-                                            // put exercise names
-                                            state.secondsToExercise[value.toInt()]?.name ?: "."
-                                        },
-                                        label = rememberAxisLabelComponent(
-                                            TextStyle(vicoTheme.textColor, 8.sp, textAlign = TextAlign.Center),
-                                            lineCount = 2
-                                        ),
-                                        itemPlacer = remember {
-                                            FilteredHorizontalAxisItemPlacer(
-                                                allowedXValues =
-                                                    state.secondsToExercise.toList().groupBy {
-                                                        it.second
-                                                    }.map {
-                                                        it.value.minOf { it.first }.toDouble()
-                                                    }
-                                            )
-                                        }
-                                    )
-                                ),
-                                modelProducer = state.hrChartProducer,
-                                modifier = Modifier.padding(8.dp),
-                                scrollState = scrollState,
-                                zoomState = zoomState,
-                                animateIn = false
+                                    .padding(16.dp)
+                                    .padding(horizontal = 16.dp)
                             )
                         }
                     }
-                }
-                item {
-                    Text(
-                        stringResource(R.string.progression_over_time),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        textAlign = TextAlign.Start,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 8.dp)
-                    )
-                }
-                item{
-                    if (records.size > 1) {
-                        val pagerState = rememberPagerState(pageCount = { 4 })
-
-                        val titles = listOf(
-                            "${stringResource(R.string.volume)} (${
-                                if (state.imperialSystem) stringResource(
-                                    R.string.lb
-                                ) else stringResource(R.string.kg)
-                            })",
-                            stringResource(R.string.intensity_percent_label),
-                            stringResource(R.string.calories_kcal_label),
-                            stringResource(R.string.workout_time_minutes_label),
-                        )
-                        val legend = listOf(
-                            listOf(
-                                "", // This was transferred to title
-                                stringResource(R.string.this_workout)
-                            ),
-                            listOf(
-                                "", // This was transferred to title
-                                stringResource(R.string.this_workout)
-                            ),
-                            listOf(
-                                "", // This was transferred to title
-                                stringResource(R.string.this_workout)
-                            ),
-                            listOf(
-                                stringResource(R.string.workout_time_minutes_label),
-                                stringResource(R.string.workout_active_time_minutes_label),
-                                stringResource(R.string.this_workout),
-                            )
-                        )
-                        HorizontalPager(
-                            state = pagerState,
-                        ) { page ->
-                            Card(Modifier.padding(horizontal = dimensionResource(R.dimen.card_outside_padding))) {
-                                val formatter = DateTimeFormatter.ofPattern("d MMM")
-                                val legendItemLabelComponent = rememberTextComponent(
-                                    TextStyle(vicoTheme.textColor)
+                    if (state.achievements.isNotEmpty()) {
+                        item {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                AchievementsCard(
+                                    achievements = state.achievements,
+                                    useImperialSystem = state.imperialSystem,
+                                    animate = !achievementsCelebrated.value,
+                                    onAnimationStarted = { achievementsCelebrated.value = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                        .padding(bottom = 8.dp)
                                 )
-                                val colors = vicoTheme.lineCartesianLayerColors.drop(1)
-                                val primaryColor = vicoTheme.lineCartesianLayerColors[0]
-                                val cartesianLayer = when (page) {
-                                    // calories chart is column, others are lines
-                                    2 -> rememberColumnCartesianLayer(
-                                        columnProvider = columnProviderWithHighlight(
-                                            baseShape = MaterialTheme.shapes.extraSmall,
-                                            baseColor = MaterialTheme.colorScheme.secondary,
-                                            highlightKey = CurrentColumnKey
+                            }
+                        }
+                    }
+                    // Stats grid — 2 cards per row
+                    if (state.workoutRecord != null) {
+                        item {
+                            val record = state.workoutRecord!!
+                            val prev = state.previousRecord
+                            val cardPadding = dimensionResource(R.dimen.card_outside_padding)
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = cardPadding)
+                                        .padding(top = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    // Row 1: Calories + Volume
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        StatCard(
+                                            icon = {
+                                                Icon(
+                                                    Icons.Outlined.LocalFireDepartment,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            },
+                                            value = stringResource(
+                                                R.string.kcal_value,
+                                                record.calories.toInt()
+                                            ),
+                                            label = stringResource(R.string.calories_burned),
+                                            trendDelta = prev?.let { record.calories - it.calories },
+                                            onHelpClick = { calorieDialogIsOpen.value = true },
+                                            modifier = Modifier.weight(1f)
                                         )
-                                    )
+                                        StatCard(
+                                            icon = {
+                                                Icon(
+                                                    Icons.Outlined.FitnessCenter,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            },
+                                            value = maybeKgToLb(
+                                                record.volume.toFloat(),
+                                                state.imperialSystem
+                                            ).toInt()
+                                                .toString() + if (state.imperialSystem) " " + stringResource(
+                                                R.string.lb
+                                            ) else " " + stringResource(R.string.kg),
+                                            label = stringResource(R.string.volume_lifted),
+                                            trendDelta = prev?.let { (record.volume - it.volume).toFloat() },
+                                            onHelpClick = { volumeDialogIsOpen.value = true },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    // Row 2: Total time + Total sets
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        StatCard(
+                                            icon = {
+                                                Icon(
+                                                    Icons.Outlined.Schedule,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            },
+                                            value = DateUtils.formatElapsedTime(record.durationSeconds)
+                                                .toString(),
+                                            label = stringResource(R.string.workout_time),
+                                            trendDelta = prev?.let { (record.durationSeconds - it.durationSeconds).toFloat() },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        val totalSets = state.exerciseRecords.sumOf { it.reps.size }
+                                        StatCard(
+                                            icon = {
+                                                Icon(
+                                                    Icons.Outlined.Repeat,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(28.dp)
+                                                )
+                                            },
+                                            value = totalSets.toString(),
+                                            label = stringResource(R.string.total_sets),
+                                            trendDelta = state.previousWorkoutTotalSets?.let {
+                                                (totalSets - it).toFloat()
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    // Row 3: HR zone breakdown (only if HR data available)
+                                    if (state.hasHRData && record.heartRates != null) {
+                                        HrZoneCard(
+                                            heartRates = record.heartRates,
+                                            userAge = state.userAge,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+            }
+            val sheetTopItems: LazyListScope.() -> Unit = {
+                    item {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Card(
+                                shape = MaterialTheme.shapes.extraExtraLarge.copy(
+                                    bottomStart = CornerSize(0.dp),
+                                    bottomEnd = CornerSize(0.dp)
+                                ),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ),
+                                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+                            ) {
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
+                    }
+            }
+            val sheetItems: LazyListScope.() -> Unit = {
+                    if (state.hasHRData) {
+                        item {
+                            Card(Modifier
+                                .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                .padding(bottom = dimensionResource(R.dimen.card_outside_padding))
+                            ) {
+                                val cartesianLayer = rememberLineCartesianLayer(
+                                    lineProvider = LineCartesianLayer.LineProvider.series(
+                                        LineCartesianLayer.rememberLine(
+                                            // Solid red line
+                                            fill = LineCartesianLayer.LineFill.single(
+                                                Fill(
+                                                    vicoTheme.lineCartesianLayerColors[0]//HrLineColor
+                                                )
+                                            ),
+                                            stroke = LineCartesianLayer.LineStroke.Continuous(
+                                                thickness = 2.dp,
+                                            ),
+                                        )
+                                    ),
+                                    rangeProvider = object : CartesianLayerRangeProvider {
+                                        override fun getMinY(
+                                            minY: Double,
+                                            maxY: Double,
+                                            extraStore: ExtraStore
+                                        ) = state.minHR
 
-                                    else -> rememberLineCartesianLayer(
-                                        lineProviderWithHighlight()
-                                    )
+                                        override fun getMaxY(
+                                            minY: Double,
+                                            maxY: Double,
+                                            extraStore: ExtraStore
+                                        ) = state.maxHR
+                                    }
+                                )
+
+                                val zoneDecorations = remember(state.userAge, state.minHR, state.maxHR) {
+                                    hrZonesForAge(state.userAge).filter {
+                                        it.maxBpm > state.minHR &&
+                                                it.minBpm < state.maxHR
+                                    }.map { zone ->
+                                        HorizontalBox(
+                                            y = {
+                                                maxOf(zone.minBpm, state.minHR)..minOf(
+                                                    zone.maxBpm,
+                                                    state.maxHR
+                                                )
+                                            },
+                                            box = ShapeComponent(
+                                                fill = Fill(zone.color.copy(alpha = 0.15f)),
+                                                shape = RectangleShape,
+                                            ),
+                                        )
+                                    }
                                 }
 
-                                val shapePill = MaterialTheme.shapes.extraExtraLarge
                                 Text(
-                                    titles.getOrNull(page) ?: "",
+                                    stringResource(R.string.heart_rate_bpm),
                                     style = MaterialTheme.typography.titleMediumEmphasized,
                                     color = MaterialTheme.colorScheme.tertiary,
                                     textAlign = TextAlign.Center,
@@ -584,248 +446,398 @@ fun WorkoutRecap(
                                         .fillMaxWidth()
                                         .padding(top = 8.dp)
                                 )
+                                val initialZoom = 0f
+                                val targetZoom = 0.05f
+                                val zoomState = rememberVicoZoomState(initialZoom = Zoom.fixed(initialZoom))
+                                val scrollState = rememberVicoScrollState(
+                                    scrollEnabled = true,
+                                    initialScroll = Scroll.Absolute.Start
+                                )
+                                // Show to the user that this chart can be zoom-ed in
+                                LaunchedEffect(Unit) {
+                                    val delayMs = 250
+                                    val easing = FastOutSlowInEasing
+                                    val durationMs = 800
+
+                                    delay(delayMs.toLong())
+
+                                    val startTime = System.currentTimeMillis()
+                                    while (true) {
+                                        val elapsed = System.currentTimeMillis() - startTime
+                                        val fraction = (elapsed.toFloat() / durationMs).coerceIn(0f, 1f)
+                                        val easedFraction = easing.transform(fraction)
+
+                                        // Interpolate from initialZoom down to 1f (Zoom.Content equivalent)
+                                        val currentZoom = initialZoom + (targetZoom - initialZoom) * easedFraction
+                                        zoomState.zoom(Zoom.fixed(currentZoom))
+                                        scrollState.scroll(Scroll.Absolute.Start)
+
+                                        if (fraction >= 1f) break
+                                        delay(16L) // ~60fps
+                                    }
+                                }
                                 CartesianChartHost(
                                     chart = rememberCartesianChart(
                                         cartesianLayer,
+                                        decorations = zoneDecorations,
                                         startAxis = VerticalAxis.rememberStart(
-                                            valueFormatter = CartesianValueFormatter { context, value, _ ->
-                                                val maxY = context.ranges.getYRange(null).maxY
-                                                when (page) {
-                                                    // volume, should be in tens of thousands
-                                                    0 -> if (maxY > 1000.0) "${value / 1000.0}K" else value.toString()
-                                                    1 -> value.toInt().toString()
-                                                    2 -> value.toInt().toString()
-                                                    3 -> "${(value).toInt()}"
-                                                    else -> value.toString()
-                                                }
-                                            },
                                             itemPlacer = remember {
-                                                VerticalAxis.ItemPlacer.step({
-                                                    5.0
-                                                })
+                                                VerticalAxis.ItemPlacer.step(step = { 20.0 })
                                             }
                                         ),
                                         bottomAxis = HorizontalAxis.rememberBottom(
                                             valueFormatter = CartesianValueFormatter { _, value, _ ->
-                                                state.index2date[value.toInt()]?.format(
-                                                    formatter
-                                                )
-                                                    ?: value.toString() // fall back to value, empty string crashes stuff
+                                                // put exercise names
+                                                state.secondsToExercise[value.toInt()]?.name ?: "."
                                             },
-                                        ),
-                                        legend =
-                                            rememberHorizontalLegend(
-                                                items = { extraStore ->
-                                                    val currentLegend =
-                                                        legend.getOrNull(page) ?: emptyList()
-
-                                                    currentLegend.forEachIndexed { index, label ->
-                                                        if (label.isBlank()) return@forEachIndexed
-                                                        val highlights = extraStore.getOrNull(
-                                                            highlightSeriesKey
-                                                        ) ?: emptyList()
-                                                        val color =
-                                                            if (highlights.contains(index)) {
-                                                                primaryColor
-                                                            } else {
-                                                                colors[index % colors.size]
-                                                            }
-                                                        val shape = if (
-                                                        // calories chart has opposite shapes
-                                                            (page == 1 && !highlights.contains(
-                                                                index
-                                                            ))
-                                                            || (page != 1 && highlights.contains(
-                                                                index
-                                                            ))
-                                                        ) {
-                                                            RoundedCornerShape(2.0.dp)
-                                                        } else
-                                                            shapePill
-                                                        add(
-                                                            LegendItem(
-                                                                ShapeComponent(
-                                                                    fill = Fill(color),
-                                                                    shape = shape
-                                                                ),
-                                                                legendItemLabelComponent,
-                                                                label,
-                                                            )
-                                                        )
-                                                    }
-                                                },
-                                                padding = Insets(start = 8.dp, top = 16.dp),
+                                            label = rememberAxisLabelComponent(
+                                                TextStyle(vicoTheme.textColor, 8.sp, textAlign = TextAlign.Center),
+                                                lineCount = 2
                                             ),
-                                        marker = rememberDefaultCartesianMarker(
-                                            label = rememberTextComponent(
-                                                style = TextStyle(
-                                                    MaterialTheme.colorScheme.onSurface,
-                                                    textAlign = TextAlign.Center
-                                                ),
-                                                padding = Insets(8.dp, 4.dp),
-                                                background = rememberShapeComponent(
-                                                    fill = Fill(MaterialTheme.colorScheme.background),
-                                                    shape = MaterialTheme.shapes.medium,
-                                                ),
-                                            ),
-                                            // the reason we need a custom value formatter (instead of
-                                            // the default) is because current workout has two entries
-                                            // in the graph and the default formatter would show both
-                                            valueFormatter = remember {
-                                                DefaultCartesianMarker.ValueFormatter { _, targets ->
-                                                    targets.firstOrNull()?.let { target ->
-                                                        when (target) {
-                                                            is ColumnCartesianLayerMarkerTarget -> {
-                                                                target.columns.map {
-                                                                    it.entry.y.toInt()
-                                                                        .toString()
-                                                                }.distinct().joinToString(", ")
-                                                            }
-
-                                                            is LineCartesianLayerMarkerTarget -> {
-                                                                target.points.map {
-                                                                    it.entry.y.toInt()
-                                                                        .toString()
-                                                                }.distinct().joinToString(", ")
-                                                            }
-
-                                                            else -> {
-                                                                Log.w(
-                                                                    "WorkoutRecap",
-                                                                    "Probably tried to format a target of CandlestickCartesianLayerMarkerTarget which is not implemented"
-                                                                )
-                                                                ""
-                                                            }
+                                            itemPlacer = remember {
+                                                FilteredHorizontalAxisItemPlacer(
+                                                    allowedXValues =
+                                                        state.secondsToExercise.toList().groupBy {
+                                                            it.second
+                                                        }.map {
+                                                            it.value.minOf { it.first }.toDouble()
                                                         }
-                                                    } ?: ""
-                                                }
+                                                )
                                             }
-                                        ),
+                                        )
                                     ),
-                                    modelProducer = when (page) {
-                                        0 -> state.volumeChartProducer
-                                        1 -> state.intensityChartProducer
-                                        2 -> state.caloriesChartProducer
-                                        3 -> state.timeChartProducer
-                                        else -> state.volumeChartProducer // should not happen
-                                    },
+                                    modelProducer = state.hrChartProducer,
                                     modifier = Modifier.padding(8.dp),
-                                    scrollState = rememberVicoScrollState(
-                                        scrollEnabled = false, // TODO: should not enable scroll inside a horizontal pager
-                                        initialScroll = Scroll.Absolute.End // FIXME: scroll to current workout instead
-                                    ),
+                                    scrollState = scrollState,
+                                    zoomState = zoomState,
+                                    animateIn = false
                                 )
                             }
                         }
-                        Column(Modifier.fillMaxWidth()) {
-                            HorizontalPagerIndicator(
-                                pagerState = pagerState,
-                                pageCount = pagerState.pageCount,
-                                modifier = Modifier
-                                    .padding(8.dp)
-                                    .align(Alignment.CenterHorizontally)
-                            )
-                        }
-                    } else {
+                    }
+                    item {
                         Text(
-                            stringResource(R.string.no_analytics),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 128.dp),
-                            color = MaterialTheme.colorScheme.outline
+                            stringResource(R.string.progression_over_time),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            textAlign = TextAlign.Start,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 8.dp)
                         )
                     }
-                }
-                // Health Connect export card
-                if (state.isHealthConnectAvailable && state.workoutRecord != null) {
-                    item {
-                        val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
-                            PermissionController.createRequestPermissionResultContract()
-                        ) {
-                            viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
-                        }
-                        Card(
-                            modifier = Modifier
-                                .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
-                                .padding(top = 16.dp)
-                                .fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_health_connect_logo),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .padding(end = 8.dp),
-                                    tint = Color.Unspecified
+                    item{
+                        if (records.size > 1) {
+                            val pagerState = rememberPagerState(pageCount = { 4 })
+
+                            val titles = listOf(
+                                "${stringResource(R.string.volume)} (${
+                                    if (state.imperialSystem) stringResource(
+                                        R.string.lb
+                                    ) else stringResource(R.string.kg)
+                                })",
+                                stringResource(R.string.intensity_percent_label),
+                                stringResource(R.string.calories_kcal_label),
+                                stringResource(R.string.workout_time_minutes_label),
+                            )
+                            val legend = listOf(
+                                listOf(
+                                    "", // This was transferred to title
+                                    stringResource(R.string.this_workout)
+                                ),
+                                listOf(
+                                    "", // This was transferred to title
+                                    stringResource(R.string.this_workout)
+                                ),
+                                listOf(
+                                    "", // This was transferred to title
+                                    stringResource(R.string.this_workout)
+                                ),
+                                listOf(
+                                    stringResource(R.string.workout_time_minutes_label),
+                                    stringResource(R.string.workout_active_time_minutes_label),
+                                    stringResource(R.string.this_workout),
                                 )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        stringResource(R.string.health_connect_title),
-                                        style = MaterialTheme.typography.titleSmall
+                            )
+                            HorizontalPager(
+                                state = pagerState,
+                            ) { page ->
+                                Card(Modifier.padding(horizontal = dimensionResource(R.dimen.card_outside_padding))) {
+                                    val formatter = DateTimeFormatter.ofPattern("d MMM")
+                                    val legendItemLabelComponent = rememberTextComponent(
+                                        TextStyle(vicoTheme.textColor)
                                     )
-                                    Text(
-                                        when (state.healthConnectExportStatus) {
-                                            HealthConnectExportStatus.EXPORTED ->
-                                                stringResource(R.string.health_connect_exported)
-
-                                            HealthConnectExportStatus.ERROR ->
-                                                stringResource(R.string.health_connect_export_error)
-
-                                            else -> stringResource(R.string.health_connect_export_prompt)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    if (state.healthConnectExportStatus == HealthConnectExportStatus.ERROR) {
-                                        state.healthConnectExportError?.let { error ->
-                                            Text(
-                                                error,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.error
+                                    val colors = vicoTheme.lineCartesianLayerColors.drop(1)
+                                    val primaryColor = vicoTheme.lineCartesianLayerColors[0]
+                                    val cartesianLayer = when (page) {
+                                        // calories chart is column, others are lines
+                                        2 -> rememberColumnCartesianLayer(
+                                            columnProvider = columnProviderWithHighlight(
+                                                baseShape = MaterialTheme.shapes.extraSmall,
+                                                baseColor = MaterialTheme.colorScheme.secondary,
+                                                highlightKey = CurrentColumnKey
                                             )
-                                        }
-                                    }
-                                }
-                                when (state.healthConnectExportStatus) {
-                                    HealthConnectExportStatus.EXPORTING -> {
-                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                                    }
+                                        )
 
-                                    HealthConnectExportStatus.EXPORTED -> {
-                                        Icon(
-                                            Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
+                                        else -> rememberLineCartesianLayer(
+                                            lineProviderWithHighlight()
                                         )
                                     }
 
-                                    HealthConnectExportStatus.ERROR -> {
-                                        TextButton(onClick = {
-                                            viewModel.onEvent(RecapEvent.ExportToHealthConnect)
-                                        }) {
-                                            Text(stringResource(R.string.health_connect_retry))
+                                    val shapePill = MaterialTheme.shapes.extraExtraLarge
+                                    Text(
+                                        titles.getOrNull(page) ?: "",
+                                        style = MaterialTheme.typography.titleMediumEmphasized,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp)
+                                    )
+                                    CartesianChartHost(
+                                        chart = rememberCartesianChart(
+                                            cartesianLayer,
+                                            startAxis = VerticalAxis.rememberStart(
+                                                valueFormatter = CartesianValueFormatter { context, value, _ ->
+                                                    val maxY = context.ranges.getYRange(null).maxY
+                                                    when (page) {
+                                                        // volume, should be in tens of thousands
+                                                        0 -> if (maxY > 1000.0) "${value / 1000.0}K" else value.toString()
+                                                        1 -> value.toInt().toString()
+                                                        2 -> value.toInt().toString()
+                                                        3 -> "${(value).toInt()}"
+                                                        else -> value.toString()
+                                                    }
+                                                },
+                                                itemPlacer = remember {
+                                                    VerticalAxis.ItemPlacer.step({
+                                                        5.0
+                                                    })
+                                                }
+                                            ),
+                                            bottomAxis = HorizontalAxis.rememberBottom(
+                                                valueFormatter = CartesianValueFormatter { _, value, _ ->
+                                                    state.index2date[value.toInt()]?.format(
+                                                        formatter
+                                                    )
+                                                        ?: value.toString() // fall back to value, empty string crashes stuff
+                                                },
+                                            ),
+                                            legend =
+                                                rememberHorizontalLegend(
+                                                    items = { extraStore ->
+                                                        val currentLegend =
+                                                            legend.getOrNull(page) ?: emptyList()
+
+                                                        currentLegend.forEachIndexed { index, label ->
+                                                            if (label.isBlank()) return@forEachIndexed
+                                                            val highlights = extraStore.getOrNull(
+                                                                highlightSeriesKey
+                                                            ) ?: emptyList()
+                                                            val color =
+                                                                if (highlights.contains(index)) {
+                                                                    primaryColor
+                                                                } else {
+                                                                    colors[index % colors.size]
+                                                                }
+                                                            val shape = if (
+                                                            // calories chart has opposite shapes
+                                                                (page == 1 && !highlights.contains(
+                                                                    index
+                                                                ))
+                                                                || (page != 1 && highlights.contains(
+                                                                    index
+                                                                ))
+                                                            ) {
+                                                                RoundedCornerShape(2.0.dp)
+                                                            } else
+                                                                shapePill
+                                                            add(
+                                                                LegendItem(
+                                                                    ShapeComponent(
+                                                                        fill = Fill(color),
+                                                                        shape = shape
+                                                                    ),
+                                                                    legendItemLabelComponent,
+                                                                    label,
+                                                                )
+                                                            )
+                                                        }
+                                                    },
+                                                    padding = Insets(start = 8.dp, top = 16.dp),
+                                                ),
+                                            marker = rememberDefaultCartesianMarker(
+                                                label = rememberTextComponent(
+                                                    style = TextStyle(
+                                                        MaterialTheme.colorScheme.onSurface,
+                                                        textAlign = TextAlign.Center
+                                                    ),
+                                                    padding = Insets(8.dp, 4.dp),
+                                                    background = rememberShapeComponent(
+                                                        fill = Fill(MaterialTheme.colorScheme.background),
+                                                        shape = MaterialTheme.shapes.medium,
+                                                    ),
+                                                ),
+                                                // the reason we need a custom value formatter (instead of
+                                                // the default) is because current workout has two entries
+                                                // in the graph and the default formatter would show both
+                                                valueFormatter = remember {
+                                                    DefaultCartesianMarker.ValueFormatter { _, targets ->
+                                                        targets.firstOrNull()?.let { target ->
+                                                            when (target) {
+                                                                is ColumnCartesianLayerMarkerTarget -> {
+                                                                    target.columns.map {
+                                                                        it.entry.y.toInt()
+                                                                            .toString()
+                                                                    }.distinct().joinToString(", ")
+                                                                }
+
+                                                                is LineCartesianLayerMarkerTarget -> {
+                                                                    target.points.map {
+                                                                        it.entry.y.toInt()
+                                                                            .toString()
+                                                                    }.distinct().joinToString(", ")
+                                                                }
+
+                                                                else -> {
+                                                                    Log.w(
+                                                                        "WorkoutRecap",
+                                                                        "Probably tried to format a target of CandlestickCartesianLayerMarkerTarget which is not implemented"
+                                                                    )
+                                                                    ""
+                                                                }
+                                                            }
+                                                        } ?: ""
+                                                    }
+                                                }
+                                            ),
+                                        ),
+                                        modelProducer = when (page) {
+                                            0 -> state.volumeChartProducer
+                                            1 -> state.intensityChartProducer
+                                            2 -> state.caloriesChartProducer
+                                            3 -> state.timeChartProducer
+                                            else -> state.volumeChartProducer // should not happen
+                                        },
+                                        modifier = Modifier.padding(8.dp),
+                                        scrollState = rememberVicoScrollState(
+                                            scrollEnabled = false, // TODO: should not enable scroll inside a horizontal pager
+                                            initialScroll = Scroll.Absolute.End // FIXME: scroll to current workout instead
+                                        ),
+                                    )
+                                }
+                            }
+                            Column(Modifier.fillMaxWidth()) {
+                                HorizontalPagerIndicator(
+                                    pagerState = pagerState,
+                                    pageCount = pagerState.pageCount,
+                                    modifier = Modifier
+                                        .padding(8.dp)
+                                        .align(Alignment.CenterHorizontally)
+                                )
+                            }
+                        } else {
+                            Text(
+                                stringResource(R.string.no_analytics),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 128.dp),
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+                    // Health Connect export card
+                    if (state.isHealthConnectAvailable && state.workoutRecord != null) {
+                        item {
+                            val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
+                                PermissionController.createRequestPermissionResultContract()
+                            ) {
+                                viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
+                            }
+                            Card(
+                                modifier = Modifier
+                                    .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                    .padding(top = 16.dp)
+                                    .fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .padding(16.dp)
+                                        .fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_health_connect_logo),
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .padding(end = 8.dp),
+                                        tint = Color.Unspecified
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            stringResource(R.string.health_connect_title),
+                                            style = MaterialTheme.typography.titleSmall
+                                        )
+                                        Text(
+                                            when (state.healthConnectExportStatus) {
+                                                HealthConnectExportStatus.EXPORTED ->
+                                                    stringResource(R.string.health_connect_exported)
+
+                                                HealthConnectExportStatus.ERROR ->
+                                                    stringResource(R.string.health_connect_export_error)
+
+                                                else -> stringResource(R.string.health_connect_export_prompt)
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (state.healthConnectExportStatus == HealthConnectExportStatus.ERROR) {
+                                            state.healthConnectExportError?.let { error ->
+                                                Text(
+                                                    error,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            }
                                         }
                                     }
+                                    when (state.healthConnectExportStatus) {
+                                        HealthConnectExportStatus.EXPORTING -> {
+                                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                        }
 
-                                    HealthConnectExportStatus.NOT_EXPORTED -> {
-                                        if (state.hasHealthConnectPermissions) {
+                                        HealthConnectExportStatus.EXPORTED -> {
+                                            Icon(
+                                                Icons.Default.CheckCircle,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+
+                                        HealthConnectExportStatus.ERROR -> {
                                             TextButton(onClick = {
                                                 viewModel.onEvent(RecapEvent.ExportToHealthConnect)
                                             }) {
-                                                Text(stringResource(R.string.health_connect_export))
+                                                Text(stringResource(R.string.health_connect_retry))
                                             }
-                                        } else {
-                                            TextButton(onClick = {
-                                                healthConnectPermissionsLauncher.launch(
-                                                    HealthConnectRepository.REQUIRED_PERMISSIONS
-                                                )
-                                            }) {
-                                                Text(stringResource(R.string.health_connect_connect_and_export))
+                                        }
+
+                                        HealthConnectExportStatus.NOT_EXPORTED -> {
+                                            if (state.hasHealthConnectPermissions) {
+                                                TextButton(onClick = {
+                                                    viewModel.onEvent(RecapEvent.ExportToHealthConnect)
+                                                }) {
+                                                    Text(stringResource(R.string.health_connect_export))
+                                                }
+                                            } else {
+                                                TextButton(onClick = {
+                                                    healthConnectPermissionsLauncher.launch(
+                                                        HealthConnectRepository.REQUIRED_PERMISSIONS
+                                                    )
+                                                }) {
+                                                    Text(stringResource(R.string.health_connect_connect_and_export))
+                                                }
                                             }
                                         }
                                     }
@@ -833,52 +845,118 @@ fun WorkoutRecap(
                             }
                         }
                     }
-                }
 
-                if (state.exerciseRecords.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.workout_history),
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .padding(top = 16.dp, bottom = 8.dp)
+                    if (state.exerciseRecords.isNotEmpty()) {
+                        item {
+                            Text(
+                                stringResource(R.string.workout_history),
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .padding(horizontal = 16.dp)
+                                    .padding(top = 16.dp, bottom = 8.dp)
+                            )
+                        }
+                        ExerciseRecordsList(
+                            state.imperialSystem,
+                            exerciseRecordsWithImage = state.exerciseRecords,
+                            onRecordClick = { recordId ->
+                                val exerciseId =
+                                    state.exerciseRecords.find { it.recordId == recordId }?.extExerciseId
+                                if (exerciseId != null) {
+                                    navigator.navigate(
+                                        ExerciseStatsDestination(
+                                            exerciseId = exerciseId,
+                                            pane = ExerciseStatsPane.HistoryExtra
+                                        )
+                                    )
+                                }
+                            },
+                            extraContent = { exercise ->
+                                // an exercise may have several records, show its badges on the first one
+                                val firstRecordId = state.exerciseRecords
+                                    .first { it.extExerciseId == exercise.extExerciseId }.recordId
+                                if (exercise.recordId == firstRecordId)
+                                    ExerciseAchievementBadges(
+                                        state.achievements.filter { it.extExerciseId == exercise.extExerciseId }
+                                    )
+                                state.exerciseHeartRates[exercise.recordId]?.let { heartRates ->
+                                    ExerciseHeartRate(heartRates)
+                                }
+                            }
                         )
                     }
-                    ExerciseRecordsList(
-                        state.imperialSystem,
-                        exerciseRecordsWithImage = state.exerciseRecords,
-                        onRecordClick = { recordId ->
-                            val exerciseId =
-                                state.exerciseRecords.find { it.recordId == recordId }?.extExerciseId
-                            if (exerciseId != null) {
-                                navigator.navigate(
-                                    ExerciseStatsDestination(exerciseId = exerciseId)
-                                )
-                            }
-                        },
-                        extraContent = { exercise ->
-                            // an exercise may have several records, show its badges on the first one
-                            val firstRecordId = state.exerciseRecords
-                                .first { it.extExerciseId == exercise.extExerciseId }.recordId
-                            if (exercise.recordId == firstRecordId)
-                                ExerciseAchievementBadges(
-                                    state.achievements.filter { it.extExerciseId == exercise.extExerciseId }
-                                )
-                            state.exerciseHeartRates[exercise.recordId]?.let { heartRates ->
-                                ExerciseHeartRate(heartRates)
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+            }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                if (maxWidth >= RecapTwoColumnMinWidth) {
+                    // Wide layout: the header becomes a column on the left and the sheet a
+                    // column on the right, each scrolling on its own
+                    val layoutDirection = LocalLayoutDirection.current
+                    Row(
+                        Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    ) {
+                        LazyColumn(
+                            state = listState,
+                            contentPadding = PaddingValues(
+                                start = otherPadding.calculateStartPadding(layoutDirection),
+                                bottom = otherPadding.calculateBottomPadding() + 16.dp
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            headerItems()
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = MaterialTheme.shapes.extraExtraLarge.copy(
+                                topEnd = CornerSize(0.dp),
+                                bottomStart = CornerSize(0.dp),
+                                bottomEnd = CornerSize(0.dp)
+                            ),
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .fillMaxHeight()
+                                .padding(top = topPadding)
+                        ) {
+                            LazyColumn(
+                                state = sheetListState,
+                                contentPadding = PaddingValues(
+                                    end = otherPadding.calculateEndPadding(layoutDirection),
+                                    top = 16.dp,
+                                    bottom = otherPadding.calculateBottomPadding()
+                                ),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                sheetItems()
                             }
                         }
-                    )
-                }
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    }
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = otherPadding,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    ) {
+                        headerItems()
+                        sheetTopItems()
+                        sheetItems()
+                    }
                 }
             }
         }
     }
 }
+
+// The recap is often shown in a detail pane, so it needs more room than other screens to split
+private val RecapTwoColumnMinWidth = 840.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

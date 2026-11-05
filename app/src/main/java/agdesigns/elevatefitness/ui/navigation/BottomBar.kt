@@ -1,6 +1,7 @@
 package agdesigns.elevatefitness.ui.navigation
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.screens.history.History
 import agdesigns.elevatefitness.ui.screens.home.Home
 import agdesigns.elevatefitness.ui.screens.profile.Profile
@@ -74,13 +75,30 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
                 fabHeight = fabOverlapHeight,
             )
         }
-        entry<HistoryDestination>(metadata = FadeTransition + ListDetailSceneStrategy.listPane(sceneKey = HistoryDetailSceneKey)) {
+        entry<HistoryDestination>(
+            metadata = FadeTransition + ListDetailSceneStrategy.listPane(
+                sceneKey = HistoryDetailSceneKey,
+                detailPlaceholder = {
+                    EmptyScreenInfo(
+                        Icons.Default.History,
+                        R.string.no_workout_selected,
+                        titleRes = R.string.no_workout_selected,
+                        subtitleRes = R.string.no_workout_selected_info
+                    )
+                }
+                // Not a detail pane, but makes History render with the placeholder on the right
+                // on wide layouts instead of a stretched list
+            ) + mapOf(DETAIL_PANE_METADATA_KEY to true)
+        ) {
             History(
                 navigator = destinationsNavigator,
                 refreshContentRequest = refreshContentFlow
             )
         }
-        entry<StatisticsDestination>(metadata = FadeTransition) {
+        // Only split when an exercise is opened: alone, Statistics uses the whole width
+        entry<StatisticsDestination>(
+            metadata = FadeTransition + ListDetailSceneStrategy.listPane(sceneKey = StatisticsDetailSceneKey)
+        ) {
             Statistics(
                 navigator = destinationsNavigator,
                 refreshContentRequest = refreshContentFlow

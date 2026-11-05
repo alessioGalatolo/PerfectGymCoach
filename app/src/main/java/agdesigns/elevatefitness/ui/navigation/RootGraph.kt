@@ -111,7 +111,7 @@ fun RootDestinationGraph(
 
     val innerListDetail = rememberListDetailSceneStrategy<Any>(
         backNavigationBehavior = BackNavigationBehavior.PopUntilContentChange,
-        directive = largeLandscapeDirective(currentWindowAdaptiveInfoV2())
+        directive = largeLandscapeDirective()
     )
     // Only activate the list-detail two-pane layout when a detailPane entry (marked with
     // DETAIL_PANE_METADATA_KEY) is actually in the back stack. Without this guard, any listPane
@@ -122,8 +122,16 @@ fun RootDestinationGraph(
             else with(innerListDetail) { calculateScene(entries) }
         }
     }
+    // Full-screen forms float as dialogs on large windows (but not on phones in landscape)
+    val showFormsAsDialogs = currentWindowAdaptiveInfoV2().windowSizeClass.let {
+        it.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
+                it.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    }
+    val dialogSceneStrategy = remember(showFormsAsDialogs) {
+        AdaptiveDialogSceneStrategy<Any>(showFormsAsDialogs)
+    }
     val supportingPaneSceneStrategy = rememberSupportingPaneSceneStrategy<Any>(
-        directive = largeLandscapeDirective(currentWindowAdaptiveInfoV2())
+        directive = largeLandscapeDirective()
     )
     val refreshContentFlow = remember { MutableSharedFlow<Any>(
         replay = 0,      // Number of values replayed to new subscribers
@@ -311,6 +319,7 @@ fun RootDestinationGraph(
                 modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
                 onBack = { if (navigator.navigateUp()) activity?.finish() },
                 sceneStrategies = listOf(
+                    dialogSceneStrategy,
                     supportingPaneSceneStrategy,
                     listDetailStrategy
                 ),

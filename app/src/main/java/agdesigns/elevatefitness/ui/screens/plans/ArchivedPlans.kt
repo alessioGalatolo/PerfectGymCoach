@@ -34,6 +34,8 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -82,63 +84,65 @@ fun ArchivedPlans(
             )
         } else {
             // if you have some archived plans
-            LazyColumn(
-                contentPadding = innerPadding,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                itemsIndexed(items = archiveState.archivedPlans, key = { _, it -> it.first.planId })
-                { index, plan ->
-                    // TODO: consider having only the first plan in card, the others are simple list items
-                    Spacer(Modifier.height(4.dp))
-                    val planRestoredString = stringResource(R.string.plan_restored)
-                    val undoString = stringResource(R.string.undo)
-                    val positionalThresholdFun = SwipeToDismissBoxDefaults.positionalThreshold
-                    val swipeToDismissBoxState = remember(plan.first.planId, plan.first.archived) {
-                        SwipeToDismissBoxState(
-                            initialValue = SwipeToDismissBoxValue.Settled,
-                            positionalThreshold = positionalThresholdFun
-                        )
-                    }
-                    PlanCard(
-                        navigator = navigator,
-                        plan = plan.first,
-                        programs = plan.second,
-                        swipeToDismissBoxState = swipeToDismissBoxState,
-                        onSwipe = {
-                            viewModel.onEvent(PlansEvent.UnarchivePlan(it))
-                            scope.launch {
-                                val snackbarResult = snackbarHostState.showSnackbar(
-                                    planRestoredString,
-                                    actionLabel = undoString,
-                                    duration = SnackbarDuration.Short
-                                )
-                                when (snackbarResult) {
-                                    SnackbarResult.ActionPerformed -> {
-                                        viewModel.onEvent(PlansEvent.ArchivePlan(it))
-                                    }
-                                    SnackbarResult.Dismissed -> {
-                                        /* Handle snackbar dismissed */
+            BoxWithConstraints {
+                LazyColumn(
+                    contentPadding = readableContentPadding(maxWidth, innerPadding),
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    itemsIndexed(items = archiveState.archivedPlans, key = { _, it -> it.first.planId })
+                    { index, plan ->
+                        // TODO: consider having only the first plan in card, the others are simple list items
+                        Spacer(Modifier.height(4.dp))
+                        val planRestoredString = stringResource(R.string.plan_restored)
+                        val undoString = stringResource(R.string.undo)
+                        val positionalThresholdFun = SwipeToDismissBoxDefaults.positionalThreshold
+                        val swipeToDismissBoxState = remember(plan.first.planId, plan.first.archived) {
+                            SwipeToDismissBoxState(
+                                initialValue = SwipeToDismissBoxValue.Settled,
+                                positionalThreshold = positionalThresholdFun
+                            )
+                        }
+                        PlanCard(
+                            navigator = navigator,
+                            plan = plan.first,
+                            programs = plan.second,
+                            swipeToDismissBoxState = swipeToDismissBoxState,
+                            onSwipe = {
+                                viewModel.onEvent(PlansEvent.UnarchivePlan(it))
+                                scope.launch {
+                                    val snackbarResult = snackbarHostState.showSnackbar(
+                                        planRestoredString,
+                                        actionLabel = undoString,
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    when (snackbarResult) {
+                                        SnackbarResult.ActionPerformed -> {
+                                            viewModel.onEvent(PlansEvent.ArchivePlan(it))
+                                        }
+                                        SnackbarResult.Dismissed -> {
+                                            /* Handle snackbar dismissed */
+                                        }
                                     }
                                 }
+                            },
+                            swipeBackgroundColor = Color.Green.copy(alpha = 0.3f),
+                            swipeIcon = Icons.Default.Unarchive,
+                            swipeDescription = stringResource(R.string.unarchive_plan),
+                            primaryActionIcon = Icons.Default.Unarchive,
+                            primaryActionDescription = stringResource(R.string.unarchive_plan),
+                            onPrimaryAction = {
+                                scope.launch {
+                                    swipeToDismissBoxState.dismiss(SwipeToDismissBoxValue.StartToEnd)
+                                    viewModel.onEvent(PlansEvent.UnarchivePlan(plan.first.planId))
+                                    snackbarHostState.showSnackbar(planRestoredString)
+                                }
                             }
-                        },
-                        swipeBackgroundColor = Color.Green.copy(alpha = 0.3f),
-                        swipeIcon = Icons.Default.Unarchive,
-                        swipeDescription = stringResource(R.string.unarchive_plan),
-                        primaryActionIcon = Icons.Default.Unarchive,
-                        primaryActionDescription = stringResource(R.string.unarchive_plan),
-                        onPrimaryAction = {
-                            scope.launch {
-                                swipeToDismissBoxState.dismiss(SwipeToDismissBoxValue.StartToEnd)
-                                viewModel.onEvent(PlansEvent.UnarchivePlan(plan.first.planId))
-                                snackbarHostState.showSnackbar(planRestoredString)
-                            }
-                        }
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-                item {
-                    Spacer(Modifier.height(8.dp))
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    item {
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
         }

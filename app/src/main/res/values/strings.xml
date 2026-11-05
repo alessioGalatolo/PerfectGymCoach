@@ -930,6 +930,8 @@
     <string name="home_fap_create_plan">New plan</string>
     <string name="no_programs_selected">No programs selected</string>
     <string name="no_programs_selected_info">Select a program to see its contents here</string>
+    <string name="no_workout_selected">No workout selected</string>
+    <string name="no_workout_selected_info">Select a workout to see its recap here</string>
     <string name="exercises_completed">Exercises completed:</string>
     <string name="reorder_icon">Drag handle to reorder</string>
     <string name="duplicate">Duplicate</string>

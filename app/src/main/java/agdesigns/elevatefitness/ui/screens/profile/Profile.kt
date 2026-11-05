@@ -92,6 +92,16 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import agdesigns.elevatefitness.ui.common.GroupedCardScope
 import agdesigns.elevatefitness.shared.SmartRestParams
+import agdesigns.elevatefitness.ui.common.ReadableContentMaxWidth
+import agdesigns.elevatefitness.ui.common.isTwoColumn
+import agdesigns.elevatefitness.ui.common.readableContentWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 @Composable
 @OptIn(
@@ -108,11 +118,14 @@ fun Profile(
     val state by viewModel.state.collectAsState()
     var editName by remember { mutableStateOf(false) }
     val lazyListState = rememberLazyListState()
+    // only used in the two-column layout
+    val settingsListState = rememberLazyListState()
     LaunchedEffect(refreshContentRequest) {
         refreshContentRequest.collect {
             if (it == ProfileDestination) {
                 // this refresh is for us
                 lazyListState.animateScrollToItem(0)
+                settingsListState.animateScrollToItem(0)
             }
         }
     }
@@ -198,121 +211,286 @@ fun Profile(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
-        LazyColumn(
-            state = lazyListState,
-            contentPadding = innerPadding.plus(PaddingValues(vertical = 16.dp)),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(horizontal = 16.dp),
-        ) {
-            // Header Section
-            item {
-                val nameTextFieldState = rememberTextFieldState()
-                ProfileHeader(
-                    name = state.name,
-                    editName = editName,
-                    nameTextFieldState = nameTextFieldState,
-                    onEditToggle = { newName ->
-                        editName = !editName
-                        if (!editName) {
+        // In the wide layout the profile sections and the settings go in two columns
+        val profileItems: LazyListScope.() -> Unit = {
+                // Header Section
+                item {
+                    val nameTextFieldState = rememberTextFieldState()
+                    ProfileHeader(
+                        name = state.name,
+                        editName = editName,
+                        nameTextFieldState = nameTextFieldState,
+                        onEditToggle = { newName ->
+                            editName = !editName
+                            if (!editName) {
+                                viewModel.onEvent(ProfileEvent.UpdateName(newName))
+                            }
+                        },
+                        onNameSubmit = { newName ->
+                            keyboardController?.hide()
+                            editName = false
                             viewModel.onEvent(ProfileEvent.UpdateName(newName))
                         }
-                    },
-                    onNameSubmit = { newName ->
-                        keyboardController?.hide()
-                        editName = false
-                        viewModel.onEvent(ProfileEvent.UpdateName(newName))
-                    }
-                )
-            }
-
-            // Personal Information Section
-            item {
-                ProfileSection(title = stringResource(R.string.personal_information_title)) {
-                    PersonalInfoContent(
-                        userSex = state.sex,
-                        userBirthday = state.userBirthday,
-                        updateBirthday = {
-                            viewModel.onEvent(ProfileEvent.UpdateBirthday(it))
-                        },
-                        onEditSex = {
-                            viewModel.onEvent(ProfileEvent.UpdateSex(it))
-                        }
                     )
                 }
-            }
 
-            // Physical Measurements Section
-            item {
-                ProfileSection(title = stringResource(R.string.physical_measurements_title)) {
-                    PhysicalMeasurementsContent(
-                        profileState = state,
-                        viewModel = viewModel,
-                        keyboardController = keyboardController,
-                        focusManager = focusManager,
-                        onBmiInfoClick = { bmiDialogueShown = true }
-                    )
-                }
-            }
-
-            // Preferences Section
-            item {
-                Text(
-                    stringResource(R.string.preferences_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
-                )
-                PreferencesContent(
-                    profileState = state,
-                    viewModel = viewModel
-                )
-            }
-
-            // Smart Features Section
-            item {
-                Text(
-                    stringResource(R.string.smart_features_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(
-                        bottom = dimensionResource(R.dimen.header_to_content_padding)
-                    )
-                )
-                SmartFeaturesContent(
-                    profileState = state,
-                    viewModel = viewModel
-                )
-            }
-
-            // Wearable Section
-            item {
-                Text(
-                    stringResource(R.string.wearable_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(
-                        bottom = dimensionResource(R.dimen.header_to_content_padding)
-                    )
-                )
-                WearableContent(
-                    profileState = state,
-                    viewModel = viewModel
-                )
-            }
-
-            // Health Connect Section
-            if (state.isHealthConnectAvailable) {
+                // Personal Information Section
                 item {
-                    val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
-                        PermissionController.createRequestPermissionResultContract()
-                    ) {
-                        viewModel.onEvent(ProfileEvent.HealthConnectPermissionsResult)
+                    ProfileSection(title = stringResource(R.string.personal_information_title)) {
+                        PersonalInfoContent(
+                            userSex = state.sex,
+                            userBirthday = state.userBirthday,
+                            updateBirthday = {
+                                viewModel.onEvent(ProfileEvent.UpdateBirthday(it))
+                            },
+                            onEditSex = {
+                                viewModel.onEvent(ProfileEvent.UpdateSex(it))
+                            }
+                        )
                     }
+                }
+
+                // Physical Measurements Section
+                item {
+                    ProfileSection(title = stringResource(R.string.physical_measurements_title)) {
+                        PhysicalMeasurementsContent(
+                            profileState = state,
+                            viewModel = viewModel,
+                            keyboardController = keyboardController,
+                            focusManager = focusManager,
+                            onBmiInfoClick = { bmiDialogueShown = true }
+                        )
+                    }
+                }
+        }
+        val settingsItems: LazyListScope.() -> Unit = {
+                // Preferences Section
+                item {
                     Text(
-                        stringResource(R.string.integrations_title),
+                        stringResource(R.string.preferences_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
+                    )
+                    PreferencesContent(
+                        profileState = state,
+                        viewModel = viewModel
+                    )
+                }
+
+                // Smart Features Section
+                item {
+                    Text(
+                        stringResource(R.string.smart_features_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(
+                            bottom = dimensionResource(R.dimen.header_to_content_padding)
+                        )
+                    )
+                    SmartFeaturesContent(
+                        profileState = state,
+                        viewModel = viewModel
+                    )
+                }
+
+                // Wearable Section
+                item {
+                    Text(
+                        stringResource(R.string.wearable_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(
+                            bottom = dimensionResource(R.dimen.header_to_content_padding)
+                        )
+                    )
+                    WearableContent(
+                        profileState = state,
+                        viewModel = viewModel
+                    )
+                }
+
+                // Health Connect Section
+                if (state.isHealthConnectAvailable) {
+                    item {
+                        val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
+                            PermissionController.createRequestPermissionResultContract()
+                        ) {
+                            viewModel.onEvent(ProfileEvent.HealthConnectPermissionsResult)
+                        }
+                        Text(
+                            stringResource(R.string.integrations_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
+                        )
+                        GroupedCard(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            )
+                        ) {
+                            subCard {
+                                Column {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            painterResource(R.drawable.ic_health_connect_logo),
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .padding(end = 8.dp),
+                                            tint = Color.Unspecified
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                stringResource(R.string.health_connect_title),
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                            Text(
+                                                if (state.hasHealthConnectPermissions)
+                                                    stringResource(R.string.health_connect_connected)
+                                                else if (state.hasSomeHealthConnectPermissions)
+                                                    stringResource(R.string.health_connect_problems)
+                                                else
+                                                    stringResource(R.string.health_connect_info),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (state.hasHealthConnectPermissions) {
+                                            Icon(
+                                                Icons.Default.CheckCircle,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        } else {
+                                            TextButton(onClick = {
+                                                healthConnectPermissionsLauncher.launch(
+                                                    HealthConnectRepository.REQUIRED_PERMISSIONS
+                                                )
+                                            }) {
+                                                Text(stringResource(R.string.health_connect_connect))
+                                            }
+                                        }
+                                    }
+                                    state.healthConnectBackfillProgress?.let { progress ->
+                                        Text(
+                                            stringResource(
+                                                R.string.health_connect_backfill_progress,
+                                                progress.done,
+                                                progress.total
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                                        )
+                                        LinearWavyProgressIndicator(
+                                            progress = { progress.done.toFloat() / progress.total },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Text(
+                        text = stringResource(R.string.backup_and_restore),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
+                    )
+                    GroupedCard(colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        subCard {
+                            Text(
+                                stringResource(R.string.backup_restore_info),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                        }
+                        subCard {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.plans_and_workouts),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (state.isBackupLoading) {
+                                    CircularWavyProgressIndicator()
+                                } else {
+                                    Row {
+                                        TextButton(onClick = {
+                                            createDocForDbBackup.launch("backup.db")
+                                        }) {
+                                            Text(stringResource(R.string.backup_export))
+                                        }
+                                        TextButton(onClick = {
+                                            openDocForDbRestore.launch(
+                                                arrayOf(
+                                                    "application/x-sqlite3",
+                                                    "application/octet-stream",
+                                                    "*/*"
+                                                )
+                                            )
+                                        }) {
+                                            Text(stringResource(R.string.backup_import))
+                                        }
+                                    }
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.preferences),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (state.isPreferencesBackupLoading) {
+                                    CircularWavyProgressIndicator()
+                                } else {
+                                    Row {
+                                        TextButton(onClick = {
+                                            createDocForPreferencesBackup.launch("settings.preferences_pb")
+                                        }) {
+                                            Text(stringResource(R.string.backup_export))
+                                        }
+                                        TextButton(onClick = {
+                                            openDocForPreferencesRestore.launch(
+                                                arrayOf(
+                                                    "application/json",
+                                                    "application/octet-stream",
+                                                    "*/*"
+                                                )
+                                            )
+                                        }) {
+                                            Text(stringResource(R.string.backup_import))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+        }
+        val incrementsItems: LazyListScope.() -> Unit = {
+                // Equipment Increments Section
+                item {
+                    Text(
+                        stringResource(R.string.equipment_increments_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
@@ -323,322 +501,212 @@ fun Profile(
                         )
                     ) {
                         subCard {
-                            Column {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.ic_health_connect_logo),
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(64.dp)
-                                            .padding(end = 8.dp),
-                                        tint = Color.Unspecified
-                                    )
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            stringResource(R.string.health_connect_title),
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                        Text(
-                                            if (state.hasHealthConnectPermissions)
-                                                stringResource(R.string.health_connect_connected)
-                                            else if (state.hasSomeHealthConnectPermissions)
-                                                stringResource(R.string.health_connect_problems)
-                                            else
-                                                stringResource(R.string.health_connect_info),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (state.hasHealthConnectPermissions) {
-                                        Icon(
-                                            Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    } else {
-                                        TextButton(onClick = {
-                                            healthConnectPermissionsLauncher.launch(
-                                                HealthConnectRepository.REQUIRED_PERMISSIONS
-                                            )
-                                        }) {
-                                            Text(stringResource(R.string.health_connect_connect))
-                                        }
-                                    }
-                                }
-                                state.healthConnectBackfillProgress?.let { progress ->
-                                    Text(
-                                        stringResource(
-                                            R.string.health_connect_backfill_progress,
-                                            progress.done,
-                                            progress.total
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-                                    )
-                                    LinearWavyProgressIndicator(
-                                        progress = { progress.done.toFloat() / progress.total },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Text(
-                    text = stringResource(R.string.backup_and_restore),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
-                )
-                GroupedCard(colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                ) {
-                    subCard {
-                        Text(
-                            stringResource(R.string.backup_restore_info),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                    }
-                    subCard {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                stringResource(R.string.plans_and_workouts),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            IncrementRow(
+                                label = stringResource(R.string.barbell_increment),
+                                value = state.incrementBarbell,
+                                unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
+                                onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementBarbell(it)) },
+                                keyboardController = keyboardController,
+                                focusManager = focusManager
                             )
-                            if (state.isBackupLoading) {
-                                CircularWavyProgressIndicator()
-                            } else {
-                                Row {
-                                    TextButton(onClick = {
-                                        createDocForDbBackup.launch("backup.db")
-                                    }) {
-                                        Text(stringResource(R.string.backup_export))
-                                    }
-                                    TextButton(onClick = {
-                                        openDocForDbRestore.launch(
-                                            arrayOf(
-                                                "application/x-sqlite3",
-                                                "application/octet-stream",
-                                                "*/*"
-                                            )
-                                        )
-                                    }) {
-                                        Text(stringResource(R.string.backup_import))
-                                    }
-                                }
-                            }
                         }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                stringResource(R.string.preferences),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        subCard {
+                            IncrementRow(
+                                label = stringResource(R.string.bodyweight_increment),
+                                value = state.incrementBodyweight,
+                                unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
+                                onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementBodyweight(it)) },
+                                keyboardController = keyboardController,
+                                focusManager = focusManager
                             )
-                            if (state.isPreferencesBackupLoading) {
-                                CircularWavyProgressIndicator()
-                            } else {
-                                Row {
-                                    TextButton(onClick = {
-                                        createDocForPreferencesBackup.launch("settings.preferences_pb")
-                                    }) {
-                                        Text(stringResource(R.string.backup_export))
-                                    }
-                                    TextButton(onClick = {
-                                        openDocForPreferencesRestore.launch(
-                                            arrayOf(
-                                                "application/json",
-                                                "application/octet-stream",
-                                                "*/*"
-                                            )
-                                        )
-                                    }) {
-                                        Text(stringResource(R.string.backup_import))
-                                    }
-                                }
-                            }
+                        }
+                        subCard {
+                            IncrementRow(
+                                label = stringResource(R.string.cable_increment),
+                                value = state.incrementCable,
+                                unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
+                                onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementCable(it)) },
+                                keyboardController = keyboardController,
+                                focusManager = focusManager
+                            )
+                        }
+                        subCard {
+                            IncrementRow(
+                                label = stringResource(R.string.dumbbell_increment),
+                                value = state.incrementDumbbell,
+                                unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
+                                onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementDumbbell(it)) },
+                                keyboardController = keyboardController,
+                                focusManager = focusManager
+                            )
+                        }
+                        subCard {
+                            IncrementRow(
+                                label = stringResource(R.string.machine_increment),
+                                value = state.incrementMachine,
+                                unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
+                                onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementMachine(it)) },
+                                keyboardController = keyboardController,
+                                focusManager = focusManager
+                            )
                         }
                     }
                 }
-            }
-
-            // Equipment Increments Section
-            item {
-                Text(
-                    stringResource(R.string.equipment_increments_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
-                )
-                GroupedCard(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
-                    subCard {
-                        IncrementRow(
-                            label = stringResource(R.string.barbell_increment),
-                            value = state.incrementBarbell,
-                            unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
-                            onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementBarbell(it)) },
-                            keyboardController = keyboardController,
-                            focusManager = focusManager
-                        )
-                    }
-                    subCard {
-                        IncrementRow(
-                            label = stringResource(R.string.bodyweight_increment),
-                            value = state.incrementBodyweight,
-                            unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
-                            onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementBodyweight(it)) },
-                            keyboardController = keyboardController,
-                            focusManager = focusManager
-                        )
-                    }
-                    subCard {
-                        IncrementRow(
-                            label = stringResource(R.string.cable_increment),
-                            value = state.incrementCable,
-                            unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
-                            onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementCable(it)) },
-                            keyboardController = keyboardController,
-                            focusManager = focusManager
-                        )
-                    }
-                    subCard {
-                        IncrementRow(
-                            label = stringResource(R.string.dumbbell_increment),
-                            value = state.incrementDumbbell,
-                            unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
-                            onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementDumbbell(it)) },
-                            keyboardController = keyboardController,
-                            focusManager = focusManager
-                        )
-                    }
-                    subCard {
-                        IncrementRow(
-                            label = stringResource(R.string.machine_increment),
-                            value = state.incrementMachine,
-                            unit = if (state.imperialSystem) stringResource(R.string.lb) else stringResource(R.string.kg),
-                            onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementMachine(it)) },
-                            keyboardController = keyboardController,
-                            focusManager = focusManager
-                        )
-                    }
-                }
-            }
-            item {
-                val uriHandler = LocalUriHandler.current
-                Text(
-                    stringResource(R.string.feedback_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
-                )
-                GroupedCard(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
-                    subCard(onClick = {
-                        uriHandler.openUri("https://github.com/alessioGalatolo/PerfectGymCoach/issues")
-                    }) {
-                        ExternalLink(
-                            title = stringResource(R.string.bug_report_title),
-                            description = stringResource(R.string.bug_report_info),
-                            leadingIcon = Icons.Default.BugReport
-                        )
-                    }
-                    subCard(onClick = {
-                        uriHandler.openUri("https://github.com/alessioGalatolo/PerfectGymCoach/discussions")
-                    }) {
-                        ExternalLink(
-                            title = stringResource(R.string.feature_requests_title),
-                            description = stringResource(R.string.feature_request_info),
-                            leadingIcon = Icons.Default.Feedback
-                        )
-                    }
-                    subCard(onClick = {
-                        uriHandler.openUri("https://github.com/alessioGalatolo/PerfectGymCoach")
-                    }) {
-                        ExternalLink(
-                            title = stringResource(R.string.source_code_title),
-                            description = stringResource(R.string.source_code_info),
-                            leadingIcon = Icons.Default.Code
-                        )
-                    }
-                }
-            }
-            if (state.developerMode) {
+        }
+        val otherItems: LazyListScope.() -> Unit = {
                 item {
+                    val uriHandler = LocalUriHandler.current
                     Text(
-                        stringResource(R.string.developer_options_title),
+                        stringResource(R.string.feedback_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(
-                            bottom = dimensionResource(R.dimen.header_to_content_padding)
+                        modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
+                    )
+                    GroupedCard(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         )
-                    )
-                    DeveloperOptionsContent(
-                        profileState = state,
-                        snackbarHost = snackbarHostState,
-                        viewModel = viewModel
-                    )
+                    ) {
+                        subCard(onClick = {
+                            uriHandler.openUri("https://github.com/alessioGalatolo/PerfectGymCoach/issues")
+                        }) {
+                            ExternalLink(
+                                title = stringResource(R.string.bug_report_title),
+                                description = stringResource(R.string.bug_report_info),
+                                leadingIcon = Icons.Default.BugReport
+                            )
+                        }
+                        subCard(onClick = {
+                            uriHandler.openUri("https://github.com/alessioGalatolo/PerfectGymCoach/discussions")
+                        }) {
+                            ExternalLink(
+                                title = stringResource(R.string.feature_requests_title),
+                                description = stringResource(R.string.feature_request_info),
+                                leadingIcon = Icons.Default.Feedback
+                            )
+                        }
+                        subCard(onClick = {
+                            uriHandler.openUri("https://github.com/alessioGalatolo/PerfectGymCoach")
+                        }) {
+                            ExternalLink(
+                                title = stringResource(R.string.source_code_title),
+                                description = stringResource(R.string.source_code_info),
+                                leadingIcon = Icons.Default.Code
+                            )
+                        }
+                    }
                 }
-            }
-            item {
-                val resources = LocalResources.current
-                val scope = rememberCoroutineScope()
-                // like Android's build number, tapping repeatedly unlocks developer mode
-                var developerTaps by rememberSaveable { mutableIntStateOf(0) }
-                fun showDeveloperMessage(message: String) {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    scope.launch { snackbarHostState.showSnackbar(message) }
+                if (state.developerMode) {
+                    item {
+                        Text(
+                            stringResource(R.string.developer_options_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(
+                                bottom = dimensionResource(R.dimen.header_to_content_padding)
+                            )
+                        )
+                        DeveloperOptionsContent(
+                            profileState = state,
+                            snackbarHost = snackbarHostState,
+                            viewModel = viewModel
+                        )
+                    }
                 }
-                ProfileSection(title = stringResource(R.string.acknowledgements_title)) {
-                    Text(
-                        stringResource(R.string.acknowledgements),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .clickable(
-                                interactionSource = null,
-                                indication = null
-                            ) {
-                                if (state.developerMode) {
-                                    showDeveloperMessage(resources.getString(R.string.developer_mode_already_enabled))
-                                    return@clickable
+                item {
+                    val resources = LocalResources.current
+                    val scope = rememberCoroutineScope()
+                    // like Android's build number, tapping repeatedly unlocks developer mode
+                    var developerTaps by rememberSaveable { mutableIntStateOf(0) }
+                    fun showDeveloperMessage(message: String) {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        scope.launch { snackbarHostState.showSnackbar(message) }
+                    }
+                    ProfileSection(title = stringResource(R.string.acknowledgements_title)) {
+                        Text(
+                            stringResource(R.string.acknowledgements),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .clickable(
+                                    interactionSource = null,
+                                    indication = null
+                                ) {
+                                    if (state.developerMode) {
+                                        showDeveloperMessage(resources.getString(R.string.developer_mode_already_enabled))
+                                        return@clickable
+                                    }
+                                    developerTaps++
+                                    val remaining = DEVELOPER_MODE_TAPS - developerTaps
+                                    if (remaining <= 0) {
+                                        developerTaps = 0
+                                        viewModel.onEvent(ProfileEvent.ToggleDeveloperMode(true))
+                                        showDeveloperMessage(resources.getString(R.string.developer_mode_enabled))
+                                    } else if (developerTaps >= DEVELOPER_MODE_TAPS_BEFORE_HINT) {
+                                        showDeveloperMessage(
+                                            resources.getQuantityString(R.plurals.developer_mode_steps_away, remaining, remaining)
+                                        )
+                                    }
                                 }
-                                developerTaps++
-                                val remaining = DEVELOPER_MODE_TAPS - developerTaps
-                                if (remaining <= 0) {
-                                    developerTaps = 0
-                                    viewModel.onEvent(ProfileEvent.ToggleDeveloperMode(true))
-                                    showDeveloperMessage(resources.getString(R.string.developer_mode_enabled))
-                                } else if (developerTaps >= DEVELOPER_MODE_TAPS_BEFORE_HINT) {
-                                    showDeveloperMessage(
-                                        resources.getQuantityString(R.plurals.developer_mode_steps_away, remaining, remaining)
-                                    )
-                                }
-                            }
-                    )
+                        )
+                    }
+                }
+        }
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+        ) {
+            val listPadding = innerPadding.plus(PaddingValues(vertical = 16.dp))
+            if (isTwoColumn) {
+                val layoutDirection = LocalLayoutDirection.current
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .readableContentWidth(maxWidth = ReadableContentMaxWidth * 2 + 48.dp)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    LazyColumn(
+                        state = lazyListState,
+                        contentPadding = PaddingValues(
+                            start = listPadding.calculateStartPadding(layoutDirection),
+                            top = listPadding.calculateTopPadding(),
+                            bottom = listPadding.calculateBottomPadding()
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        profileItems()
+                        incrementsItems()
+                    }
+                    LazyColumn(
+                        state = settingsListState,
+                        contentPadding = PaddingValues(
+                            end = listPadding.calculateEndPadding(layoutDirection),
+                            top = listPadding.calculateTopPadding(),
+                            bottom = listPadding.calculateBottomPadding()
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        settingsItems()
+                        otherItems()
+                    }
+                }
+            } else {
+                LazyColumn(
+                    state = lazyListState,
+                    contentPadding = listPadding,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    profileItems()
+                    settingsItems()
+                    incrementsItems()
+                    otherItems()
                 }
             }
         }

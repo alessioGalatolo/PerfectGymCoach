@@ -934,6 +934,8 @@
     <string name="home_fap_create_plan">Nuovo piano</string>
     <string name="no_programs_selected">Nessun programma selezionato</string>
     <string name="no_programs_selected_info">Selezione un programma per vedere il suo contenuto qui</string>
+    <string name="no_workout_selected">Nessun allenamento selezionato</string>
+    <string name="no_workout_selected_info">Seleziona un allenamento per vederne il riepilogo qui</string>
     <string name="exercises_completed">Esercizi completati:</string>
     <string name="reorder_icon">Maniglia per riordinare</string>
     <string name="duplicate">Duplica</string>

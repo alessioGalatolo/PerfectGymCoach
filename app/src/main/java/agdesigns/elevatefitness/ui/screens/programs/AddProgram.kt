@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.android.awaitFrame
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -185,186 +187,188 @@ fun SharedTransitionScope.AddProgram(
                             break
                     }
                 }
-                LazyColumn(
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = innerPadding
-                ) {
-                    itemsIndexed(items = state.programs, key = { _, it -> it.programId }) { index, programEntry ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .animateItem(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column (horizontalAlignment = Alignment.CenterHorizontally){
-                                IconButton(onClick = {
-                                    viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
-                                        WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan-1),
-                                        WorkoutProgramReorder(state.programs[index-1].programId, programEntry.orderInWorkoutPlan)
-                                    )))
-                                }, enabled = index > 0) {
-                                    Icon(Icons.Default.ArrowUpward,
-                                        stringResource(R.string.move_program_up_info)
-                                    )
-                                }
-                                Text(stringResource(R.string.day), fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)
-                                Text("${programEntry.orderInWorkoutPlan+1}",
-                                    fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)
-                                IconButton(onClick = {
-                                    viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
-                                        WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan+1),
-                                        WorkoutProgramReorder(state.programs[index+1].programId, programEntry.orderInWorkoutPlan)
-                                    ))) }, enabled = index+1 < state.programs.size) {
-                                    Icon(Icons.Default.ArrowDownward,
-                                        stringResource(R.string.move_program_down_info)
-                                    )
-                                }
-                            }
-                            val interactionSource = remember { MutableInteractionSource() }
-                            ReorderableItem(reorderableState, key = programEntry.programId) {
-                                WorkoutCard(
-                                    navigator = navigator,
-                                    showCompact = isDragging,
-                                    program = programEntry,
-                                    exercises = state.exercisesAndInfo[programEntry.programId]
-                                        ?: emptyList(),
-                                    onCardClick = {
-                                        navigator.navigate(
-                                            AddProgramExerciseDestination(
-                                                programName = programEntry.name,
-                                                programId = programEntry.programId
-                                            )
+                BoxWithConstraints {
+                    LazyColumn(
+                        state = listState,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = readableContentPadding(maxWidth, innerPadding)
+                    ) {
+                        itemsIndexed(items = state.programs, key = { _, it -> it.programId }) { index, programEntry ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .animateItem(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column (horizontalAlignment = Alignment.CenterHorizontally){
+                                    IconButton(onClick = {
+                                        viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
+                                            WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan-1),
+                                            WorkoutProgramReorder(state.programs[index-1].programId, programEntry.orderInWorkoutPlan)
+                                        )))
+                                    }, enabled = index > 0) {
+                                        Icon(Icons.Default.ArrowUpward,
+                                            stringResource(R.string.move_program_up_info)
                                         )
-                                    },
-                                    interactionSource = interactionSource,
-                                    cardModifier = Modifier
-                                        .longPressDraggableHandle(
-                                            onDragStarted = {
-                                                isDragging = true
-                                                haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                            },
-                                            onDragStopped = {
-                                                isDragging = false
-                                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            },
-                                            interactionSource = interactionSource
+                                    }
+                                    Text(stringResource(R.string.day), fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)
+                                    Text("${programEntry.orderInWorkoutPlan+1}",
+                                        fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)
+                                    IconButton(onClick = {
+                                        viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
+                                            WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan+1),
+                                            WorkoutProgramReorder(state.programs[index+1].programId, programEntry.orderInWorkoutPlan)
+                                        ))) }, enabled = index+1 < state.programs.size) {
+                                        Icon(Icons.Default.ArrowDownward,
+                                            stringResource(R.string.move_program_down_info)
                                         )
-                                        .padding(end = 16.dp)
-                                        .sharedBounds(
-                                            sharedContentState = rememberSharedContentState(
-                                                SharedElementKey(
-                                                    "Workout",
-                                                    SharedElementType.Bounds,
-                                                    idLong = programEntry.programId
+                                    }
+                                }
+                                val interactionSource = remember { MutableInteractionSource() }
+                                ReorderableItem(reorderableState, key = programEntry.programId) {
+                                    WorkoutCard(
+                                        navigator = navigator,
+                                        showCompact = isDragging,
+                                        program = programEntry,
+                                        exercises = state.exercisesAndInfo[programEntry.programId]
+                                            ?: emptyList(),
+                                        onCardClick = {
+                                            navigator.navigate(
+                                                AddProgramExerciseDestination(
+                                                    programName = programEntry.name,
+                                                    programId = programEntry.programId
                                                 )
-                                            ),
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            boundsTransform = { _, _ ->
-                                                MotionScheme.expressive().slowSpatialSpec()
-                                            }
-                                        ),
-                                    imageModifier = Modifier
-                                        .sharedBounds(
-                                            sharedContentState =
-                                                rememberSharedContentState(
+                                            )
+                                        },
+                                        interactionSource = interactionSource,
+                                        cardModifier = Modifier
+                                            .longPressDraggableHandle(
+                                                onDragStarted = {
+                                                    isDragging = true
+                                                    haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                                },
+                                                onDragStopped = {
+                                                    isDragging = false
+                                                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                                },
+                                                interactionSource = interactionSource
+                                            )
+                                            .padding(end = 16.dp)
+                                            .sharedBounds(
+                                                sharedContentState = rememberSharedContentState(
                                                     SharedElementKey(
                                                         "Workout",
-                                                        SharedElementType.Image,
+                                                        SharedElementType.Bounds,
                                                         idLong = programEntry.programId
                                                     )
                                                 ),
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium),
-                                            boundsTransform = { _, _ ->
-                                                MotionScheme.expressive().slowSpatialSpec()
-                                            }
-                                        )
-                                        .graphicsLayer(
-                                            shape = MaterialTheme.shapes.medium,
-                                            clip = true
-                                        ),
-                                    exerciseModifier = Modifier
-                                        .sharedElement(
-                                            sharedContentState = rememberSharedContentState(
-                                                SharedElementKey(
-                                                    "Workout",
-                                                    SharedElementType.Title,
-                                                    idLong = programEntry.programId
-                                                )
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                boundsTransform = { _, _ ->
+                                                    MotionScheme.expressive().slowSpatialSpec()
+                                                }
                                             ),
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            boundsTransform = { _, _ ->
-                                                MotionScheme.expressive().slowSpatialSpec()
-                                            }
-                                        ),
-                                    trailingIcons = {
-                                        IconsWithOverflow(
-                                            contents = listOf(
-                                                IconAndLabel(
-                                                    Icons.Default.PlayCircle,
-                                                    stringResource(R.string.start_workout),
-                                                    onClick = {
-                                                        navigator.navigate(
-                                                            WorkoutDestination(
-                                                                programId = programEntry.programId,
-                                                                previewExercise = state.exercisesAndInfo[programEntry.programId]?.firstOrNull()
-                                                            )
+                                        imageModifier = Modifier
+                                            .sharedBounds(
+                                                sharedContentState =
+                                                    rememberSharedContentState(
+                                                        SharedElementKey(
+                                                            "Workout",
+                                                            SharedElementType.Image,
+                                                            idLong = programEntry.programId
                                                         )
-                                                    }
-                                                ),
-                                                IconAndLabel(
-                                                    Icons.Outlined.Edit,
-                                                    stringResource(R.string.edit),
-                                                    onClick = {
-                                                        navigator.navigate(
-                                                            AddProgramExerciseDestination(
-                                                                programName = programEntry.name,
-                                                                programId = programEntry.programId
-                                                            )
-                                                        )
-                                                    }
-                                                ),
-                                                IconAndLabel(
-                                                    Icons.Outlined.DriveFileRenameOutline,
-                                                    stringResource(R.string.rename),
-
-                                                ) {
-                                                    viewModel.onEvent(
-                                                        ProgramsEvent.ToggleChangeNameDialog(
-                                                            programEntry.programId
-                                                        )
-                                                    )
-                                                },
-                                                IconAndLabel(
-                                                    Icons.Default.ContentCopy,
-                                                    stringResource(R.string.duplicate),
-                                                ) {
-                                                    viewModel.onEvent(
-                                                        ProgramsEvent.DuplicateProgram(
-                                                            programEntry.programId
-                                                        )
-                                                    )
-                                                },
-                                                IconAndLabel(
-                                                    Icons.Outlined.Delete,
-                                                    stringResource(R.string.delete),
-                                                ) {
-                                                    viewModel.onEvent(ProgramsEvent.DeleteProgram(programEntry.programId))
+                                                    ),
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium),
+                                                boundsTransform = { _, _ ->
+                                                    MotionScheme.expressive().slowSpatialSpec()
                                                 }
                                             )
-                                        )
-                                    }
-                                )
+                                            .graphicsLayer(
+                                                shape = MaterialTheme.shapes.medium,
+                                                clip = true
+                                            ),
+                                        exerciseModifier = Modifier
+                                            .sharedElement(
+                                                sharedContentState = rememberSharedContentState(
+                                                    SharedElementKey(
+                                                        "Workout",
+                                                        SharedElementType.Title,
+                                                        idLong = programEntry.programId
+                                                    )
+                                                ),
+                                                animatedVisibilityScope = animatedVisibilityScope,
+                                                boundsTransform = { _, _ ->
+                                                    MotionScheme.expressive().slowSpatialSpec()
+                                                }
+                                            ),
+                                        trailingIcons = {
+                                            IconsWithOverflow(
+                                                contents = listOf(
+                                                    IconAndLabel(
+                                                        Icons.Default.PlayCircle,
+                                                        stringResource(R.string.start_workout),
+                                                        onClick = {
+                                                            navigator.navigate(
+                                                                WorkoutDestination(
+                                                                    programId = programEntry.programId,
+                                                                    previewExercise = state.exercisesAndInfo[programEntry.programId]?.firstOrNull()
+                                                                )
+                                                            )
+                                                        }
+                                                    ),
+                                                    IconAndLabel(
+                                                        Icons.Outlined.Edit,
+                                                        stringResource(R.string.edit),
+                                                        onClick = {
+                                                            navigator.navigate(
+                                                                AddProgramExerciseDestination(
+                                                                    programName = programEntry.name,
+                                                                    programId = programEntry.programId
+                                                                )
+                                                            )
+                                                        }
+                                                    ),
+                                                    IconAndLabel(
+                                                        Icons.Outlined.DriveFileRenameOutline,
+                                                        stringResource(R.string.rename),
+
+                                                    ) {
+                                                        viewModel.onEvent(
+                                                            ProgramsEvent.ToggleChangeNameDialog(
+                                                                programEntry.programId
+                                                            )
+                                                        )
+                                                    },
+                                                    IconAndLabel(
+                                                        Icons.Default.ContentCopy,
+                                                        stringResource(R.string.duplicate),
+                                                    ) {
+                                                        viewModel.onEvent(
+                                                            ProgramsEvent.DuplicateProgram(
+                                                                programEntry.programId
+                                                            )
+                                                        )
+                                                    },
+                                                    IconAndLabel(
+                                                        Icons.Outlined.Delete,
+                                                        stringResource(R.string.delete),
+                                                    ) {
+                                                        viewModel.onEvent(ProgramsEvent.DeleteProgram(programEntry.programId))
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
-                    }
-                    item{
-                        var finalSpacerSize = 80.dp + 16.dp // large fab size + its padding FIXME: not hardcode
-                        finalSpacerSize += 8.dp
-                        Spacer(Modifier.height(finalSpacerSize))
+                        item{
+                            var finalSpacerSize = 80.dp + 16.dp // large fab size + its padding FIXME: not hardcode
+                            finalSpacerSize += 8.dp
+                            Spacer(Modifier.height(finalSpacerSize))
+                        }
                     }
                 }
             }

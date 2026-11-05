@@ -61,9 +61,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -80,6 +78,7 @@ import coil3.request.crossfade
 import coil3.toBitmap
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
+import agdesigns.elevatefitness.ui.common.heroImage
 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -172,8 +171,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                 .build(),
                             stringResource(R.string.exercise_image),
                             Modifier
-                                .fillMaxWidth()
-                                .height(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 3)
+                                // sized on the card, not the window, which may hold several panes
+                                .heroImage(aspectRatio = 3f, maxHeight = 200.dp)
                                 .align(Alignment.TopCenter)
                                 .sharedElement(
                                     rememberSharedContentState(

@@ -47,6 +47,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
@@ -175,152 +177,154 @@ fun SharedTransitionScope.AddProgramExercise(
                     subtitleRes = R.string.empty_exercises_desc
                 )
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    state = listState,
-                    contentPadding = innerPadding,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    if (state.permanentModificationProposals.isNotEmpty()) {
-                        item(key = "permanent_modifications") {
-                            LaunchedEffect(state.permanentModificationProposals) {
-                                if (state.permanentModificationProposals.isNotEmpty()) {
-                                    listState.animateScrollToItem(0)
-                                }
-                            }
-                            PermanentModificationsCard(
-                                proposals = state.permanentModificationProposals,
-                                onApply = {
-                                    viewModel.onEvent(
-                                        ProgramExercisesEvent.ApplyPermanentModifications(it)
-                                    )
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .animateItem()
-                            )
-                        }
-                    }
-                    itemsIndexed(
-                        items = state.programExercises,
-                        key = { _, it -> it.programExerciseId }
-                    ) { index, programExercise ->
-                        val exercise = remember(index) { state.exercises[index] }
-                        val brightImage = remember { mutableStateOf(false) }
-
-                        AnimatedVisibility(
-                            !dragStarted.value,
-                            enter = fadeIn() + slideInVertically(),
-                            exit = fadeOut() + slideOutVertically()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                            ) {
-                                // add exercise here row
-                                TextButton(
-                                    {
-                                        navigator.navigate(
-                                            ExercisesByMuscleDestination(
-                                                programName = programName,
-                                                programId = programId,
-                                                insertAtPosition = index,
-                                                returnAfterAdding = true
-                                            )
-                                        )
+                BoxWithConstraints {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        state = listState,
+                        contentPadding = readableContentPadding(maxWidth, innerPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (state.permanentModificationProposals.isNotEmpty()) {
+                            item(key = "permanent_modifications") {
+                                LaunchedEffect(state.permanentModificationProposals) {
+                                    if (state.permanentModificationProposals.isNotEmpty()) {
+                                        listState.animateScrollToItem(0)
                                     }
-                                ) {
-                                    Icon(
-                                        Icons.Default.Add,
-                                        contentDescription = stringResource(R.string.add_here),
-                                    )
-                                    Spacer(
-                                        Modifier.width(ButtonDefaults.IconSpacing)
-                                    )
-                                    Text(stringResource(R.string.add_here))
                                 }
-                                if (index != 0) {
-                                    SupersetSelection(
-                                        linked = programExercise.supersetExercise ==
-                                                state.programExercises[index - 1].programExerciseId,
-                                        onClick = {
-                                            viewModel.onEvent(
-                                                ProgramExercisesEvent.UpdateSuperset(
-                                                    index,
-                                                    index - 1
+                                PermanentModificationsCard(
+                                    proposals = state.permanentModificationProposals,
+                                    onApply = {
+                                        viewModel.onEvent(
+                                            ProgramExercisesEvent.ApplyPermanentModifications(it)
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .animateItem()
+                                )
+                            }
+                        }
+                        itemsIndexed(
+                            items = state.programExercises,
+                            key = { _, it -> it.programExerciseId }
+                        ) { index, programExercise ->
+                            val exercise = remember(index) { state.exercises[index] }
+                            val brightImage = remember { mutableStateOf(false) }
+
+                            AnimatedVisibility(
+                                !dragStarted.value,
+                                enter = fadeIn() + slideInVertically(),
+                                exit = fadeOut() + slideOutVertically()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                ) {
+                                    // add exercise here row
+                                    TextButton(
+                                        {
+                                            navigator.navigate(
+                                                ExercisesByMuscleDestination(
+                                                    programName = programName,
+                                                    programId = programId,
+                                                    insertAtPosition = index,
+                                                    returnAfterAdding = true
                                                 )
                                             )
                                         }
-                                    )
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Add,
+                                            contentDescription = stringResource(R.string.add_here),
+                                        )
+                                        Spacer(
+                                            Modifier.width(ButtonDefaults.IconSpacing)
+                                        )
+                                        Text(stringResource(R.string.add_here))
+                                    }
+                                    if (index != 0) {
+                                        SupersetSelection(
+                                            linked = programExercise.supersetExercise ==
+                                                    state.programExercises[index - 1].programExerciseId,
+                                            onClick = {
+                                                viewModel.onEvent(
+                                                    ProgramExercisesEvent.UpdateSuperset(
+                                                        index,
+                                                        index - 1
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
                                 }
                             }
+                            ProgramExerciseCard(
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                navigator = navigator,
+                                reorderableListState = reorderableLazyListState,
+                                exercise = exercise,
+                                programExercise = programExercise,
+                                brightImage = brightImage,
+                                dragStarted = dragStarted,
+                                canMoveUp = index > 0,
+                                canMoveDown = index + 1 < state.programExercises.size,
+                                moveUp = {
+                                    viewModel.onEvent(
+                                        ProgramExercisesEvent.ReorderExercises(
+                                            listOf(
+                                                ProgramExerciseReorder(
+                                                    programExercise.programExerciseId,
+                                                    programExercise.orderInProgram - 1
+                                                ),
+                                                ProgramExerciseReorder(
+                                                    state.programExercises[index - 1].programExerciseId,
+                                                    programExercise.orderInProgram
+                                                )
+                                            )
+                                        )
+                                    )
+                                },
+                                moveDown = {
+                                    viewModel.onEvent(
+                                        ProgramExercisesEvent.ReorderExercises(
+                                            listOf(
+                                                ProgramExerciseReorder(
+                                                    programExercise.programExerciseId,
+                                                    programExercise.orderInProgram + 1
+                                                ),
+                                                ProgramExerciseReorder(
+                                                    state.programExercises[index + 1].programExerciseId,
+                                                    programExercise.orderInProgram
+                                                )
+                                            )
+                                        )
+                                    )
+                                },
+                                deleteExercise = {
+                                    viewModel.onEvent(
+                                        ProgramExercisesEvent.DeleteExercise(
+                                            programExercise.programExerciseId
+                                        )
+                                    )
+                                },
+                                duplicateExercise = {
+                                    viewModel.onEvent(
+                                        ProgramExercisesEvent.DuplicateExercise(
+                                            programExercise.programExerciseId
+                                        )
+                                    )
+                                }
+                            )
                         }
-                        ProgramExerciseCard(
-                            animatedVisibilityScope = animatedVisibilityScope,
-                            navigator = navigator,
-                            reorderableListState = reorderableLazyListState,
-                            exercise = exercise,
-                            programExercise = programExercise,
-                            brightImage = brightImage,
-                            dragStarted = dragStarted,
-                            canMoveUp = index > 0,
-                            canMoveDown = index + 1 < state.programExercises.size,
-                            moveUp = {
-                                viewModel.onEvent(
-                                    ProgramExercisesEvent.ReorderExercises(
-                                        listOf(
-                                            ProgramExerciseReorder(
-                                                programExercise.programExerciseId,
-                                                programExercise.orderInProgram - 1
-                                            ),
-                                            ProgramExerciseReorder(
-                                                state.programExercises[index - 1].programExerciseId,
-                                                programExercise.orderInProgram
-                                            )
-                                        )
-                                    )
-                                )
-                            },
-                            moveDown = {
-                                viewModel.onEvent(
-                                    ProgramExercisesEvent.ReorderExercises(
-                                        listOf(
-                                            ProgramExerciseReorder(
-                                                programExercise.programExerciseId,
-                                                programExercise.orderInProgram + 1
-                                            ),
-                                            ProgramExerciseReorder(
-                                                state.programExercises[index + 1].programExerciseId,
-                                                programExercise.orderInProgram
-                                            )
-                                        )
-                                    )
-                                )
-                            },
-                            deleteExercise = {
-                                viewModel.onEvent(
-                                    ProgramExercisesEvent.DeleteExercise(
-                                        programExercise.programExerciseId
-                                    )
-                                )
-                            },
-                            duplicateExercise = {
-                                viewModel.onEvent(
-                                    ProgramExercisesEvent.DuplicateExercise(
-                                        programExercise.programExerciseId
-                                    )
-                                )
-                            }
-                        )
-                    }
-                    item{
-                        var finalSpacerSize = 56.dp + 16.dp// large fab size + its padding FIXME: not hardcode
-                        finalSpacerSize += 16.dp
-                        Spacer(Modifier.height(finalSpacerSize))
+                        item{
+                            var finalSpacerSize = 56.dp + 16.dp// large fab size + its padding FIXME: not hardcode
+                            finalSpacerSize += 16.dp
+                            Spacer(Modifier.height(finalSpacerSize))
+                        }
                     }
                 }
             }

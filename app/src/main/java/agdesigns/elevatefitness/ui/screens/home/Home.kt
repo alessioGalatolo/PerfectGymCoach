@@ -68,6 +68,17 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
 import kotlin.math.min
+import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
+import agdesigns.elevatefitness.ui.common.isTwoColumn
+import agdesigns.elevatefitness.utils.isMultiPaneLayout
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 
 @Composable
@@ -85,12 +96,28 @@ fun SharedTransitionScope.Home(
     val state by viewModel.state.collectAsState()
     val haptic = LocalHapticFeedback.current
     val lazyListState = rememberLazyListState()
+    val multiPane = isMultiPaneLayout()
+    // on multi-pane layouts also open the plan's programs, so they're listed next to the program
+    val editProgram: (WorkoutProgram) -> Unit = { program ->
+        if (multiPane) {
+            state.currentPlan?.let { navigator.navigate(AddProgramDestination(planId = it)) }
+        }
+        navigator.navigate(
+            AddProgramExerciseDestination(
+                programName = program.name,
+                programId = program.programId
+            )
+        )
+    }
+    // only used in the two-column layout
+    val otherProgramsListState = rememberLazyListState()
 
     LaunchedEffect(refreshContentRequest) {
         refreshContentRequest.collect {
             if (it == HomeDestination) {
                 // this refresh is for us
                 lazyListState.animateScrollToItem(0)
+                otherProgramsListState.animateScrollToItem(0)
             }
         }
     }
@@ -254,10 +281,8 @@ fun SharedTransitionScope.Home(
                     )
                 )
             }
-            LazyColumn(
-                state = lazyListState,
-                contentPadding = innerPadding
-            ) {
+            // Resume, reminder and the upcoming workout
+            val mainItems: LazyListScope.() -> Unit = {
                 // Resume workout if available
                 item {
                     AnimatedVisibility(
@@ -379,12 +404,7 @@ fun SharedTransitionScope.Home(
                             ),
                         trailingIcons = {
                             IconButton(onClick = {
-                                navigator.navigate(
-                                    AddProgramExerciseDestination(
-                                        programName = currentProgram.name,
-                                        programId = currentProgram.programId
-                                    )
-                                )
+                                editProgram(currentProgram)
                             }) {
                                 Icon(
                                     Icons.Outlined.Edit,
@@ -394,9 +414,8 @@ fun SharedTransitionScope.Home(
                         }
                     )
                 }
-                item {
-                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.section_spacing)))
-                }
+            }
+            val otherProgramsItems: LazyListScope.() -> Unit = {
                 if (otherPrograms.isNotEmpty()) {
                     item {
                         Text(
@@ -430,12 +449,7 @@ fun SharedTransitionScope.Home(
                                     .combinedClickable(
                                         onLongClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            navigator.navigate(
-                                                AddProgramExerciseDestination(
-                                                    programName = program.name,
-                                                    programId = program.programId
-                                                )
-                                            )
+                                            editProgram(program)
                                         }
                                     ) {
                                         navigator.navigate(
@@ -584,12 +598,7 @@ fun SharedTransitionScope.Home(
                                         ) {
                                             IconButton(
                                                 onClick = {
-                                                    navigator.navigate(
-                                                        AddProgramExerciseDestination(
-                                                            programName = program.name,
-                                                            programId = program.programId
-                                                        )
-                                                    )
+                                                    editProgram(program)
                                                 },
                                                 modifier = Modifier.size(36.dp)
                                             ) {
@@ -683,8 +692,56 @@ fun SharedTransitionScope.Home(
                         }
                     }
                 }
-                item {
-                    Spacer(modifier = Modifier.height(fabHeight() + 16.dp))
+            }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                if (isTwoColumn) {
+                    // Wide layout: upcoming workout on the left, other programs on the right
+                    val layoutDirection = LocalLayoutDirection.current
+                    Row(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            state = lazyListState,
+                            contentPadding = PaddingValues(
+                                start = innerPadding.calculateStartPadding(layoutDirection),
+                                top = innerPadding.calculateTopPadding(),
+                                bottom = innerPadding.calculateBottomPadding() + 16.dp
+                            ),
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .fillMaxHeight()
+                        ) {
+                            mainItems()
+                        }
+                        LazyColumn(
+                            state = otherProgramsListState,
+                            contentPadding = PaddingValues(
+                                end = innerPadding.calculateEndPadding(layoutDirection),
+                                top = innerPadding.calculateTopPadding() + 16.dp,
+                                bottom = innerPadding.calculateBottomPadding()
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            otherProgramsItems()
+                            item {
+                                Spacer(modifier = Modifier.height(fabHeight() + 16.dp))
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        state = lazyListState,
+                        contentPadding = innerPadding
+                    ) {
+                        mainItems()
+                        item {
+                            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.section_spacing)))
+                        }
+                        otherProgramsItems()
+                        item {
+                            Spacer(modifier = Modifier.height(fabHeight() + 16.dp))
+                        }
+                    }
                 }
             }
         }

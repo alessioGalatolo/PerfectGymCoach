@@ -61,8 +61,19 @@ data class AddProgramExerciseDestination(
     val programId: Long
 ): TopLevelRoute
 
+/** Where [ExerciseStatsDestination] is shown on wide layouts, depends on where it's opened from */
+enum class ExerciseStatsPane {
+    /** Full screen */
+    None,
+    /** Detail pane next to Statistics */
+    StatisticsDetail,
+    /** Extra pane next to a workout recap (itself the History detail pane) */
+    HistoryExtra,
+}
+
 data class ExerciseStatsDestination(
-    val exerciseId: Long
+    val exerciseId: Long,
+    val pane: ExerciseStatsPane = ExerciseStatsPane.None,
 ): Route
 
 data class ViewExercisesDestination(
@@ -124,6 +135,7 @@ data class WorkoutRecapDestination(
 // grouping entries from unrelated flows when multiple top-level stacks are active.
 internal object HistoryDetailSceneKey
 internal object ProgramDetailSceneKey
+internal object StatisticsDetailSceneKey
 
 // Custom metadata key added to every detailPane entry. The SceneStrategy wrapper in RootGraph
 // reads this to decide whether to activate the two-pane layout at all, so that a listPane shown
@@ -168,18 +180,18 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
                 fabHeight = fabOverlapHeight,
             )
         }
-        entry<CustomizePlanGenerationDestination>(metadata = FullscreenDialogTransition) {
+        entry<CustomizePlanGenerationDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
             CustomizePlanGeneration(
                 navigator = navigator
             )
         }
-        entry<ExcludeExercisesDestination>(metadata = FullscreenDialogTransition) {
+        entry<ExcludeExercisesDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
             ExcludeExercisesScreen(
                 navigator = navigator,
                 excludedIds = it.excludedIds
             )
         }
-        entry<CustomSplitEditorDestination>(metadata = FullscreenDialogTransition) {
+        entry<CustomSplitEditorDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
             CustomSplitEditorScreen(
                 navigator = navigator,
                 viewModel = it.viewModel
@@ -187,7 +199,7 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
         }
         entry<AddProgramExerciseDestination>(
             metadata = SlideTransition
-                    // TODO: extra placeholder for when tapping edit in workout card
+                    // when opened from Home on multi-pane layouts, AddProgram is pushed below
                     + ListDetailSceneStrategy.detailPane(sceneKey = ProgramDetailSceneKey)
                     + mapOf(DETAIL_PANE_METADATA_KEY to true)
         ) {
@@ -198,7 +210,18 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
                 programId = it.programId
             )
         }
-        entry<ExerciseStatsDestination>(metadata = SlideTransition) {
+        entry<ExerciseStatsDestination>(
+            metadata = { key ->
+                SlideTransition + when (key.pane) {
+                    ExerciseStatsPane.None -> emptyMap()
+                    ExerciseStatsPane.StatisticsDetail ->
+                        ListDetailSceneStrategy.detailPane(sceneKey = StatisticsDetailSceneKey) +
+                                mapOf(DETAIL_PANE_METADATA_KEY to true)
+                    ExerciseStatsPane.HistoryExtra ->
+                        ListDetailSceneStrategy.extraPane(sceneKey = HistoryDetailSceneKey)
+                }
+            }
+        ) {
             ExerciseStats(
                 navigator = navigator,
                 exerciseId = it.exerciseId
@@ -235,7 +258,8 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             )
         }
         entry<CreateExerciseDialogDestination>(
-            metadata = FullscreenDialogTransition + ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
+            metadata = FullscreenDialogTransition + FullscreenDialog
+                    + ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
         ) {
             CreateExerciseDialog(
                 navigator = navigator,

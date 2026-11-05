@@ -80,8 +80,7 @@ fun WorkoutCard(
                                 contentDescription = stringResource(R.string.exercise_image),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(3f / 2f)
+                                    .heroImage()
                                     .align(Alignment.TopCenter)
                             )
                         }

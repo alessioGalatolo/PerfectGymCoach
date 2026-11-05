@@ -108,7 +108,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
@@ -195,9 +194,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
     )
 
     val scaffoldNavigator = rememberListDetailPaneScaffoldNavigator(
-        scaffoldDirective = largeLandscapeDirective(
-            currentWindowAdaptiveInfoV2()
-        )
+        scaffoldDirective = largeLandscapeDirective()
     )
 
     NavigableListDetailPaneScaffold(

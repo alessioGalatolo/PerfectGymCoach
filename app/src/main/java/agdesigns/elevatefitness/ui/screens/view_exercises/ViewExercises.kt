@@ -50,9 +50,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +62,9 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.ceil
 import kotlin.math.min
+import agdesigns.elevatefitness.ui.common.heroImage
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalSharedTransitionApi::class
@@ -157,190 +158,31 @@ fun SharedTransitionScope.ViewExercises(
             var longPressImage = remember { mutableIntStateOf(R.drawable.finish_workout) }
 
             Box (contentAlignment = Center) {
-                LazyColumn(
-                    contentPadding = innerPadding,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item{
+                BoxWithConstraints {
+                    LazyColumn(
+                        contentPadding = readableContentPadding(maxWidth, innerPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item{
 
-                        val inputField =
-                            @Composable {
-                                SearchBarDefaults.InputField(
-                                    // TODO: capitalize first char
-//                                    inputTransformation = InputTransformation {
-//
-//                                    },
-                                    colors = SearchBarDefaults.inputFieldColors(
-                                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                                        focusedContainerColor = MaterialTheme.colorScheme.surface
-                                    ),
-                                    outputTransformation = PredictiveBackOutputTransformation(
-                                        backProgress
-                                    ),
-                                    searchBarState = searchBarState,
-                                    textFieldState = viewModel.searchFieldState,
-                                    onSearch = {
-                                        scope.launch {
-                                            searchBarState.animateToCollapsed()
-                                            showSearchResultOnMainScreen = true
-                                            viewModel.onEvent(
-                                                ExercisesEvent.AddRecentSearch(
-                                                    viewModel.searchFieldState.text.toString()
-                                                )
-                                            )
-                                        }
-                                    },
-                                    placeholder = { Text(stringResource(R.string.search_exercise)) },
-                                    leadingIcon = {
-                                        if (searchBarState.currentValue == SearchBarValue.Expanded) {
-                                            IconButton(
-                                                onClick = {
-                                                    scope.launch {
-                                                        searchBarState.animateToCollapsed()
-                                                        showSearchResultOnMainScreen = false
-                                                } }
-                                            ) {
-                                                Icon(
-                                                    Icons.AutoMirrored.Default.ArrowBack,
-                                                    contentDescription = stringResource(R.string.go_back_icon)
-                                                )
-                                            }
-                                        } else {
-                                            Icon(Icons.Default.Search, contentDescription = stringResource(
-                                                R.string.search_icon
-                                            ))
-                                        }
-                                    },
-                                    trailingIcon = {
-                                        if (viewModel.searchFieldState.text.isNotEmpty()) {
-                                            IconButton(onClick = {
-                                                viewModel.searchFieldState.clearText()
-                                                showSearchResultOnMainScreen = false
-                                            }) {
-                                                Icon(Icons.Default.Close, contentDescription = stringResource(
-                                                    R.string.close_icon_clear_textfield
-                                                ))
-                                            }
-                                        }
-                                    }
-                                )
-                            }
-                        SearchBar(
-                            state = searchBarState,
-                            inputField = inputField,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        ExpandedFullScreenSearchBar(
-                            colors = SearchBarDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            ),
-                            state = searchBarState,
-                            inputField = inputField
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                            ) {
-                                EquipmentFilterChips(
-                                    exercisesState = exercisesState,
-                                    filterExerciseEquipment = { equipment ->
-                                        viewModel.onEvent(
-                                            ExercisesEvent.FilterExerciseEquipment(
-                                                equipment
-                                            )
-                                        )
-                                    }
-                                )
-                                val lazyListState = rememberLazyListState()
-                                LaunchedEffect(exercisesState.searchResults) {
-                                    scope.launch {
-                                        lazyListState.animateScrollToItem(0)
-                                    }
-                                }
-                                val recentSearchesCardColor = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                )
-                                LazyColumn(
-                                    state = lazyListState,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (exercisesState.recentSearches.isNotEmpty()) {
-                                        item {
-                                            // show recent searches
-                                            Text(
-                                                stringResource(R.string.recent_searches),
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier
-                                                    .padding(horizontal = 16.dp)
-                                                    .padding(top = 16.dp)
-                                            )
-                                        }
-                                        item {
-                                            GroupedCard(
-                                                colors = recentSearchesCardColor,
-                                                modifier = Modifier.padding(horizontal = 8.dp)
-                                            ) {
-                                                val maxSuggestions =
-                                                    if (exercisesState.searchQuery.isNotBlank() && !exercisesState.searchResults.isNullOrEmpty()) {
-                                                        min(2, exercisesState.recentSearches.size)
-                                                    } else {
-                                                        exercisesState.recentSearches.size
-                                                    }
-                                                exercisesState.recentSearches.subList(
-                                                    0,
-                                                    maxSuggestions
-                                                ).forEach {
-                                                    subCard(onClick = {
-                                                        viewModel.searchFieldState.edit {
-                                                            replace(
-                                                                0,
-                                                                viewModel.searchFieldState.text.length,
-                                                                it
-                                                            )
-                                                        }
-                                                        showSearchResultOnMainScreen = true
-                                                        scope.launch {
-                                                            searchBarState.animateToCollapsed()
-                                                        }
-                                                    }) {
-                                                        Row(Modifier.fillMaxWidth()) {
-                                                            Icon(
-                                                                Icons.Default.History,
-                                                                stringResource(R.string.history_icon_recent_search)
-                                                            )
-                                                            Spacer(Modifier.width(8.dp))
-                                                            Text(it)
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    if (exercisesState.searchResults != null && exercisesState.searchResults!!.isNotEmpty()) {
-                                        item {
-                                            Text(
-                                                stringResource(R.string.results),
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.padding(horizontal = 16.dp)
-                                            )
-                                        }
-                                    }
-                                    items(
-                                        exercisesState.searchResults ?: emptyList(),
-                                        key = { it.exercise.exerciseId }
-                                    ) { result ->
-                                        ExerciseCard(
-                                            result.exercise,
-                                            result,
-                                            longPressImage,
-                                            isLongPressing,
-                                        ) {
+                            val inputField =
+                                @Composable {
+                                    SearchBarDefaults.InputField(
+                                        // TODO: capitalize first char
+    //                                    inputTransformation = InputTransformation {
+    //
+    //                                    },
+                                        colors = SearchBarDefaults.inputFieldColors(
+                                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                            focusedContainerColor = MaterialTheme.colorScheme.surface
+                                        ),
+                                        outputTransformation = PredictiveBackOutputTransformation(
+                                            backProgress
+                                        ),
+                                        searchBarState = searchBarState,
+                                        textFieldState = viewModel.searchFieldState,
+                                        onSearch = {
                                             scope.launch {
-                                                // Going directly to other screen from expanded search
-                                                // can create problems with back and transitions, go back first
                                                 searchBarState.animateToCollapsed()
                                                 showSearchResultOnMainScreen = true
                                                 viewModel.onEvent(
@@ -348,86 +190,247 @@ fun SharedTransitionScope.ViewExercises(
                                                         viewModel.searchFieldState.text.toString()
                                                     )
                                                 )
+                                            }
+                                        },
+                                        placeholder = { Text(stringResource(R.string.search_exercise)) },
+                                        leadingIcon = {
+                                            if (searchBarState.currentValue == SearchBarValue.Expanded) {
+                                                IconButton(
+                                                    onClick = {
+                                                        scope.launch {
+                                                            searchBarState.animateToCollapsed()
+                                                            showSearchResultOnMainScreen = false
+                                                    } }
+                                                ) {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Default.ArrowBack,
+                                                        contentDescription = stringResource(R.string.go_back_icon)
+                                                    )
+                                                }
+                                            } else {
+                                                Icon(Icons.Default.Search, contentDescription = stringResource(
+                                                    R.string.search_icon
+                                                ))
+                                            }
+                                        },
+                                        trailingIcon = {
+                                            if (viewModel.searchFieldState.text.isNotEmpty()) {
+                                                IconButton(onClick = {
+                                                    viewModel.searchFieldState.clearText()
+                                                    showSearchResultOnMainScreen = false
+                                                }) {
+                                                    Icon(Icons.Default.Close, contentDescription = stringResource(
+                                                        R.string.close_icon_clear_textfield
+                                                    ))
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            SearchBar(
+                                state = searchBarState,
+                                inputField = inputField,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            ExpandedFullScreenSearchBar(
+                                colors = SearchBarDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ),
+                                state = searchBarState,
+                                inputField = inputField
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                                ) {
+                                    EquipmentFilterChips(
+                                        exercisesState = exercisesState,
+                                        filterExerciseEquipment = { equipment ->
+                                            viewModel.onEvent(
+                                                ExercisesEvent.FilterExerciseEquipment(
+                                                    equipment
+                                                )
+                                            )
+                                        }
+                                    )
+                                    val lazyListState = rememberLazyListState()
+                                    LaunchedEffect(exercisesState.searchResults) {
+                                        scope.launch {
+                                            lazyListState.animateScrollToItem(0)
+                                        }
+                                    }
+                                    val recentSearchesCardColor = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surface
+                                    )
+                                    LazyColumn(
+                                        state = lazyListState,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (exercisesState.recentSearches.isNotEmpty()) {
+                                            item {
+                                                // show recent searches
+                                                Text(
+                                                    stringResource(R.string.recent_searches),
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier
+                                                        .padding(horizontal = 16.dp)
+                                                        .padding(top = 16.dp)
+                                                )
+                                            }
+                                            item {
+                                                GroupedCard(
+                                                    colors = recentSearchesCardColor,
+                                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                                ) {
+                                                    val maxSuggestions =
+                                                        if (exercisesState.searchQuery.isNotBlank() && !exercisesState.searchResults.isNullOrEmpty()) {
+                                                            min(2, exercisesState.recentSearches.size)
+                                                        } else {
+                                                            exercisesState.recentSearches.size
+                                                        }
+                                                    exercisesState.recentSearches.subList(
+                                                        0,
+                                                        maxSuggestions
+                                                    ).forEach {
+                                                        subCard(onClick = {
+                                                            viewModel.searchFieldState.edit {
+                                                                replace(
+                                                                    0,
+                                                                    viewModel.searchFieldState.text.length,
+                                                                    it
+                                                                )
+                                                            }
+                                                            showSearchResultOnMainScreen = true
+                                                            scope.launch {
+                                                                searchBarState.animateToCollapsed()
+                                                            }
+                                                        }) {
+                                                            Row(Modifier.fillMaxWidth()) {
+                                                                Icon(
+                                                                    Icons.Default.History,
+                                                                    stringResource(R.string.history_icon_recent_search)
+                                                                )
+                                                                Spacer(Modifier.width(8.dp))
+                                                                Text(it)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (exercisesState.searchResults != null && exercisesState.searchResults!!.isNotEmpty()) {
+                                            item {
+                                                Text(
+                                                    stringResource(R.string.results),
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                                )
+                                            }
+                                        }
+                                        items(
+                                            exercisesState.searchResults ?: emptyList(),
+                                            key = { it.exercise.exerciseId }
+                                        ) { result ->
+                                            ExerciseCard(
+                                                result.exercise,
+                                                result,
+                                                longPressImage,
+                                                isLongPressing,
+                                            ) {
+                                                scope.launch {
+                                                    // Going directly to other screen from expanded search
+                                                    // can create problems with back and transitions, go back first
+                                                    searchBarState.animateToCollapsed()
+                                                    showSearchResultOnMainScreen = true
+                                                    viewModel.onEvent(
+                                                        ExercisesEvent.AddRecentSearch(
+                                                            viewModel.searchFieldState.text.toString()
+                                                        )
+                                                    )
+                                                    navigator.navigate(
+                                                        AddExerciseDialogDestination(
+                                                            previewExercise = result.exercise,
+                                                            programId = programId,
+                                                            workoutId = workoutId,
+                                                            insertAtPosition = insertAtPosition,
+                                                            returnAfterAdding = returnAfterAdding,
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        item {
+                                            CreateNewExerciseButton {
                                                 navigator.navigate(
-                                                    AddExerciseDialogDestination(
-                                                        previewExercise = result.exercise,
-                                                        programId = programId,
-                                                        workoutId = workoutId,
-                                                        insertAtPosition = insertAtPosition,
-                                                        returnAfterAdding = returnAfterAdding,
+                                                    CreateExerciseDialogDestination(
+                                                        muscleOrdinal = muscleOrdinal,
+                                                        filterEquipment = exercisesState.equipToFiler
                                                     )
                                                 )
                                             }
                                         }
-                                    }
-                                    item {
-                                        CreateNewExerciseButton {
-                                            navigator.navigate(
-                                                CreateExerciseDialogDestination(
-                                                    muscleOrdinal = muscleOrdinal,
-                                                    filterEquipment = exercisesState.equipToFiler
-                                                )
-                                            )
+                                        item {
+                                            Spacer(Modifier.height(16.dp))
                                         }
                                     }
-                                    item {
-                                        Spacer(Modifier.height(16.dp))
+                                }
+                            }
+                            LaunchedEffect(toFocus) {
+                                if (toFocus.value) {
+                                    toFocus.value = false
+                                    scope.launch {
+                                        searchBarState.animateToExpanded()
                                     }
                                 }
                             }
                         }
-                        LaunchedEffect(toFocus) {
-                            if (toFocus.value) {
-                                toFocus.value = false
-                                scope.launch {
-                                    searchBarState.animateToExpanded()
+                        item {
+                            EquipmentFilterChips(
+                                exercisesState = exercisesState,
+                                filterExerciseEquipment = { equipment ->
+                                    viewModel.onEvent(ExercisesEvent.FilterExerciseEquipment(equipment))
                                 }
-                            }
-                        }
-                    }
-                    item {
-                        EquipmentFilterChips(
-                            exercisesState = exercisesState,
-                            filterExerciseEquipment = { equipment ->
-                                viewModel.onEvent(ExercisesEvent.FilterExerciseEquipment(equipment))
-                            }
-                        )
-                    }
-                    itemsIndexed(exercisesOnMainScreen ?: emptyList(),
-                        key = { _, it -> it.exerciseId }
-                    ) { index, exercise ->
-                        val result = if (showSearchResultOnMainScreen) exercisesState.searchResults!![index] else null
-                        ExerciseCard(
-                            exercise,
-                            result,
-                            longPressImage,
-                            isLongPressing,
-                            sharedTransitionScope,
-                            animatedVisibilityScope
-                        ) {
-                            navigator.navigate(
-                                AddExerciseDialogDestination(
-                                    previewExercise = exercise,
-                                    programId = programId,
-                                    workoutId = workoutId,
-                                    insertAtPosition = insertAtPosition,
-                                    returnAfterAdding = returnAfterAdding,
-                                )
                             )
                         }
-                    }
-                    item {
-                        CreateNewExerciseButton {
-                            navigator.navigate(
-                                CreateExerciseDialogDestination(
-                                    muscleOrdinal = muscleOrdinal,
-                                    filterEquipment = exercisesState.equipToFiler
+                        itemsIndexed(exercisesOnMainScreen ?: emptyList(),
+                            key = { _, it -> it.exerciseId }
+                        ) { index, exercise ->
+                            val result = if (showSearchResultOnMainScreen) exercisesState.searchResults!![index] else null
+                            ExerciseCard(
+                                exercise,
+                                result,
+                                longPressImage,
+                                isLongPressing,
+                                sharedTransitionScope,
+                                animatedVisibilityScope
+                            ) {
+                                navigator.navigate(
+                                    AddExerciseDialogDestination(
+                                        previewExercise = exercise,
+                                        programId = programId,
+                                        workoutId = workoutId,
+                                        insertAtPosition = insertAtPosition,
+                                        returnAfterAdding = returnAfterAdding,
+                                    )
                                 )
-                            )
+                            }
                         }
-                    }
-                    item {
-                        Spacer(Modifier.height(8.dp))
+                        item {
+                            CreateNewExerciseButton {
+                                navigator.navigate(
+                                    CreateExerciseDialogDestination(
+                                        muscleOrdinal = muscleOrdinal,
+                                        filterEquipment = exercisesState.equipToFiler
+                                    )
+                                )
+                            }
+                        }
+                        item {
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
                 }
                 AnimatedVisibility(
@@ -612,8 +615,8 @@ fun LazyItemScope.ExerciseCard(
                 contentScale = ContentScale.Crop,
                 contentDescription = stringResource(R.string.exercise_image),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 4)
+                    // sized on the card, not the window, which may hold several panes
+                    .heroImage(aspectRatio = 3.5f, maxHeight = 160.dp)
                     .align(Alignment.CenterHorizontally)
                     .then(sharedImageModifier)
                     .clip(RoundedCornerShape(12.dp))
