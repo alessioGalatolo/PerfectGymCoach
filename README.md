@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Elevate Fitness Banner](https://github.com/user-attachments/assets/030e1427-02f9-483d-b9a1-d1e42da0b265)
+![Elevate Fitness Banner](play_store/out/en_feature_graphic.png)
 
 **An open-source Material 3 Expressive gym workout tracker with Wear OS support**
 
