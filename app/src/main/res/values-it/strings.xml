@@ -256,13 +256,29 @@
     <string name="move_program_up_info">Sposta programma in alto (cambiando l\'ordine nel piano)</string>
     <string name="move_program_down_info">Sposta programma in basso (cambiando l\'ordine nel piano)</string>
     <!-- ExerciseStatistics screen -->
-    <string name="es_header0_volume_progression">Progresso del volume</string>
-    <string name="es_header1_volume_progression_month">Progresso del volume (ultimo mese)</string>
-    <string name="es_header2_max_weight_lifted">Peso massimo sollevato</string>
-    <string name="es_header3_average_weight_lifted">Peso medio sollevato</string>
-    <string name="es_header4_max_reps_done">Massime ripetizioni fatte</string>
-    <string name="es_header5_average_reps_done">Ripetizioni medie fatte</string>
-    <string name="es_header6_one_rep_max">Massimale a una ripetizione</string>
+    <string name="es_section_overview">Panoramica</string>
+    <string name="es_section_progress">Progressi</string>
+    <string name="es_section_volume">Volume</string>
+    <string name="es_section_rep_ranges">Ripetizioni</string>
+    <string name="es_metric_1rm">1RM stimato</string>
+    <string name="es_metric_max_weight">Peso massimo</string>
+    <string name="es_metric_avg_weight">Peso medio</string>
+    <string name="es_metric_max_reps">Rip. massime</string>
+    <string name="es_metric_avg_reps">Rip. medie</string>
+    <string name="es_last_session">Ultima sessione</string>
+    <string name="es_change_since">%1$s dal %2$s</string>
+    <string name="es_best_value">Migliore: %1$s</string>
+    <string name="es_volume_by_month">Per mese</string>
+    <string name="es_volume_last_30_days">Ultimi 30 giorni</string>
+    <string name="es_rep_range_strength">Forza (1–5)</string>
+    <string name="es_rep_range_hypertrophy">Ipertrofia (6–12)</string>
+    <string name="es_rep_range_endurance">Resistenza (13+)</string>
+    <string name="es_rep_ranges_caption">Serie allenanti per numero di ripetizioni, riscaldamento escluso</string>
+    <plurals name="es_n_sets">
+        <item quantity="one">%d serie</item>
+        <item quantity="many">%d serie</item>
+        <item quantity="other">%d serie</item>
+    </plurals>
     <string name="es_header7_history">Cronologia</string>
     <string name="es_sessions">Sessioni</string>
     <string name="es_personal_best">Record personale</string>

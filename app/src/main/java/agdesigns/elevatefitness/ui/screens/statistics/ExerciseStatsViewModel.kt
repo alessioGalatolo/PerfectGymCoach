@@ -17,6 +17,9 @@ import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
+import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
+import agdesigns.elevatefitness.R
+import androidx.annotation.StringRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,11 +41,11 @@ data class ExerciseStatsState(
     val oneRepMaxFormula: OneRepMaxFormula = OneRepMaxFormula.EPLEY,
     val volumeProgressionAllProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
     val volumeProgressionMonthProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
-    val maxWeightsProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
-    val maxRepsProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
-    val avgWeightProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
-    val avgRepsProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
-    val oneRepMaxsProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
+    // one line chart per metric, plotted once per workout session
+    val progressProducers: Map<ProgressMetric, CartesianChartModelProducer> =
+        ProgressMetric.entries.associateWith { CartesianChartModelProducer() },
+    // raw per-session values (ascending by date) used for the headline numbers of the progress card
+    val progressValues: Map<ProgressMetric, List<Float>> = emptyMap(),
     val indices2dates: Map<Int, String> = emptyMap(),
     val volumeMonthIndex2Date: Map<Int, String> = emptyMap(),
     // Per-session date mapping for non-volume charts (one entry per workout session, ascending)
@@ -52,7 +55,25 @@ data class ExerciseStatsState(
     val personalBestWeight: Float = 0f,
     val totalVolume: Float = 0f,
     val bestOneRepMax: Float = 0f,
+    // number of working sets in each [RepRange]
+    val repRangeCounts: Map<RepRange, Int> = emptyMap(),
 )
+
+/** Per-session metrics shown in the progress chart */
+enum class ProgressMetric(@StringRes val labelRes: Int, val isWeight: Boolean) {
+    ONE_REP_MAX(R.string.es_metric_1rm, true),
+    MAX_WEIGHT(R.string.es_metric_max_weight, true),
+    AVG_WEIGHT(R.string.es_metric_avg_weight, true),
+    MAX_REPS(R.string.es_metric_max_reps, false),
+    AVG_REPS(R.string.es_metric_avg_reps, false),
+}
+
+/** Classic training zones by number of reps in a set */
+enum class RepRange(@StringRes val labelRes: Int, val reps: IntRange) {
+    STRENGTH(R.string.es_rep_range_strength, 1..5),
+    HYPERTROPHY(R.string.es_rep_range_hypertrophy, 6..12),
+    ENDURANCE(R.string.es_rep_range_endurance, 13..Int.MAX_VALUE),
+}
 
 sealed class ExerciseStatsEvent{
     data class StartRetrievingData(
@@ -221,73 +242,45 @@ class ExerciseStatsViewModel @Inject constructor(
 
             // Per-session charts — use sortedRecords (ascending) for correct chronological order,
             // and apply imperial conversion to weight-based values
-            val maxWeights = sortedRecords.map { maybeKgToLb(it.totalLoad(it.weights.maxOrNull() ?: 0f), imperialSystem) }
-            viewModelScope.launch {
-                if (maxWeights.isEmpty())
-                    return@launch
-                state.value.maxWeightsProducer.runTransaction {
-                    columnSeries {
-                        series(
-                            maxWeights.indices.toList(),
-                            maxWeights
+            val progressValues = ProgressMetric.entries.associateWith { metric ->
+                sortedRecords.map { record ->
+                    when (metric) {
+                        ProgressMetric.ONE_REP_MAX ->
+                            maybeKgToLb(estimate1RM(record, state.value.oneRepMaxFormula), imperialSystem)
+                        ProgressMetric.MAX_WEIGHT ->
+                            maybeKgToLb(record.totalLoad(record.weights.maxOrNull() ?: 0f), imperialSystem)
+                        ProgressMetric.AVG_WEIGHT -> maybeKgToLb(
+                            record.totalLoad(if (record.weights.isEmpty()) 0f else record.weights.average().toFloat()),
+                            imperialSystem
                         )
+                        ProgressMetric.MAX_REPS -> (record.reps.maxOrNull() ?: 0).toFloat()
+                        ProgressMetric.AVG_REPS -> record.reps.average().toFloat()
                     }
                 }
             }
-            val maxReps = sortedRecords.map { it.reps.maxOrNull() ?: 0 }
-            viewModelScope.launch {
-                if (maxReps.isEmpty())
-                    return@launch
-                state.value.maxRepsProducer.runTransaction {
-                    columnSeries {
-                        series(
-                            maxReps.indices.toList(),
-                            maxReps
-                        )
+            progressValues.forEach { (metric, values) ->
+                if (values.isEmpty()) return@forEach
+                val best = values.max()
+                val bestIndex = values.indexOfLast { it == best }
+                viewModelScope.launch {
+                    state.value.progressProducers.getValue(metric).runTransaction {
+                        lineSeries { series(values.indices.toList(), values) }
+                        extras { it[BestColumnKey] = bestIndex }
                     }
                 }
             }
-            val avgWeight = sortedRecords.map {
-                maybeKgToLb(it.totalLoad(if (it.weights.isEmpty()) 0f else it.weights.average().toFloat()), imperialSystem)
-            }
-            viewModelScope.launch {
-                if (avgWeight.isEmpty())
-                    return@launch
-                state.value.avgWeightProducer.runTransaction {
-                    columnSeries {
-                        series(
-                            avgWeight.indices.toList(),
-                            avgWeight
-                        )
+
+            // Rep ranges of the working sets (duration-based exercises store seconds, not reps)
+            val repRangeCounts = RepRange.entries.associateWith { 0 }.toMutableMap()
+            sortedRecords.filterNot { it.overriddenDurationBased }.forEach { record ->
+                record.reps.forEachIndexed { index, reps ->
+                    if (record.setTypes?.getOrNull(index) == SetType.WARMUP) return@forEachIndexed
+                    RepRange.entries.firstOrNull { reps in it.reps }?.let {
+                        repRangeCounts[it] = repRangeCounts.getValue(it) + 1
                     }
                 }
             }
-            val avgReps = sortedRecords.map { it.reps.average().toFloat() }
-            viewModelScope.launch {
-                if (avgReps.isEmpty())
-                    return@launch
-                state.value.avgRepsProducer.runTransaction {
-                    columnSeries {
-                        series(
-                            avgReps.indices.toList(),
-                            avgReps
-                        )
-                    }
-                }
-            }
-            val oneRepMaxs = sortedRecords.map { maybeKgToLb(estimate1RM(it, state.value.oneRepMaxFormula), imperialSystem) }
-            viewModelScope.launch {
-                if (oneRepMaxs.isEmpty())
-                    return@launch
-                state.value.oneRepMaxsProducer.runTransaction {
-                    columnSeries {
-                        series(
-                            oneRepMaxs.indices.toList(),
-                            oneRepMaxs
-                        )
-                    }
-                }
-            }
+
             _state.update {
                 it.copy(
                     indices2dates = volumeAllIndex2Date,
@@ -297,6 +290,8 @@ class ExerciseStatsViewModel @Inject constructor(
                     personalBestWeight = personalBestWeight,
                     totalVolume = totalVolume,
                     bestOneRepMax = bestOneRepMax,
+                    progressValues = progressValues,
+                    repRangeCounts = repRangeCounts,
                 )
             }
         }
