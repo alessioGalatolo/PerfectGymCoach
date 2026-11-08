@@ -66,8 +66,7 @@ import agdesigns.elevatefitness.ui.common.heroImage
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalSharedTransitionApi::class
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun SharedTransitionScope.ViewExercises(
@@ -474,6 +473,7 @@ fun EquipmentFilterChips(
             val equipmentIcon = getEquipmentIcon(equipment)
             val equipmentImage = getEquipmentImage(equipment)
             FilterChip(
+                shapes = FilterChipDefaults.shapes(),
                 selected = equipment == exercisesState.equipToFiler,
                 onClick = {
                     if (equipment != exercisesState.equipToFiler) {
@@ -519,7 +519,7 @@ fun EquipmentFilterChips(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Suppress("SimplifiableCallChain")
 @Composable
 fun LazyItemScope.ExerciseCard(

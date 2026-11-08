@@ -879,7 +879,6 @@
     <string name="superset_off">Superset off</string>
     <string name="add_exercise">Add exercise</string>
     <string name="snackbar_exercise_added">Exercise added successfully, you can continue adding</string>
-    <string name="add_exercise_to_i">Add exercise to %1$s</string>
     <string name="image_highlighting_the_muscle">Image highlighting the muscle</string>
     <string name="exercise_statistics">Exercise statistics</string>
     <string name="archive_plan_swipe_error">You cannot archive the current plan!</string>

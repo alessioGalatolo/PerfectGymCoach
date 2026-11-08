@@ -1,6 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.add_exercise
 
 import androidx.compose.foundation.layout.*
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
@@ -11,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment.Companion.CenterVertically
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -36,7 +36,6 @@ import agdesigns.elevatefitness.ui.screens.workout.components.TextFieldWithButto
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -68,8 +67,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class
+@OptIn(ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun SharedTransitionScope.AddExerciseDialog(
@@ -312,8 +311,8 @@ fun SharedTransitionScope.AddExerciseDialog(
                                         ) {
                                             // TODO: add "add variation" to create a variation of the exercise
                                             exercise.variationsResKeys.plus("no_variation")
-                                                .forEach { selectionOption ->
-                                                    DropdownMenuItem(
+                                                .forEachIndexed { menuIndex, selectionOption ->
+                                                    SelectableDropdownMenuItem(
                                                         text = {
                                                             Text(
                                                                 stringResource(
@@ -331,7 +330,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                             )
                                                             expanded = false
                                                         },
-                                                        trailingIcon = if (selectionOption == state.variationResKey) {
+                                                        trailingContent = if (selectionOption == state.variationResKey) {
                                                             {
                                                                 Icon(
                                                                     Icons.Default.CheckCircle,
@@ -341,7 +340,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                         } else null,
                                                         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                                                         selected = selectionOption == state.variationResKey,
-                                                        shapes = MenuDefaults.itemShapes()
+                                                        shapes = MenuDefaults.itemShape(menuIndex, exercise.variationsResKeys.size + 1)
                                                     )
                                                 }
                                         }
@@ -362,40 +361,13 @@ fun SharedTransitionScope.AddExerciseDialog(
                         ) {
                             Text(stringResource(R.string.exercise_type))
                             Spacer(Modifier.width(8.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                            ) {
-                                TonalToggleButton(
-                                    checked = state.overriddenDurationBased,
-                                    onCheckedChange = {
-                                        viewModel.onEvent(
-                                            AddExerciseEvent.ChangeDurationBased(true)
-                                        )
-                                    },
-                                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                                    modifier = if (state.overriddenDurationBased)
-                                        Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                                    else Modifier.weight(1f),
-                                ) {
-                                    Text(stringResource(R.string.exercise_type_hold))
-                                }
-                                TonalToggleButton(
-                                    checked = !state.overriddenDurationBased,
-                                    onCheckedChange = {
-                                        viewModel.onEvent(
-                                            AddExerciseEvent.ChangeDurationBased(false)
-                                        )
-                                    },
-                                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                                    modifier = if (!state.overriddenDurationBased)
-                                        Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                                    else Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        stringResource(R.string.reps)
-                                    )
-                                }
-                            }
+                            ConnectedToggleButtonGroup(
+                                options = listOf(true, false),
+                                selected = state.overriddenDurationBased,
+                                onSelect = { viewModel.onEvent(AddExerciseEvent.ChangeDurationBased(it)) },
+                                label = { stringResource(if (it) R.string.exercise_type_hold else R.string.reps) },
+                                tonal = true,
+                            )
                         }
                     }
                     item {
@@ -649,8 +621,8 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                 shapes = MenuDefaults.groupShape(0, 1),
                                                 interactionSource = remember { MutableInteractionSource() },
                                             ) {
-                                                SetType.visibleEntries.forEach { type ->
-                                                    DropdownMenuItem(
+                                                SetType.visibleEntries.forEachIndexed { menuIndex, type ->
+                                                    SelectableDropdownMenuItem(
                                                         text = { Text(stringResource(type.displayRes)) },
                                                         leadingIcon = {
                                                             Icon(
@@ -658,7 +630,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                                 stringResource(type.displayRes)
                                                             )
                                                         },
-                                                        trailingIcon = if (type == currentSetType) {{
+                                                        trailingContent = if (type == currentSetType) {{
                                                             Icon(
                                                                 Icons.Default.CheckCircle,
                                                                 null
@@ -682,7 +654,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                         },
                                                         enabled = type != SetType.WARMUP || previousWereWarmups,
                                                         selected = type == currentSetType,
-                                                        shapes = MenuDefaults.itemShapes()
+                                                        shapes = MenuDefaults.itemShape(menuIndex, SetType.visibleEntries.size)
                                                     )
                                                 }
                                             }

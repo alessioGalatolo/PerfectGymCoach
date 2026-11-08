@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -81,7 +82,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.heroImage
 
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 context(lazyItemScope: LazyItemScope)
 fun SharedTransitionScope.ProgramExerciseCard(
@@ -241,6 +242,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                     interactionSource = remember { MutableInteractionSource() },
                                 ) {
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(0, 5).shape,
                                         text = { Text(stringResource(R.string.move_up)) },
                                         onClick = {
                                             moveUp()
@@ -255,6 +257,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(1, 5).shape,
                                         text = { Text(stringResource(R.string.move_down)) },
                                         onClick = {
                                             moveDown()
@@ -269,6 +272,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(2, 5).shape,
                                         text = { Text(stringResource(R.string.edit)) },
                                         onClick = {
                                             navigator.navigate(
@@ -289,6 +293,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(3, 5).shape,
                                         text = { Text(stringResource(R.string.duplicate)) },
                                         onClick = {
                                             duplicateExercise()
@@ -302,6 +307,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(4, 5).shape,
                                         text = { Text(stringResource(R.string.remove)) },
                                         onClick = {
                                             deleteExercise()

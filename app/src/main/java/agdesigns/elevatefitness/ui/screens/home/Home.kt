@@ -43,7 +43,6 @@ import agdesigns.elevatefitness.ui.screens.plans.GeneratePlanButton
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,8 +81,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class,
-    ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
 fun SharedTransitionScope.Home(
     animatedVisibilityScope: AnimatedVisibilityScope,

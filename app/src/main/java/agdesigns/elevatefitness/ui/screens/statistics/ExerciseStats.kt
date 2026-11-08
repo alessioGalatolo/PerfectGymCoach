@@ -1,6 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.ui.common.MeanLineKey
 import agdesigns.elevatefitness.ui.common.PillChart
 import agdesigns.elevatefitness.ui.common.ReadableContentMaxWidth
@@ -60,6 +61,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -67,6 +69,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -432,6 +435,7 @@ private fun ProgressCard(
         ) {
             ProgressMetric.entries.forEach {
                 FilterChip(
+                    shapes = FilterChipDefaults.shapes(),
                     selected = metric == it,
                     onClick = { metric = it },
                     label = { Text(stringResource(it.labelRes)) }
@@ -553,19 +557,19 @@ private fun OneRepMaxFormulaSelector(
                 shapes = MenuDefaults.groupShape(0, 1),
                 interactionSource = remember { MutableInteractionSource() },
             ) {
-                OneRepMaxFormula.entries.forEach { option ->
-                    DropdownMenuItem(
+                OneRepMaxFormula.entries.forEachIndexed { menuIndex, option ->
+                    SelectableDropdownMenuItem(
                         text = { Text(option.displayName, style = MaterialTheme.typography.bodyLarge) },
                         onClick = {
                             expanded = false
                             onSelect(option)
                         },
-                        trailingIcon = if (selected == option) {
+                        trailingContent = if (selected == option) {
                             { Icon(Icons.Default.CheckCircle, null) }
                         } else null,
                         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                         selected = selected == option,
-                        shapes = MenuDefaults.itemShapes(),
+                        shapes = MenuDefaults.itemShape(menuIndex, OneRepMaxFormula.entries.size),
                     )
                 }
             }
@@ -587,29 +591,21 @@ private fun VolumeCard(state: ExerciseStatsState, unit: String) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         if (hasMonthly && hasRecent) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ConnectedToggleButtonGroup(
+                options = listOf(false, true),
+                selected = showRecent,
+                onSelect = { recent = it },
+                label = {
+                    stringResource(if (it) R.string.es_volume_last_30_days else R.string.es_volume_by_month)
+                },
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ),
                 modifier = Modifier
                     .widthIn(max = ReadableContentMaxWidth)
                     .padding(horizontal = CardPadding)
                     .padding(top = CardPadding)
-            ) {
-                listOf(false to R.string.es_volume_by_month, true to R.string.es_volume_last_30_days)
-                    .forEachIndexed { index, (isRecent, label) ->
-                        ToggleButton(
-                            checked = showRecent == isRecent,
-                            onCheckedChange = { recent = isRecent },
-                            modifier = Modifier.weight(1f),
-                            colors = ToggleButtonDefaults.toggleButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                            shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                        ) {
-                            Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-            }
+            )
         }
         val markerFormatter = remember(unit) {
             DefaultCartesianMarker.ValueFormatter.default(decimalCount = 0, suffix = " $unit")

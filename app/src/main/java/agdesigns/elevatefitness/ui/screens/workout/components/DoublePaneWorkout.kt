@@ -34,7 +34,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
@@ -141,8 +140,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3AdaptiveApi::class,
-    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3AdaptiveApi::class
 )
 @Composable
 fun SharedTransitionScope.DoublePaneWorkout(

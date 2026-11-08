@@ -1,9 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.shared.Equipment
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -361,33 +361,13 @@ private fun DifficultySection(
                 )
             }
         }
-        Row(
-            Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            WorkoutPlanDifficulty.entries.minus(WorkoutPlanDifficulty.AUTO).forEachIndexed { index, difficulty ->
-                val modifier = if (difficulty == selectedDifficulty)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                else Modifier.weight(1f)
-
-                ToggleButton(
-                    checked = difficulty == selectedDifficulty,
-                    onCheckedChange = { onDifficultySelected(difficulty) },
-                    modifier = modifier,
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        WorkoutPlanDifficulty.entries.lastIndex-1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                ) {
-                    Text(
-                        stringResource(difficulty.shortLabelResource),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        ConnectedToggleButtonGroup(
+            options = WorkoutPlanDifficulty.entries.minus(WorkoutPlanDifficulty.AUTO),
+            selected = selectedDifficulty,
+            onSelect = onDifficultySelected,
+            label = { stringResource(it.shortLabelResource) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -742,6 +722,7 @@ fun ExcludeExercisesScreen(
                         key = { _, e -> e.ordinal }
                     ) { _, equipment ->
                         FilterChip(
+                            shapes = FilterChipDefaults.shapes(),
                             selected = equipment == exercisesState.equipToFiler,
                             onClick = {
                                 exercisesViewModel.onEvent(
@@ -800,6 +781,7 @@ fun ExcludeExercisesScreen(
                             key = { _, m -> m.ordinal }
                         ) { _, muscle ->
                             FilterChip(
+                                shapes = FilterChipDefaults.shapes(),
                                 selected = muscle == selectedMuscle,
                                 onClick = {
                                     selectedMuscle = if (muscle != selectedMuscle) muscle
@@ -905,7 +887,7 @@ fun ExcludeExercisesScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomSplitEditorScreen(
     navigator: DestinationsNavigator,
@@ -1025,6 +1007,7 @@ fun CustomSplitEditorScreen(
                                 muscles.forEach { muscle ->
                                     val isSelected = muscle.ordinal in day.muscleOrdinals
                                     FilterChip(
+                                        shapes = FilterChipDefaults.shapes(),
                                         selected = isSelected,
                                         onClick = {
                                             viewModel.toggleMuscleToDay(day.dayIndex, muscle.ordinal)

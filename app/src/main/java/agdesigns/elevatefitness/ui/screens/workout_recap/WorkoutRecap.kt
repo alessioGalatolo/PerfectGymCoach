@@ -1,7 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -110,8 +109,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun WorkoutRecap(

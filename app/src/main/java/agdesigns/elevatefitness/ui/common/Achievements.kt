@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -533,7 +532,6 @@ private fun ConfettiBurst(origin: DpOffset, modifier: Modifier = Modifier) {
 }
 
 /** Small badges with the records of an exercise, shown in its recap card. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExerciseAchievementBadges(
     achievements: List<WorkoutAchievementAndInfo>,

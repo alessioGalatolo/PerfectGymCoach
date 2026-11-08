@@ -1,13 +1,13 @@
 package agdesigns.elevatefitness.ui.screens.create_exercise
 
 import androidx.compose.foundation.layout.*
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment.Companion.CenterVertically
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -53,7 +53,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class,
+@OptIn(ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
@@ -95,7 +95,9 @@ fun CreateExerciseDialog(
                             maxLines = 1,
                             autoSize = TextAutoSize.StepBased(
                                 maxFontSize = MaterialTheme.typography.headlineSmall.fontSize
-                            )
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.width(16.dp))
                     }
@@ -320,44 +322,13 @@ private fun ExerciseTypeSection(
         )
         Spacer(Modifier.height(8.dp))
 
-        Row(
-            Modifier
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            ToggleButton(
-                checked = isDurationBased,
-                onCheckedChange = {
-                    changeIsDurationBased(true)
-                },
-                modifier = if (isDurationBased)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                else Modifier.weight(1f),
-                shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-            ) {
-                Text(
-                    stringResource(R.string.exercise_type_hold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            ToggleButton(
-                checked = !isDurationBased,
-                onCheckedChange = {
-                    changeIsDurationBased(false)
-                },
-                modifier = if (!isDurationBased)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                else Modifier.weight(1f),
-                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-            ) {
-                Text(
-                    stringResource(R.string.reps),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        ConnectedToggleButtonGroup(
+            options = listOf(true, false),
+            selected = isDurationBased,
+            onSelect = changeIsDurationBased,
+            label = { stringResource(if (it) R.string.exercise_type_hold else R.string.reps) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -374,46 +345,14 @@ private fun DifficultySection(
         )
         Spacer(Modifier.height(8.dp))
 
-        Row(
-            Modifier
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            Exercise.ExerciseDifficulty.entries.forEachIndexed { index, difficulty ->
-                val modifier = if (difficulty == selectedDifficulty)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio) // expanded
-                else Modifier.weight(1f)
-
-                var textAlign = when (index) {
-                    0 -> TextAlign.End
-                    Exercise.ExerciseDifficulty.entries.lastIndex -> TextAlign.Start
-                    else -> TextAlign.Center
-                }
-                if (difficulty == selectedDifficulty) {
-                    textAlign = TextAlign.Center
-                }
-                ToggleButton(
-                    checked = difficulty == selectedDifficulty,
-                    onCheckedChange = {
-                        onDifficultySelected(difficulty)
-                    },
-                    modifier = modifier,
-                    shapes =
-                        when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            Exercise.ExerciseDifficulty.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                ) {
-                    Text(
-                        stringResource(difficulty.difficultyResource),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = textAlign,
-                    )
-                }
-            }
-        }
+        ConnectedToggleButtonGroup(
+            options = Exercise.ExerciseDifficulty.entries,
+            selected = selectedDifficulty,
+            onSelect = onDifficultySelected,
+            label = { stringResource(it.difficultyResource) },
+            edgeAlignedText = true,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }

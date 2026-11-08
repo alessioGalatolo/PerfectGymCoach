@@ -1,6 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
 import androidx.compose.foundation.layout.*
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -9,7 +10,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -106,7 +106,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 @Composable
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalComposeUiApi::class,
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
 )
@@ -921,32 +920,15 @@ fun PersonalInfoContent(
                 modifier = Modifier.weight(1f)
             )
 
-            Row(
-                Modifier
+            ConnectedToggleButtonGroup(
+                options = Sex.entries,
+                selected = userSex,
+                onSelect = onEditSex,
+                label = { stringResource(it.displayRes) },
+                modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .weight(5f),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                Sex.entries.forEachIndexed { index, sex ->
-                    val modifier = if (sex == userSex)
-                        Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio) // expanded
-                    else Modifier.weight(1f)
-
-                    ToggleButton(
-                        checked = sex == userSex,
-                        onCheckedChange = { onEditSex(sex) },
-                        modifier = modifier,
-                        shapes =
-                            when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                Sex.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                    ) {
-                        Text(stringResource(sex.displayRes))
-                    }
-                }
-            }
+            )
         }
     }
 }
@@ -1283,48 +1265,18 @@ fun PreferencesContent(
                         modifier = Modifier.weight(1f)
                     )
 
-                    Row(
-                        Modifier
+                    // FIXME: "Same as system" overflows
+                    ConnectedToggleButtonGroup(
+                        options = Theme.entries,
+                        selected = profileState.theme,
+                        onSelect = { viewModel.onEvent(ProfileEvent.UpdateTheme(it)) },
+                        label = { stringResource(it.displayRes) },
+                        maxLines = 2,
+                        edgeAlignedText = true,
+                        modifier = Modifier
                             .padding(horizontal = 8.dp)
                             .weight(5.8f),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        // FIXME: "Same as system" overflows
-                        Theme.entries.forEachIndexed { index, theme ->
-                            val modifier = if (theme == profileState.theme)
-                                Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio) // expanded
-                            else Modifier.weight(1f)
-
-                            var textAlign = when (index) {
-                                0 -> TextAlign.End
-                                Theme.entries.lastIndex -> TextAlign.Start
-                                else -> TextAlign.Center
-                            }
-                            if (theme == profileState.theme) {
-                                textAlign = TextAlign.Center
-                            }
-                            ToggleButton(
-                                checked = theme == profileState.theme,
-                                onCheckedChange = {
-                                    viewModel.onEvent(ProfileEvent.UpdateTheme(theme))
-                                },
-                                modifier = modifier,
-                                shapes =
-                                    when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        Theme.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                            ) {
-                                Text(
-                                    stringResource(theme.displayRes),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = textAlign,
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
             }
             subCard(
@@ -1373,8 +1325,8 @@ fun PreferencesContent(
                                     shapes = MenuDefaults.groupShape(0, 1),
                                     interactionSource = remember { MutableInteractionSource() },
                                 ) {
-                                    locales.forEach { locale ->
-                                        DropdownMenuItem(
+                                    locales.entries.forEachIndexed { menuIndex, locale ->
+                                        SelectableDropdownMenuItem(
                                             text = {
                                                 Text(
                                                     locale.value,
@@ -1398,7 +1350,7 @@ fun PreferencesContent(
                                                 }
                                             },
                                             contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                                            trailingIcon = if (
+                                            trailingContent = if (
                                                     locale.key == profileState.language || (locale.key == "und" && profileState.language == null)
                                                 ) {
                                                 {
@@ -1409,7 +1361,7 @@ fun PreferencesContent(
                                                 }
                                             } else null,
                                             selected = locale.key == profileState.language || (locale.key == "und" && profileState.language == null),
-                                            shapes = MenuDefaults.itemShapes(),
+                                            shapes = MenuDefaults.itemShape(menuIndex, locales.size),
                                         )
                                     }
                                 }

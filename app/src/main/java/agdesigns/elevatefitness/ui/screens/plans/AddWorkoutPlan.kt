@@ -24,7 +24,6 @@ import agdesigns.elevatefitness.utils.launchShareIntent
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -58,7 +57,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,8 +91,7 @@ import kotlin.math.abs
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun AddWorkoutPlan(
@@ -158,7 +157,7 @@ fun AddWorkoutPlan(
     val openDialog = rememberSaveable { mutableStateOf(openDialogNow) }
     val context = LocalContext.current
     var planToShare by rememberSaveable { mutableStateOf<Long?>(null) }
-    val shareBottomSheetState = rememberModalBottomSheetState()
+    val shareBottomSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     if (planToShare != null) {
         val planId = planToShare!!

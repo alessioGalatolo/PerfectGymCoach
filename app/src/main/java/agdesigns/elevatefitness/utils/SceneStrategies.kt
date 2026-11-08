@@ -1,6 +1,5 @@
 package agdesigns.elevatefitness.utils
 
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.allVerticalHingeBounds
@@ -26,7 +25,6 @@ private val MIN_PORTRAIT_SPLIT_WIDTH = 720.dp
 /**
  * Composable shorthand for [largeLandscapeDirective] that reads the current window info.
  */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun largeLandscapeDirective(
     verticalHingePolicy: HingePolicy = HingePolicy.AvoidSeparating,
@@ -37,7 +35,6 @@ fun largeLandscapeDirective(
 )
 
 /** Whether list-detail flows currently show more than one pane side by side */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun isMultiPaneLayout(): Boolean = largeLandscapeDirective().maxHorizontalPartitions > 1
 
@@ -45,7 +42,6 @@ fun isMultiPaneLayout(): Boolean = largeLandscapeDirective().maxHorizontalPartit
  * Mimics Adaptive library PaneScaffoldDirective but also splits when in landscape, and in
  * portrait on medium-width windows that are at least [MIN_PORTRAIT_SPLIT_WIDTH] wide.
  */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 fun largeLandscapeDirective(
     windowAdaptiveInfo: WindowAdaptiveInfo,
     windowWidth: Dp = Dp.Unspecified,

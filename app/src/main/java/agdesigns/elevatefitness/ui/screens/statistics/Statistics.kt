@@ -1,6 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +41,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ToggleButton
@@ -227,6 +229,7 @@ fun Statistics(
                             ) {
                                 Exercise.Muscle.entries.forEach { muscle ->
                                     FilterChip(
+                                        shapes = FilterChipDefaults.shapes(),
                                         selected = state.volumeMuscleFilter == muscle,
                                         onClick = {
                                             viewModel.onEvent(
@@ -531,36 +534,18 @@ private fun TimeFrameSelector(
     selectedTimeFrame: TimeFrame,
     onTimeFrameSelected: (TimeFrame) -> Unit
 ) {
-    // TODO: this feels like will be getting a wrapper in compose eventually...
-    Row(
-        Modifier
+    ConnectedToggleButtonGroup(
+        options = TimeFrame.entries,
+        selected = selectedTimeFrame,
+        onSelect = onTimeFrameSelected,
+        label = { stringResource(it.displayResource) },
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+        modifier = Modifier
             .widthIn(max = ReadableContentMaxWidth)
             .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        TimeFrame.entries.forEachIndexed { index, timeFrame ->
-            val modifier = if (timeFrame == selectedTimeFrame)
-                Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio) // expanded
-            else Modifier.weight(1f)
-
-            ToggleButton(
-                checked = timeFrame == selectedTimeFrame,
-                onCheckedChange = { onTimeFrameSelected(timeFrame) },
-                modifier = modifier,
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ),
-                shapes =
-                    when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        TimeFrame.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-            ) {
-                Text(stringResource(timeFrame.displayResource), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    )
 }
 
 @Composable
