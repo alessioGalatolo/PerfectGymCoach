@@ -59,7 +59,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.recalculateWindowInsets
+import agdesigns.elevatefitness.utils.recalculateWindowInsets
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -221,7 +221,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                     Modifier
                         .fillMaxSize()
                         // insets are window-wide, only keep the ones this pane actually touches
-                        .recalculateWindowInsets()
+                        .recalculateWindowInsets(this@DoublePaneWorkout)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
@@ -411,7 +411,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                 AnimatedContent(
                     targetState = rightPaneStack.lastOrNull(),
                     // insets are window-wide, only keep the ones this pane actually touches
-                    modifier = Modifier.fillMaxSize().recalculateWindowInsets(),
+                    modifier = Modifier.fillMaxSize().recalculateWindowInsets(this@DoublePaneWorkout),
                     transitionSpec = { slideIntoContainer(
                         AnimatedContentTransitionScope.SlideDirection.Left,
                         MotionScheme.expressive().slowSpatialSpec()
