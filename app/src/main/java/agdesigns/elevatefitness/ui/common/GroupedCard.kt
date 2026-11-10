@@ -54,7 +54,9 @@ fun GroupedCard(
     colors: CardColors = CardDefaults.cardColors(),
     content: GroupedCardScope.() -> Unit
 ) {
-    val scope = remember(content) { GroupedCardScope().apply(content) }
+    // Not remembered: the builder may read state (e.g. via `by` delegates), and the lambda
+    // instance is memoized by Compose, so remember(content) would keep stale items forever.
+    val scope = GroupedCardScope().apply(content)
     val items = scope.items
     val listItemColors = colors.toSegmentedListItemColors()
 

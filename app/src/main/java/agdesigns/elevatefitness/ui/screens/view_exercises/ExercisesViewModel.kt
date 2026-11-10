@@ -16,6 +16,7 @@ import agdesigns.elevatefitness.shared.Equipment
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -139,10 +140,19 @@ class ExercisesViewModel @Inject constructor(
                     return
                 Log.d("ExercisesViewModel", "Filtering exercises for query ${event.query}")
                 searchJob?.cancel()
-                searchJob = viewModelScope.launch(Dispatchers.IO) {
-                    // do it asap to avoid re-running this query
-                    _state.update { it.copy(searchQuery = event.query) }
-                    val all = _state.value.exercisesFilterEquip ?: emptyList()
+                // Update the query and the (cheap) recent-search filter synchronously, so that
+                // the dedupe check above and FilterExerciseEquipment always see the latest query
+                // and recent searches follow the text immediately.
+                _state.update { s ->
+                    s.copy(
+                        searchQuery = event.query,
+                        recentSearches = s.recentSearchesAll.filter { recent ->
+                            isRecentSearchRelevant(recent, event.query)
+                        }
+                    )
+                }
+                val all = state.value.exercisesFilterEquip ?: emptyList()
+                searchJob = viewModelScope.launch(Dispatchers.Default) {
 
                     // nothing typed yet: show every exercise (already sorted by name)
                     val results = if (event.query.isBlank()) {
@@ -155,14 +165,12 @@ class ExercisesViewModel @Inject constructor(
                             )
                     }
                     Log.d("ExercisesViewModel", "Found ${results.size} results")
-                    val recent = state.value.recentSearchesAll.filter { recent ->
-                        isRecentSearchRelevant(recent, event.query)
-                    }
+                    // matching has no suspension points, so a cancelled job would still get here
+                    ensureActive()
                     _state.update {
-                        it.copy(
-                            searchResults = results,
-                            recentSearches = recent
-                        )
+                        // drop stale results if query or equipment filter changed meanwhile
+                        if (it.searchQuery != event.query || it.exercisesFilterEquip !== all) it
+                        else it.copy(searchResults = results)
                     }
                     Log.d("ExercisesViewModel", "Filtered exercises for query ${event.query}")
                 }
