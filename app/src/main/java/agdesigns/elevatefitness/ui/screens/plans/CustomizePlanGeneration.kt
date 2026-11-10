@@ -982,8 +982,8 @@ fun CustomSplitEditorScreen(
                                 )
                                 AnimatedVisibility(
                                     visible = true,//days.size > 1,
-                                    enter = scaleIn() + fadeIn(),
-                                    exit = scaleOut() + fadeOut()
+                                    enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                    exit = scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                                 ) {
                                     FilledIconButton(
                                         onClick = {

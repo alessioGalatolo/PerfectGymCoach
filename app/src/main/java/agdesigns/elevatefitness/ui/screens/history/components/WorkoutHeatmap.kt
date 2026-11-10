@@ -224,10 +224,15 @@ fun WorkoutHeatmap(
                         }
                     }
                 }
+                val motionScheme = MaterialTheme.motionScheme
                 AnimatedContent(
                     targetState = selected,
                     contentKey = { it?.weekStart },
-                    transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = true) },
+                    transitionSpec = {
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                fadeOut(motionScheme.defaultEffectsSpec()) using
+                                SizeTransform(clip = true) { _, _ -> motionScheme.defaultSpatialSpec() }
+                    },
                     label = "weekDetails"
                 ) { week ->
                     if (week != null)

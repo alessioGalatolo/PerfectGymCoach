@@ -173,8 +173,8 @@ fun ExerciseStats(
                         }
                         AnimatedVisibility(
                             showName,
-                            enter = fadeIn() + slideInVertically { it / 2 },
-                            exit = fadeOut() + slideOutVertically { it / 2 }
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 },
+                            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 }
                         ) {
                             Text(
                                 state.exercise?.name.orEmpty(),

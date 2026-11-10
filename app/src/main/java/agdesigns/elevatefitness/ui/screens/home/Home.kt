@@ -36,7 +36,7 @@ import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.HomeDestination
 import agdesigns.elevatefitness.ui.navigation.WorkoutDestination
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.workoutKey
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import agdesigns.elevatefitness.ui.common.lazyGroupedCard
 import agdesigns.elevatefitness.ui.screens.plans.GeneratePlanButton
@@ -270,14 +270,25 @@ fun SharedTransitionScope.Home(
             val otherProgramsCardColors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
+            // Remembered here because the grouped card builder below is not composable. The
+            // pager is hoisted too, so that a click on the card can open the workout on the
+            // exercise currently shown (the shared image and title follow the pager).
             val otherProgramsSharedContentState = otherPrograms.map { program ->
-                rememberSharedContentState(
-                    SharedElementKey(
-                        "Workout",
-                        SharedElementType.Bounds,
-                        idLong = program.programId
+                key(program.programId) {
+                    rememberSharedContentState(
+                        workoutKey(SharedElementType.Bounds, program.programId)
                     )
-                )
+                }
+            }
+            val emptyWorkoutSharedContentState = rememberSharedContentState(
+                workoutKey(SharedElementType.Bounds, programId = null)
+            )
+            val otherProgramsPagerStates = otherPrograms.map { program ->
+                key(program.programId) {
+                    rememberPagerState(pageCount = {
+                        state.exercisesAndInfo[program.programId]?.size ?: 0
+                    })
+                }
             }
             // Resume, reminder and the upcoming workout
             val mainItems: LazyListScope.() -> Unit = {
@@ -285,14 +296,23 @@ fun SharedTransitionScope.Home(
                 item {
                     AnimatedVisibility(
                         resumeWorkoutPossible,
-                        enter = fadeIn() + slideInVertically(),
-                        exit = fadeOut() + slideOutVertically()
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
                         ResumeWorkoutCard(
                             resumeExercises = state.resumedWorkoutExercises,
                             modifier = Modifier
                                 .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
-                                .padding(top = 16.dp),
+                                .padding(top = 16.dp)
+                                .sharedBounds(
+                                    sharedContentState = rememberSharedContentState(
+                                        workoutKey(SharedElementType.Bounds, 0L, resumeWorkout = true)
+                                    ),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ ->
+                                        MotionScheme.expressive().slowSpatialSpec()
+                                    }
+                                ),
                             onClose = {
                                 viewModel.onEvent(HomeEvent.ResetCurrentWorkout)
                                 resumeWorkoutPossible = false
@@ -312,8 +332,8 @@ fun SharedTransitionScope.Home(
                 item {
                     AnimatedVisibility(
                         visible = state.showPlanChangeReminder,
-                        enter = fadeIn() + slideInVertically(),
-                        exit = fadeOut() + scaleOut()
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
                         Spacer(modifier = Modifier.height(16.dp))
                         PlanChangeReminder(
@@ -354,11 +374,7 @@ fun SharedTransitionScope.Home(
                             .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
                             .sharedBounds(
                                 sharedContentState = rememberSharedContentState(
-                                    SharedElementKey(
-                                        "Workout",
-                                        SharedElementType.Bounds,
-                                        idLong = currentProgram.programId
-                                    )
+                                    workoutKey(SharedElementType.Bounds, currentProgram.programId)
                                 ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ ->
@@ -370,11 +386,7 @@ fun SharedTransitionScope.Home(
                             .sharedBounds(
                                 sharedContentState =
                                     rememberSharedContentState(
-                                        SharedElementKey(
-                                            "Workout",
-                                            SharedElementType.Image,
-                                            idLong = currentProgram.programId
-                                        )
+                                        workoutKey(SharedElementType.Image, currentProgram.programId)
                                     ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
@@ -386,19 +398,18 @@ fun SharedTransitionScope.Home(
                                 shape = MaterialTheme.shapes.extraLarge,
                                 clip = true
                             ),
+                        // bounds, not element: the Workout title is a different text and style
                         exerciseModifier = Modifier
-                            .sharedElement(
+                            .sharedBounds(
                                 sharedContentState = rememberSharedContentState(
-                                    SharedElementKey(
-                                        "Workout",
-                                        SharedElementType.Title,
-                                        idLong = currentProgram.programId
-                                    )
+                                    workoutKey(SharedElementType.Title, currentProgram.programId)
                                 ),
                                 animatedVisibilityScope = animatedVisibilityScope,
                                 boundsTransform = { _, _ ->
                                     MotionScheme.expressive().slowSpatialSpec()
-                                }
+                                },
+                                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+                                zIndexInOverlay = 1f
                             ),
                         trailingIcons = {
                             IconButton(onClick = {
@@ -429,7 +440,9 @@ fun SharedTransitionScope.Home(
                         colors = otherProgramsCardColors,
                         innerCardPadding = 0.dp
                     ) {
-                        otherPrograms.zip(otherProgramsSharedContentState).forEach { (program, sharedState) ->
+                        otherPrograms.forEachIndexed { programIndex, program ->
+                            val sharedState = otherProgramsSharedContentState[programIndex]
+                            val pagerState = otherProgramsPagerStates[programIndex]
                             val exs = state.exercisesAndInfo[program.programId]?.sortedBy {
                                 it.orderInProgram
                             } ?: emptyList()
@@ -453,12 +466,11 @@ fun SharedTransitionScope.Home(
                                         navigator.navigate(
                                             WorkoutDestination(
                                                 programId = program.programId,
-                                                previewExercise = exs.getOrNull(0)
+                                                previewExercise = exs.getOrNull(pagerState.currentPage)
                                             )
                                         )
                                     }
                             ) {
-                                val pagerState = rememberPagerState(pageCount = { exs.size })
                                 Column {
                                     // Main content row
                                     Row(
@@ -476,11 +488,7 @@ fun SharedTransitionScope.Home(
                                                 modifier = Modifier
                                                     .sharedBounds(
                                                         sharedContentState = rememberSharedContentState(
-                                                            SharedElementKey(
-                                                                "Workout",
-                                                                SharedElementType.Image,
-                                                                idLong = program.programId
-                                                            )
+                                                            workoutKey(SharedElementType.Image, program.programId)
                                                         ),
                                                         animatedVisibilityScope = animatedVisibilityScope,
                                                         clipInOverlayDuringTransition = OverlayClip(
@@ -533,7 +541,7 @@ fun SharedTransitionScope.Home(
                                             Spacer(modifier = Modifier.height(4.dp))
 
                                             // Exercise preview - show max 3 for cleaner look
-                                            exs.take(3).forEach { exercise ->
+                                            exs.take(3).forEachIndexed { exerciseIndex, exercise ->
                                                 var exerciseName = exercise.name
                                                 if (exercise.variation.isNotBlank()) {
                                                     exerciseName += " (${exercise.variation})"
@@ -549,19 +557,17 @@ fun SharedTransitionScope.Home(
                                                     exInfo += "+"
                                                 }
 
-                                                val modifier = if (exercise.orderInProgram == pagerState.currentPage) {
+                                                val modifier = if (exerciseIndex == pagerState.currentPage) {
                                                     Modifier.sharedBounds(
                                                         sharedContentState = rememberSharedContentState(
-                                                            SharedElementKey(
-                                                                "Workout",
-                                                                SharedElementType.Title,
-                                                                idLong = program.programId
-                                                            )
+                                                            workoutKey(SharedElementType.Title, program.programId)
                                                         ),
                                                         animatedVisibilityScope = animatedVisibilityScope,
                                                         boundsTransform = { _, _ ->
                                                             MotionScheme.expressive().slowSpatialSpec()
-                                                        }
+                                                        },
+                                                        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+                                                        zIndexInOverlay = 1f
                                                     )
                                                 } else Modifier
 
@@ -644,6 +650,13 @@ fun SharedTransitionScope.Home(
                             },
                             modifier = Modifier
                                 .padding(horizontal = 8.dp)
+                                .sharedBounds(
+                                    sharedContentState = emptyWorkoutSharedContentState,
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ ->
+                                        MotionScheme.expressive().slowSpatialSpec()
+                                    }
+                                )
                                 .fillMaxWidth()
                         ) {
                             Row(

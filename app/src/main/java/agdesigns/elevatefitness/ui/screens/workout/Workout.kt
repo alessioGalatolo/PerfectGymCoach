@@ -29,7 +29,7 @@ import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.common.InputOtherEquipmentDialog
 import agdesigns.elevatefitness.ui.common.MediaViewModel
 import agdesigns.elevatefitness.ui.common.RequestNotificationAccessDialog
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.workoutKey
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import agdesigns.elevatefitness.ui.screens.workout.components.DoublePaneWorkout
 import agdesigns.elevatefitness.ui.screens.workout.components.EnterIntensityAndFinishDialog
@@ -103,25 +103,13 @@ fun SharedTransitionScope.Workout(
 
     // for container transform animation
     val sharedStateCard = rememberSharedContentState(
-        SharedElementKey(
-            "Workout",
-            SharedElementType.Bounds,
-            idLong = programId ?: 0L
-        )
+        workoutKey(SharedElementType.Bounds, programId, resumeWorkout)
     )
     val sharedStateImg = rememberSharedContentState(
-        SharedElementKey(
-            "Workout",
-            SharedElementType.Image,
-            idLong = programId ?: 0L
-        )
+        workoutKey(SharedElementType.Image, programId, resumeWorkout)
     )
     val sharedStateTitle = rememberSharedContentState(
-        SharedElementKey(
-            "Workout",
-            SharedElementType.Title,
-            idLong = programId ?: 0L
-        )
+        workoutKey(SharedElementType.Title, programId, resumeWorkout)
     )
 
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -229,26 +217,43 @@ fun SharedTransitionScope.Workout(
     }
 
     // title below image, share bounds for animation
-    val titleModifier = if(previewExercise != null && currentExerciseState.isLoading)
-        Modifier.sharedElement(
+    // The title is shared only while entering. Keep it (and the preview name) until the enter
+    // transition is over: the exercise usually finishes loading mid-animation, and dropping the
+    // modifier or swapping the text then makes the title snap into place.
+    val enterTransition = animatedVisibilityScope.transition
+    val shareTitle = previewExercise != null &&
+            enterTransition.targetState == EnterExitState.Visible &&
+            (currentExerciseState.isLoading || enterTransition.currentState != EnterExitState.Visible)
+
+    // bounds, not element: the source is a smaller line that may include the variation or sets
+    val titleModifier = if (shareTitle)
+        Modifier.sharedBounds(
             sharedStateTitle,
             animatedVisibilityScope,
             boundsTransform = { _, _ ->
                 MotionScheme.expressive().slowSpatialSpec()
-            }
+            },
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+            // the exercise image is in the overlay too and would cover the title
+            zIndexInOverlay = 1f
         )
     else Modifier
 
     val title = @Composable { modifier: Modifier ->
-        Text(
-            if (previewExercise != null && currentExerciseState.isLoading)
-                previewExercise.name
-            else
-                currentExerciseState.exerciseTitle ?: stringResource(R.string.end_of_workout),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 3,
-            modifier = modifier.then(titleModifier)
-        )
+        // The caller may stretch the title (e.g. weight(1f) next to the arrows). The shared
+        // bounds must wrap the text itself, otherwise the transform targets the whole row and
+        // the source text is scaled up to fill it.
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(
+                if (shareTitle && previewExercise != null)
+                    previewExercise.name
+                else
+                    currentExerciseState.exerciseTitle ?: stringResource(R.string.end_of_workout),
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 3,
+                modifier = titleModifier
+            )
+        }
     }
 
     EnterIntensityAndFinishDialog(

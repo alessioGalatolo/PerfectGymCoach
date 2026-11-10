@@ -5,7 +5,9 @@ import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.ProgramExercise
 import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.addExerciseDialogKey
+import agdesigns.elevatefitness.ui.common.sharedContentEnabled
+import agdesigns.elevatefitness.utils.isMultiPaneLayout
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -103,6 +105,11 @@ fun SharedTransitionScope.ProgramExerciseCard(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
+    val sharedKey = { type: SharedElementType ->
+        addExerciseDialogKey(type, programExercise.extExerciseId, programExercise.programExerciseId)
+    }
+    // On multi-pane layouts the dialog opens in another pane while this card stays on screen
+    val sharedConfig = sharedContentEnabled(!isMultiPaneLayout())
     with(lazyItemScope) {
         ReorderableItem(reorderableListState, key = programExercise.programExerciseId) {
             val interactionSource = remember { MutableInteractionSource() }
@@ -137,13 +144,13 @@ fun SharedTransitionScope.ProgramExerciseCard(
                     )
                     .sharedBounds(
                         rememberSharedContentState(
-                            SharedElementKey(
-                                "AddExerciseDialog",
-                                SharedElementType.Bounds,
-                                idLong = programExercise.programExerciseId
-                            )
+                            sharedKey(SharedElementType.Bounds),
+                            sharedConfig
                         ),
-                        animatedVisibilityScope
+                        animatedVisibilityScope,
+                        boundsTransform = { _, _ ->
+                            MotionScheme.expressive().slowSpatialSpec()
+                        }
                     )
                     // clip removes card elevation, we need to reapply the shadow
                     .shadow(1.dp, CardDefaults.shape)
@@ -177,11 +184,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                 .align(Alignment.TopCenter)
                                 .sharedElement(
                                     rememberSharedContentState(
-                                        SharedElementKey(
-                                            "AddExerciseDialog",
-                                            SharedElementType.Image,
-                                            idLong = programExercise.programExerciseId
-                                        )
+                                        sharedKey(SharedElementType.Image),
+                                        sharedConfig
                                     ),
                                     animatedVisibilityScope,
                                     boundsTransform = { _, _ ->
@@ -331,18 +335,17 @@ fun SharedTransitionScope.ProgramExerciseCard(
                     Text(
                         text = (exercise?.name ?: "") + variation,
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.sharedElement(
+                        // bounds, not element: the dialog title has no variation, so the texts differ
+                        modifier = Modifier.sharedBounds(
                             rememberSharedContentState(
-                                SharedElementKey(
-                                    "AddExerciseDialog",
-                                    SharedElementType.Title,
-                                    idLong = programExercise.programExerciseId
-                                )
+                                sharedKey(SharedElementType.Title),
+                                sharedConfig
                             ),
                             animatedVisibilityScope,
                             boundsTransform = { _, _ ->
                                 MotionScheme.expressive().slowSpatialSpec()
-                            }
+                            },
+                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
                         )
                     )
                     Spacer(modifier = Modifier.height(4.dp))

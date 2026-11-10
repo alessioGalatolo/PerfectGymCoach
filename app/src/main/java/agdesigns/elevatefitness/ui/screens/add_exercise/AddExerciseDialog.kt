@@ -29,7 +29,7 @@ import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
 import agdesigns.elevatefitness.ui.navigation.ExercisesByMuscleDestination
 import agdesigns.elevatefitness.ui.common.DiscardChangesDialog
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.addExerciseDialogKey
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import agdesigns.elevatefitness.ui.screens.home.components.ValueSuggestionRow
 import agdesigns.elevatefitness.ui.screens.workout.components.TextFieldWithButtons
@@ -129,19 +129,18 @@ fun SharedTransitionScope.AddExerciseDialog(
     )
 
 
+    // must match the keys of the card the dialog was opened from (ExerciseCard or ProgramExerciseCard)
+    val sharedKey = { type: SharedElementType ->
+        addExerciseDialogKey(type, previewExercise.exerciseId, programExerciseId)
+    }
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // make topappbar opaque
     scrollBehavior.state.contentOffset = scrollBehavior.state.heightOffsetLimit
 
     Scaffold (
         modifier = Modifier.sharedBounds(
-            rememberSharedContentState(
-                SharedElementKey(
-                    "AddExerciseDialog",
-                    SharedElementType.Bounds,
-                    idLong = programExerciseId ?: exercise.exerciseId
-                )
-            ),
+            rememberSharedContentState(sharedKey(SharedElementType.Bounds)),
             animatedVisibilityScope,
             boundsTransform = BoundsTransform { _, _ ->
                 MotionScheme.expressive().slowSpatialSpec()
@@ -157,18 +156,14 @@ fun SharedTransitionScope.AddExerciseDialog(
                 ),
                 title = { Text(
                     exercise.name,
-                    modifier = Modifier.sharedElement(
-                        rememberSharedContentState(
-                            SharedElementKey(
-                                "AddExerciseDialog",
-                                SharedElementType.Title,
-                                idLong = exercise.exerciseId
-                            )
-                        ),
+                    // bounds, not element: the source text may carry a variation or search highlights
+                    modifier = Modifier.sharedBounds(
+                        rememberSharedContentState(sharedKey(SharedElementType.Title)),
                         animatedVisibilityScope,
                         boundsTransform = { _, _ ->
                             MotionScheme.expressive().slowSpatialSpec()
-                        }
+                        },
+                        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
                     )
                 ) },
                 scrollBehavior = scrollBehavior,
@@ -225,13 +220,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                     contentScale = ContentScale.Crop,
                     modifier = modifier
                         .sharedElement(
-                            rememberSharedContentState(
-                                SharedElementKey(
-                                    "AddExerciseDialog",
-                                    SharedElementType.Image,
-                                    idLong = exercise.exerciseId
-                                )
-                            ),
+                            rememberSharedContentState(sharedKey(SharedElementType.Image)),
                             animatedVisibilityScope,
                             boundsTransform = { _, _ ->
                                 MotionScheme.expressive().slowSpatialSpec()

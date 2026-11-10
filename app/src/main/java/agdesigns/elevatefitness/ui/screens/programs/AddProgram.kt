@@ -32,7 +32,7 @@ import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.common.IconAndLabel
 import agdesigns.elevatefitness.ui.common.IconsWithOverflow
 import agdesigns.elevatefitness.ui.common.InsertNameDialog
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.workoutKey
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import agdesigns.elevatefitness.ui.common.WorkoutCard
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -256,11 +256,7 @@ fun SharedTransitionScope.AddProgram(
                                             .padding(end = 16.dp)
                                             .sharedBounds(
                                                 sharedContentState = rememberSharedContentState(
-                                                    SharedElementKey(
-                                                        "Workout",
-                                                        SharedElementType.Bounds,
-                                                        idLong = programEntry.programId
-                                                    )
+                                                    workoutKey(SharedElementType.Bounds, programEntry.programId)
                                                 ),
                                                 animatedVisibilityScope = animatedVisibilityScope,
                                                 boundsTransform = { _, _ ->
@@ -271,11 +267,7 @@ fun SharedTransitionScope.AddProgram(
                                             .sharedBounds(
                                                 sharedContentState =
                                                     rememberSharedContentState(
-                                                        SharedElementKey(
-                                                            "Workout",
-                                                            SharedElementType.Image,
-                                                            idLong = programEntry.programId
-                                                        )
+                                                        workoutKey(SharedElementType.Image, programEntry.programId)
                                                     ),
                                                 animatedVisibilityScope = animatedVisibilityScope,
                                                 clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.medium),
@@ -287,21 +279,20 @@ fun SharedTransitionScope.AddProgram(
                                                 shape = MaterialTheme.shapes.medium,
                                                 clip = true
                                             ),
+                                        // bounds, not element: the Workout title is a different text and style
                                         exerciseModifier = Modifier
-                                            .sharedElement(
+                                            .sharedBounds(
                                                 sharedContentState = rememberSharedContentState(
-                                                    SharedElementKey(
-                                                        "Workout",
-                                                        SharedElementType.Title,
-                                                        idLong = programEntry.programId
-                                                    )
+                                                    workoutKey(SharedElementType.Title, programEntry.programId)
                                                 ),
                                                 animatedVisibilityScope = animatedVisibilityScope,
                                                 boundsTransform = { _, _ ->
                                                     MotionScheme.expressive().slowSpatialSpec()
-                                                }
+                                                },
+                                                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+                                                zIndexInOverlay = 1f
                                             ),
-                                        trailingIcons = {
+                                        trailingIcons = { currentExercise ->
                                             IconsWithOverflow(
                                                 contents = listOf(
                                                     IconAndLabel(
@@ -311,7 +302,7 @@ fun SharedTransitionScope.AddProgram(
                                                             navigator.navigate(
                                                                 WorkoutDestination(
                                                                     programId = programEntry.programId,
-                                                                    previewExercise = state.exercisesAndInfo[programEntry.programId]?.firstOrNull()
+                                                                    previewExercise = currentExercise
                                                                 )
                                                             )
                                                         }

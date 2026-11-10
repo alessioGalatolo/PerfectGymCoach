@@ -43,7 +43,8 @@ fun WorkoutCard(
     cardShape: Shape = MaterialTheme.shapes.medium,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     cardElevation: Dp = 1.dp,
-    trailingIcons: @Composable () -> Unit = {},
+    // receives the exercise shown by the pager, to open the workout on it (shared transition)
+    trailingIcons: @Composable (currentExercise: ProgramExerciseAndInfo?) -> Unit = {},
 ){
     val pagerState = rememberPagerState(pageCount = { exercises.size })
     ElevatedCard(
@@ -190,7 +191,7 @@ fun WorkoutCard(
                                 Text(stringResource(R.string.quick_start))
                             }
                         }
-                        trailingIcons()
+                        trailingIcons(exercises.getOrNull(pagerState.currentPage))
                     }
                 }
             }

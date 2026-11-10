@@ -279,8 +279,8 @@ fun History(
                     modifier = Modifier
                         .padding(top = innerPadding.calculateTopPadding())
                         .readableContentWidth(),
-                    enter = slideInVertically { -it } + fadeIn(),
-                    exit = slideOutVertically { -it } + fadeOut()
+                    enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                 ) {
                     CompactWorkoutHeatmap(
                         heatmap = state.heatmap,

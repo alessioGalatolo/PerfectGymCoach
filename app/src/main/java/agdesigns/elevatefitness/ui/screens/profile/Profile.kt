@@ -1613,8 +1613,8 @@ fun SmartFeaturesContent(
             }
             AnimatedVisibility(
                 profileState.suggestWorkoutModifications,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
+                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
             ) {
                 Spacer(Modifier.height(16.dp))
                 SuggestModificationCard(

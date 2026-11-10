@@ -30,6 +30,7 @@ import agdesigns.elevatefitness.ui.common.SharedElementGeneralKeys
 import agdesigns.elevatefitness.ui.common.lazyGroupedCard
 import agdesigns.elevatefitness.utils.plus
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.res.stringResource
@@ -76,7 +77,11 @@ fun SharedTransitionScope.ExercisesByMuscle(
                 rememberSharedContentState(
                     SharedElementGeneralKeys.FAB_TO_VIEW
                 ),
-                animatedVisibilityScope
+                animatedVisibilityScope,
+                // same spring as the FAB side in AddProgramExercise
+                boundsTransform = BoundsTransform { _, _ ->
+                    MotionScheme.expressive().slowSpatialSpec()
+                }
             ),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {

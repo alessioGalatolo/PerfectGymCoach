@@ -204,8 +204,8 @@ fun SharedTransitionScope.SinglePaneWorkout(
         bottomBar = {
             AnimatedVisibility(
                 visible = containerTransitionFinished && !pagerState.isScrollInProgress,
-                enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
+                enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it / 2 }) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it / 2 }) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
             ) {
                 WorkoutBottomBar(
                     workoutState = workoutState,

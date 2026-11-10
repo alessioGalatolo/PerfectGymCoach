@@ -243,7 +243,7 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             )
         }
         entry<AddExerciseDialogDestination>(
-            metadata = ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
+            metadata = ContainerTransformTransition + ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
         ) {
             AddExerciseDialog(
                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
@@ -268,7 +268,8 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             )
         }
         entry<ExercisesByMuscleDestination>(
-            metadata = SlideTransition + ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
+            // Opened from the AddProgramExercise FAB through a container transform
+            metadata = ContainerTransformTransition + ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
         ) {
             ExercisesByMuscle(
                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,

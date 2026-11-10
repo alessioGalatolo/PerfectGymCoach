@@ -630,8 +630,8 @@ fun ExercisePage(
                 // if barbell, allow to add barbell weight (used for volume)
                 AnimatedVisibility(
                     visible = workoutStarted && equipment == Equipment.BARBELL,
-                    enter = slideInVertically() + fadeIn(),
-                    exit = slideOutVertically() + fadeOut()
+                    enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                 ) {
                     BarbellSelector(
                         selectedBarbellType = selectedBarbellType,
@@ -735,8 +735,8 @@ fun ExercisePage(
                 if (totalAwesomeSets == 0) {
                     AnimatedVisibility(
                         visible = workoutStarted,
-                        enter = slideInVertically() + fadeIn(),
-                        exit = slideOutVertically() + fadeOut()
+                        enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                     ) {
                         TextButton(onClick = addSet) {
                             Text(
@@ -796,8 +796,8 @@ fun ExercisePage(
                     }
                     AnimatedVisibility(
                         visible = workoutStarted,
-                        enter = slideInVertically() + fadeIn(),
-                        exit = slideOutVertically() + fadeOut()
+                        enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                     ) {
                         TextButton(onClick = addSet) {
                             Text(

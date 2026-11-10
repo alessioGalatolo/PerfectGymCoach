@@ -22,7 +22,7 @@ fun EntryProviderScope<Any>.workoutScreenEntryBuilder(
     navigator: DestinationsNavigator
 ) {
     with (sharedTransitionScope) {
-        entry<WorkoutDestination>(metadata = FadeTransition) {
+        entry<WorkoutDestination>(metadata = ContainerTransformTransition) {
             // TODO: this is the suggested approach but doesn't seem necessary?
 //            val viewModel = hiltViewModel<WorkoutViewModel, WorkoutViewModel.Factory>(
 //                // Note: We need a new ViewModel for every new RouteB instance. Usually

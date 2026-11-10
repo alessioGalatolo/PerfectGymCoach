@@ -27,6 +27,8 @@ import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExercisesByMuscleDestination
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.common.SharedElementGeneralKeys
+import agdesigns.elevatefitness.ui.common.sharedContentEnabled
+import agdesigns.elevatefitness.utils.isMultiPaneLayout
 import agdesigns.elevatefitness.ui.screens.program_exercises.components.PermanentModificationsCard
 import agdesigns.elevatefitness.ui.screens.program_exercises.components.ProgramExerciseCard
 import android.util.Log
@@ -64,6 +66,7 @@ fun SharedTransitionScope.AddProgramExercise(
         viewModel.onEvent(ProgramExercisesEvent.GetProgramExercises(programId))
     }
     val haptic = LocalHapticFeedback.current
+    val multiPane = isMultiPaneLayout()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val listState = rememberLazyListState()
     val reorderableLazyListState = rememberReorderableLazyListState(listState) { from, to ->
@@ -156,7 +159,10 @@ fun SharedTransitionScope.AddProgramExercise(
                 },
                 modifier = Modifier.sharedBounds(
                     rememberSharedContentState(
-                        SharedElementGeneralKeys.FAB_TO_VIEW
+                        SharedElementGeneralKeys.FAB_TO_VIEW,
+                        // on multi-pane layouts ExercisesByMuscle opens in another pane while
+                        // this FAB stays on screen, so there is nothing to transform
+                        sharedContentEnabled(!multiPane)
                     ),
                     animatedVisibilityScope,
                     boundsTransform = BoundsTransform { _, _ ->
@@ -211,8 +217,8 @@ fun SharedTransitionScope.AddProgramExercise(
 
                             AnimatedVisibility(
                                 !dragStarted.value,
-                                enter = fadeIn() + slideInVertically(),
-                                exit = fadeOut() + slideOutVertically()
+                                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,

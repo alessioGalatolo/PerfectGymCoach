@@ -222,11 +222,14 @@ fun AchievementsCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                     // counts up as achievements are revealed
+                    val motionScheme = MaterialTheme.motionScheme
                     AnimatedContent(
                         targetState = revealed,
                         transitionSpec = {
-                            (slideInVertically { it } + fadeIn()) togetherWith
-                                (slideOutVertically { -it } + fadeOut())
+                            (slideInVertically(motionScheme.fastSpatialSpec()) { it } +
+                                    fadeIn(motionScheme.fastEffectsSpec())) togetherWith
+                                (slideOutVertically(motionScheme.fastSpatialSpec()) { -it } +
+                                        fadeOut(motionScheme.fastEffectsSpec()))
                         },
                         label = "achievements count"
                     ) { count ->
@@ -241,7 +244,7 @@ fun AchievementsCard(
             achievements.forEachIndexed { index, achievement ->
                 AnimatedVisibility(
                     visible = index < revealed,
-                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                    enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Top) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 ) {
                     Column {
                         HorizontalDivider(
@@ -400,7 +403,7 @@ private fun AchievementRow(
                 achievementDeltaText(achievement, useImperialSystem)?.let { delta ->
                     AnimatedVisibility(
                         visible = showDelta,
-                        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioHighBouncy)) + fadeIn()
+                        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioHighBouncy)) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
                     ) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary,
@@ -418,7 +421,7 @@ private fun AchievementRow(
                 }
             }
             achievementPreviousText(achievement, useImperialSystem)?.let {
-                AnimatedVisibility(visible = showDelta, enter = fadeIn() + expandVertically()) {
+                AnimatedVisibility(visible = showDelta, enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec())) {
                     Text(
                         stringResource(R.string.achievement_previous, it),
                         style = MaterialTheme.typography.bodySmall,

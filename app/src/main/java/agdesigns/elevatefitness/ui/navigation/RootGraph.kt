@@ -325,20 +325,10 @@ fun RootDestinationGraph(
                     listDetailStrategy
                 ),
                 sharedTransitionScope = this,
-                transitionSpec = {
-                    fadeIn(MotionScheme.expressive().slowEffectsSpec()) togetherWith
-                            ExitTransition.None
-                },
-                popTransitionSpec = {
-                    EnterTransition.None togetherWith fadeOut(
-                        MotionScheme.expressive().slowEffectsSpec()
-                    )
-                },
-                predictivePopTransitionSpec = {
-                    EnterTransition.None togetherWith fadeOut(
-                        MotionScheme.expressive().slowEffectsSpec()
-                    )
-                }
+                // Fallback for entries without transition metadata
+                transitionSpec = { fadeOverForward() },
+                popTransitionSpec = { fadeOverBackward() },
+                predictivePopTransitionSpec = { fadeOverBackward() }
             )
         }
     }

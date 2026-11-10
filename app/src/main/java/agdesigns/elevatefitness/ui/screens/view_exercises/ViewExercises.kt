@@ -37,7 +37,7 @@ import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
 import agdesigns.elevatefitness.ui.navigation.CreateExerciseDialogDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.common.GroupedCard
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.addExerciseDialogKey
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import agdesigns.elevatefitness.ui.screens.create_exercise.getEquipmentIcon
 import agdesigns.elevatefitness.ui.screens.create_exercise.getEquipmentImage
@@ -363,6 +363,9 @@ fun SharedTransitionScope.ViewExercises(
                                         }
                                         item {
                                             CreateNewExerciseButton {
+                                                scope.launch {
+                                                    searchBarState.animateToCollapsed()
+                                                }
                                                 navigator.navigate(
                                                     CreateExerciseDialogDestination(
                                                         muscleOrdinal = muscleOrdinal,
@@ -434,8 +437,8 @@ fun SharedTransitionScope.ViewExercises(
                 }
                 AnimatedVisibility(
                     visible = isLongPressing.value,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut()
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
                 ) {
                     Image(painterResource(id = longPressImage.intValue),
                         stringResource(R.string.bigger_exercise_image),
@@ -506,7 +509,7 @@ fun EquipmentFilterChips(
                                 model = equipmentImage,
                                 contentDescription = null,
                                 modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
+                                colorFilter = ColorFilter.tint(LocalContentColor.current)
                             )
                         }
                     }
@@ -543,11 +546,7 @@ fun LazyItemScope.ExerciseCard(
         val sharedCardModifier = this?.let {
             Modifier.sharedBounds(
                 rememberSharedContentState(
-                    SharedElementKey(
-                        "AddExerciseDialog",
-                        SharedElementType.Bounds,
-                        idLong = exercise.exerciseId
-                    )
+                    addExerciseDialogKey(SharedElementType.Bounds, exercise.exerciseId)
                 ),
                 animatedVisibilityScope!!,
                 boundsTransform = BoundsTransform { _, _ ->
@@ -556,28 +555,22 @@ fun LazyItemScope.ExerciseCard(
             )
         } ?: Modifier
         val sharedTextModifier = this?.let {
-            Modifier.sharedElement(
+            // bounds, so that search highlights crossfade instead of snapping
+            Modifier.sharedBounds(
                 rememberSharedContentState(
-                    SharedElementKey(
-                        "AddExerciseDialog",
-                        SharedElementType.Title,
-                        idLong = exercise.exerciseId
-                    )
+                    addExerciseDialogKey(SharedElementType.Title, exercise.exerciseId)
                 ),
                 animatedVisibilityScope!!,
                 boundsTransform = { _, _ ->
                     MotionScheme.expressive().slowSpatialSpec()
-                }
+                },
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
             )
         } ?: Modifier
         val sharedImageModifier = this?.let {
             Modifier.sharedElement(
                 rememberSharedContentState(
-                    SharedElementKey(
-                        "AddExerciseDialog",
-                        SharedElementType.Image,
-                        idLong = exercise.exerciseId
-                    )
+                    addExerciseDialogKey(SharedElementType.Image, exercise.exerciseId)
                 ),
                 animatedVisibilityScope!!,
                 boundsTransform = { _, _ ->
@@ -674,7 +667,6 @@ fun LazyItemScope.ExerciseCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CreateNewExerciseButton(onCreateClick: () -> Unit) {
     Box(Modifier.fillMaxWidth()) {

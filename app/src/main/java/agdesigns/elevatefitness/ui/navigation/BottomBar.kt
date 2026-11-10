@@ -64,7 +64,7 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
     fabOverlapHeight: () -> Dp,
 ) {
     with (sharedTransitionScope) {
-        entry<HomeDestination>(metadata = FadeTransition) {
+        entry<HomeDestination>(metadata = FadeThroughTransition) {
             Home(
                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                 navigator = destinationsNavigator,
@@ -76,7 +76,7 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
             )
         }
         entry<HistoryDestination>(
-            metadata = FadeTransition + ListDetailSceneStrategy.listPane(
+            metadata = FadeThroughTransition + ListDetailSceneStrategy.listPane(
                 sceneKey = HistoryDetailSceneKey,
                 detailPlaceholder = {
                     EmptyScreenInfo(
@@ -97,14 +97,14 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
         }
         // Only split when an exercise is opened: alone, Statistics uses the whole width
         entry<StatisticsDestination>(
-            metadata = FadeTransition + ListDetailSceneStrategy.listPane(sceneKey = StatisticsDetailSceneKey)
+            metadata = FadeThroughTransition + ListDetailSceneStrategy.listPane(sceneKey = StatisticsDetailSceneKey)
         ) {
             Statistics(
                 navigator = destinationsNavigator,
                 refreshContentRequest = refreshContentFlow
             )
         }
-        entry<ProfileDestination>(metadata = FadeTransition) {
+        entry<ProfileDestination>(metadata = FadeThroughTransition) {
             Profile(
                 navigator = destinationsNavigator,
                 refreshContentRequest = refreshContentFlow

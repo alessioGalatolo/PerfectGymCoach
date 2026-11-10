@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.ZeroCornerSize
@@ -24,16 +23,14 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Alignment.Companion.Top
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,13 +59,37 @@ fun SharedTransitionScope.WorkoutExerciseImage(
     setImageHeight: (Dp) -> Unit
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
 
     // preview image is placed below (z-wise) the actual image
     // actual image will fade in and cover the preview image
+    // A single shared bounds for both layers: they used to share one SharedContentState, which
+    // can only track one layout, and both are on screen while the preview fades out
     Box(
         Modifier
-            .wrapContentHeight(Top), contentAlignment = TopCenter
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            // Report the final (lookahead) height. During the container transform the image is
+            // measured at its animated size, and the content below is laid out from this height:
+            // reporting the animated one moves the target of the shared title every frame, so
+            // the title chases the growing image instead of flying to its place.
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                if (isLookingAhead) setImageHeight(placeable.height.toDp())
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+            .sharedBounds(
+                sharedStateImg,
+                animatedVisibilityScope,
+                clipInOverlayDuringTransition = OverlayClip(imageCorners),
+                boundsTransform = { _, _ ->
+                    MotionScheme.expressive().slowSpatialSpec()
+                }
+            )
+            .graphicsLayer(
+                shape = imageCorners,
+                clip = true
+            ),
+        contentAlignment = TopCenter
     ) {
         // we need to fade preview image, otherwise it will be visible everytime a new image buffers
         AnimatedVisibility(
@@ -88,21 +109,7 @@ fun SharedTransitionScope.WorkoutExerciseImage(
                     .graphicsLayer(
                         shape = imageCorners,
                         clip = true
-                    )
-                    .sharedBounds(
-                        sharedStateImg,
-                        animatedVisibilityScope,
-                        clipInOverlayDuringTransition = OverlayClip(imageCorners),
-                        boundsTransform = { _, _ ->
-                            MotionScheme.expressive().slowSpatialSpec()
-                        }
-                    )
-                    .graphicsLayer(
-                        shape = imageCorners,
-                        clip = true
-                    ).onGloballyPositioned {
-                        setImageHeight(with(density) { it.size.height.toDp() })
-                    },
+                    ),
                 contentScale = ContentScale.Crop
             )
         }
@@ -132,21 +139,10 @@ fun SharedTransitionScope.WorkoutExerciseImage(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .sharedBounds(
-                        sharedStateImg,
-                        animatedVisibilityScope,
-                        clipInOverlayDuringTransition = OverlayClip(imageCorners),
-                        boundsTransform = { _, _ ->
-                            MotionScheme.expressive().slowSpatialSpec()
-                        }
-                    )
                     .graphicsLayer(
                         shape = imageCorners,
                         clip = true
-                    )
-                    .onGloballyPositioned {
-                        setImageHeight(with(density) { it.size.height.toDp() })
-                    },
+                    ),
                 contentScale = ContentScale.Crop
             )
         }

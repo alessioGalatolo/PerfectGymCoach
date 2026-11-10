@@ -518,8 +518,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                 floatingActionButton = {
                                     AnimatedVisibility(
                                         visible = containerTransitionFinished && !pagerState.isScrollInProgress,
-                                        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
-                                        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+                                        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it / 2 }) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it / 2 }) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                                         modifier = Modifier.padding(start = 32.dp) // only necessary when put as a fab
                                     ) {
                                         Row(
