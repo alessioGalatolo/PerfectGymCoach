@@ -1,12 +1,14 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import agdesigns.elevatefitness.BuildConfig
+
 import android.net.Uri
 
 class DeepLinkMatcher(
     val requestUri: Uri
 ) {
     fun match(): Route? {
-        if (requestUri.scheme != "elevatefitness") return null
+        if (requestUri.scheme != BuildConfig.PHONE_SCHEME) return null
         if (requestUri.authority == "autoopenworkout") {
             return WorkoutDestination(
                 programId = 0L

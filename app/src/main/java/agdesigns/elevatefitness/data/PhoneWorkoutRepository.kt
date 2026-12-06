@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.data
 
+import agdesigns.elevatefitness.BuildConfig
+
 import agdesigns.elevatefitness.shared.UrgentWearLocalDataStore
 import agdesigns.elevatefitness.shared.WORKOUT_IMAGES_PATH
 import agdesigns.elevatefitness.shared.WearBitmapArrayStore
@@ -158,7 +160,7 @@ class PhoneWorkoutRepository(
 //            return
         val openWearIntent = Intent(Intent.ACTION_VIEW).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
-            data = "elevatefitnesswear://startworkout".toUri()
+            data = "${BuildConfig.WEAR_SCHEME}://startworkout".toUri()
         }
         val remoteActivityHelper = RemoteActivityHelper(context)
         remoteActivityHelper.startRemoteActivity(openWearIntent)

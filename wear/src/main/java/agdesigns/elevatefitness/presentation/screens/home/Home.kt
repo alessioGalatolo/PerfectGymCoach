@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.home
 
+import agdesigns.elevatefitness.BuildConfig
+
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.datastore.ShownRationaleStatus
 import agdesigns.elevatefitness.presentation.screens.SCALING_LIST_PADDING_VALUES
@@ -78,7 +80,7 @@ fun Home(
     }
     val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
         addCategory(Intent.CATEGORY_BROWSABLE)
-        data = "elevatefitness://autoopenworkout".toUri()
+        data = "${BuildConfig.PHONE_SCHEME}://autoopenworkout".toUri()
     }
     var showConfirmation by remember { mutableStateOf(false) }
     val text = OpenOnPhoneDialogDefaults.text

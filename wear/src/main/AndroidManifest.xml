@@ -65,7 +65,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="elevatefitnesswear"
+                    android:scheme="${wearScheme}"
                     android:host="startworkout" />
             </intent-filter>
         </activity>

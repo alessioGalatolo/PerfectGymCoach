@@ -56,6 +56,14 @@ android {
         targetSdk = 37
         versionCode = 40  // cannot match app version
         versionName = "0.1.4" // match phone app version + eventual revisions
+
+        // Deep link schemes used between phone and watch. Debug builds use their own so that
+        // debug and release installed side by side don't both match a link: the system would
+        // then show an app chooser, which closes itself when the phone is locked.
+        manifestPlaceholders["phoneScheme"] = "elevatefitness"
+        manifestPlaceholders["wearScheme"] = "elevatefitnesswear"
+        buildConfigField("String", "PHONE_SCHEME", "\"elevatefitness\"")
+        buildConfigField("String", "WEAR_SCHEME", "\"elevatefitnesswear\"")
     }
 
     buildTypes {
@@ -80,6 +88,10 @@ android {
             versionNameSuffix = "-debug"
             // Override the app name
             resValue("string", "app_name", "EF (Debug)")
+            manifestPlaceholders["phoneScheme"] = "elevatefitnessdebug"
+            manifestPlaceholders["wearScheme"] = "elevatefitnessweardebug"
+            buildConfigField("String", "PHONE_SCHEME", "\"elevatefitnessdebug\"")
+            buildConfigField("String", "WEAR_SCHEME", "\"elevatefitnessweardebug\"")
         }
     }
 

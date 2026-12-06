@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation
 
+import agdesigns.elevatefitness.BuildConfig
+
 import agdesigns.elevatefitness.data.WearRepository
 import agdesigns.elevatefitness.presentation.screens.home.Home
 import agdesigns.elevatefitness.presentation.screens.select_values.SelectValuesScreen
@@ -54,7 +56,7 @@ class WearActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // only intent we have now is to autoopen workout "elevatefitnesswear://startworkout"
         val isOpenWorkoutIntent = intent.data?.let {
-            it.scheme == "elevatefitnesswear" && it.authority == "startworkout"
+            it.scheme == BuildConfig.WEAR_SCHEME && it.authority == "startworkout"
         } ?: false
 
         val initialStack = if (isOpenWorkoutIntent) {

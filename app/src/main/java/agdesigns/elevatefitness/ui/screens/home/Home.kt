@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.home
 
+import agdesigns.elevatefitness.BuildConfig
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -168,7 +170,7 @@ fun SharedTransitionScope.Home(
                 .setShortLabel(getProgramDisplayName(it.name, context))
 //                .setLongLabel(context.getString(R.string.shortcut_start_workout_long))
                 .setIcon(IconCompat.createWithResource(context, R.drawable.weight_icon))
-                .setIntent(Intent(Intent.ACTION_VIEW, "elevatefitness://workout/${it.programId}".toUri()).apply {
+                .setIntent(Intent(Intent.ACTION_VIEW, "${BuildConfig.PHONE_SCHEME}://workout/${it.programId}".toUri()).apply {
                     setPackage(context.packageName)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 })
@@ -185,7 +187,7 @@ fun SharedTransitionScope.Home(
                         .setIntent(
                             Intent(
                                 Intent.ACTION_VIEW,
-                                "elevatefitness://workout/${program.programId}".toUri()
+                                "${BuildConfig.PHONE_SCHEME}://workout/${program.programId}".toUri()
                             ).apply {
                                 setPackage(context.packageName)
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

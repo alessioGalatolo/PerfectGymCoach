@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout
 
+import agdesigns.elevatefitness.BuildConfig
+
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.workout.components.CalibrationScreen
 import agdesigns.elevatefitness.presentation.screens.workout.components.EndWorkoutPage
@@ -304,13 +306,10 @@ fun Workout(
                                     openOnPhone = true
                                     val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
                                         addCategory(Intent.CATEGORY_BROWSABLE)
-                                        data = "elevatefitness://bringtoforeground".toUri()
+                                        data = "${BuildConfig.PHONE_SCHEME}://bringtoforeground".toUri()
                                     }
                                     val remoteActivityHelper = RemoteActivityHelper(context)
-                                    remoteActivityHelper.startRemoteActivity(
-                                        openAppIntent,
-                                        context.packageName
-                                    )
+                                    remoteActivityHelper.startRemoteActivity(openAppIntent)
                                     delay(OpenOnPhoneDialogDefaults.DurationMillis)
                                     delay(500L)
                                     terminate()
