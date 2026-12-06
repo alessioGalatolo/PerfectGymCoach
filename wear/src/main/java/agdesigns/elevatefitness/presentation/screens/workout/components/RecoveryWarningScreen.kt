@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import agdesigns.elevatefitness.R
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -66,9 +70,14 @@ fun RecoveryWarningScreen(
         label = "heartSize"
     )
 
+    // the only action here is closing the warning: both gestures do that
+    val closeAction = rememberOneHandedAction()
+    val dismissAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
+    val closeLabel = stringResource(R.string.close)
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .oneHandedAction(dismissAction, label = closeLabel, onGesture = onDismiss)
             .background(MaterialTheme.colorScheme.background)
             // block touches from reaching the workout pages below
             .pointerInput(Unit) {},
@@ -129,7 +138,8 @@ fun RecoveryWarningScreen(
             onClick = onDismiss,
             buttonSize = EdgeButtonSize.ExtraSmall,
             modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = CircularProgressIndicatorDefaults.smallStrokeWidth),
+                .padding(bottom = CircularProgressIndicatorDefaults.smallStrokeWidth)
+                .oneHandedAction(closeAction, label = closeLabel, onGesture = onDismiss),
             colors = if (ambientMode is AmbientMode.Interactive)
                 ButtonDefaults.filledTonalButtonColors()
             else
@@ -139,10 +149,12 @@ fun RecoveryWarningScreen(
             else
                 ButtonDefaults.outlinedButtonBorder(true)
         ) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.close)
-            )
+            OneHandedActionIndicator(closeAction) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = closeLabel
+                )
+            }
         }
     }
 }

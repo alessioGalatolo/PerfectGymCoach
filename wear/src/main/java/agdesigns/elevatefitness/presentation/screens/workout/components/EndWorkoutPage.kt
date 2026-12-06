@@ -54,12 +54,10 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.compose.rotaryinput.accumulatedBehavior
-import com.google.android.horologist.media.ui.components.ControlButtonLayout
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
+import agdesigns.elevatefitness.presentation.screens.common.rememberAccumulatedRotaryBehavior
+import agdesigns.elevatefitness.presentation.screens.common.ControlButtonRow
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun EndWorkoutPage(
     contentPadding: PaddingValues,
@@ -81,7 +79,7 @@ fun EndWorkoutPage(
         }
     }
     if (!endedWorkout) {
-        PlayerScreen(
+        PlayerLayout(
             mediaDisplay = {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -181,7 +179,7 @@ fun EndWorkoutPage(
             strokeWidth = CircularProgressIndicatorDefaults.smallStrokeWidth,
             modifier = Modifier
                 .rotaryScrollable(  // TODO: what about devices without rotary?
-                    accumulatedBehavior { value ->
+                    rememberAccumulatedRotaryBehavior { value ->
                         val delta = if (value > 0) 1 else -1
                         workoutIntensity += (delta * 2.5f) / 100f
                         // clip workoutIntensity to 0..1
@@ -210,7 +208,7 @@ fun EndWorkoutPage(
             contentAlignment = Alignment.Center,
             modifier = Modifier.fillMaxSize()
         ) {
-            PlayerScreen(
+            PlayerLayout(
                 mediaDisplay = {
                 },
                 controlButtons = {
@@ -224,7 +222,7 @@ fun EndWorkoutPage(
                     }
                 },
                 buttons = {
-                    ControlButtonLayout(
+                    ControlButtonRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)

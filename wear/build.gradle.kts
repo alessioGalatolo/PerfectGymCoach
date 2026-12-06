@@ -145,8 +145,6 @@ dependencies {
     implementation(libs.compose.icons)
 
     implementation(libs.wear.compose.material3)
-    implementation(libs.horologist.material)
-    implementation(libs.horologist.media.ui)
     implementation(libs.grpc.stub)
     implementation(libs.grpc.binder)
     implementation(libs.grpc.android)

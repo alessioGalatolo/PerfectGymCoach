@@ -33,9 +33,8 @@ import androidx.wear.compose.material3.AnimatedText
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberAnimatedTextFontRegistry
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.compose.layout.fillMaxRectangle
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
+import agdesigns.elevatefitness.presentation.screens.common.fillMaxRectangle
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -54,7 +53,6 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun RepsTempoPage(
     state: WorkoutState,
@@ -75,7 +73,7 @@ fun RepsTempoPage(
         state.ongoingRestSecs != null && state.ongoingRestSecs > 0L
     }
 
-    PlayerScreen(
+    PlayerLayout(
         mediaDisplay = {
             if (!isRest) {
                 Text(stringResource(R.string.counted_reps))

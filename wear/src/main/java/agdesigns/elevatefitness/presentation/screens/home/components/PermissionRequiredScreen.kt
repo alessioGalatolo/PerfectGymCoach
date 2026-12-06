@@ -24,9 +24,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextButton
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun PermissionRequiredScreen(
     listState: ScalingLazyListState,

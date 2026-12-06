@@ -1,7 +1,14 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
 import agdesigns.elevatefitness.presentation.screens.common.MorphPolygonShape
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import agdesigns.elevatefitness.presentation.screens.workout.WorkoutViewModel
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -21,6 +28,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,13 +74,9 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextButton
 import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarquee
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.media.ui.components.controls.MediaButton
-import com.google.android.horologist.media.ui.components.controls.MediaButtonDefaults
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
-import com.google.android.horologist.media.ui.util.isLargeScreen
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
+import agdesigns.elevatefitness.presentation.screens.common.isLargeScreen
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun RestScreen(
     restProgression: Float,
@@ -134,7 +138,6 @@ fun RestScreen(
 }
 
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun Rest(
     nextSetExerciseName: String,
@@ -183,6 +186,8 @@ fun Rest(
         label = "rotation"
     )
 
+    val timerRotation = if (ambientMode is AmbientMode.Ambient || confirmingSkip) 0f else rotation
+
     val background by animateColorAsState(
         targetValue = when {
             ambientMode is AmbientMode.Ambient -> Color.Transparent
@@ -211,9 +216,28 @@ fun Rest(
         label = "borderColor"
     )
 
+    // same two-step behaviour as tapping the timer: first gesture asks for confirmation, second skips
+    val onTimerClick = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (confirmingSkip) {
+            skipRest()
+        } else {
+            confirmingSkip = true
+        }
+    }
+    val skipAction = rememberOneHandedAction()
+    val cancelSkipAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
+    val timerInteractionSource = remember { MutableInteractionSource() }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .oneHandedAction(
+                cancelSkipAction,
+                label = stringResource(R.string.gesture_cancel),
+                enabled = confirmingSkip,
+                onGesture = { confirmingSkip = false }
+            )
             .onGloballyPositioned { outerBoxCoords = it }
             .then(
                 if (confirmingSkip) {
@@ -237,7 +261,7 @@ fun Rest(
                 } else Modifier
             )
     ) {
-        PlayerScreen(
+        PlayerLayout(
             mediaDisplay = {
                 TextHeaderWithMarquee(
                     title = nextThingString,
@@ -255,7 +279,7 @@ fun Rest(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     if (isLastSet) {
-                        MediaButton(
+                        ControlIconButton(
                             onClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                 confirmingSkip = false
@@ -263,14 +287,7 @@ fun Rest(
                             },
                             icon = Icons.Default.PlusOne,
                             contentDescription = stringResource(R.string.add_set),
-                            modifier = Modifier.weight(1f),
-                            colors = if (ambientMode is AmbientMode.Interactive)
-                                MediaButtonDefaults.mediaButtonDefaultColors
-                            else
-                                // TODO: transition away from this (old material lib)
-                                androidx.wear.compose.material.ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                ),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
                     } else {
                         Spacer(modifier = Modifier.weight(1f))
@@ -280,22 +297,31 @@ fun Rest(
                         modifier = Modifier
                             .size(middleSize)
                             .onGloballyPositioned { timerBoxCoords = it }
-                            .rotate(if (ambientMode is AmbientMode.Ambient || confirmingSkip) 0f else rotation)
+                            .rotate(timerRotation)
                             .clip(morphShape)
                             // only visible in ambient mode when background is transparent
                             .border(1.dp, borderColor, morphShape)
                             .background(background)
-                            .clickable(enabled = ambientMode is AmbientMode.Interactive) {
-                                if (confirmingSkip) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    skipRest()
-                                } else {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    confirmingSkip = true
-                                }
-                            },
+                            .clickable(
+                                enabled = ambientMode is AmbientMode.Interactive,
+                                interactionSource = timerInteractionSource,
+                                indication = LocalIndication.current,
+                                onClick = onTimerClick
+                            )
+                            .oneHandedAction(
+                                skipAction,
+                                label = stringResource(R.string.skip_rest),
+                                interactionSource = timerInteractionSource,
+                                onGesture = onTimerClick
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
+                        // counter-rotate so the time and the gesture hint stay upright
+                        OneHandedActionIndicator(
+                            skipAction,
+                            modifier = Modifier.rotate(-timerRotation),
+                            tint = contentColor
+                        ) {
                         if (confirmingSkip) {
                             Icon(
                                 imageVector = Icons.Default.Close,
@@ -315,14 +341,12 @@ fun Rest(
                                 color = contentColor,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.rotate(
-                                    if (ambientMode is AmbientMode.Ambient) 0f else -rotation
-                                )
                             )
+                        }
                         }
                     }
 
-                    MediaButton(
+                    ControlIconButton(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                             confirmingSkip = false
@@ -330,14 +354,7 @@ fun Rest(
                         },
                         icon = Icons.Filled.MoreTime,
                         contentDescription = stringResource(R.string.extend_rest),
-                        modifier = Modifier.weight(1f),
-                        colors = if (ambientMode is AmbientMode.Interactive)
-                            MediaButtonDefaults.mediaButtonDefaultColors
-                        else
-                            // TODO: transition away from this
-                            androidx.wear.compose.material.ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
             },

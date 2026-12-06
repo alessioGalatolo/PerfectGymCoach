@@ -1,5 +1,10 @@
 package agdesigns.elevatefitness.presentation.screens.select_values
 
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarquee
 import agdesigns.elevatefitness.presentation.screens.common.VignetteImage
@@ -55,7 +60,6 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
@@ -72,10 +76,9 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.rememberAnimatedTextFontRegistry
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.compose.rotaryinput.accumulatedBehavior
-import com.google.android.horologist.media.ui.components.ControlButtonLayout
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
+import agdesigns.elevatefitness.presentation.screens.common.rememberAccumulatedRotaryBehavior
+import agdesigns.elevatefitness.presentation.screens.common.ControlButtonRow
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
 import kotlinx.coroutines.launch
 import kotlin.math.floor
 
@@ -85,7 +88,6 @@ import kotlin.math.floor
  * swipe back if they entered it by mistake. After confirming values, [onComplete] is called
  * and the caller is responsible for navigating back to the workout/rest screen.
  */
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun SelectValuesScreen(
     onBack: () -> Unit,
@@ -127,7 +129,13 @@ fun SelectValuesScreen(
     val ambientModeManager = LocalAmbientModeManager.current
     val ambientMode = ambientModeManager?.currentAmbientMode ?: AmbientMode.Interactive
 
+    val backAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
     ScreenScaffold(
+        modifier = Modifier.oneHandedAction(
+            backAction,
+            label = stringResource(R.string.gesture_go_back),
+            onGesture = onBack
+        ),
         timeText = { TimeText() }
     ) { _ ->
         if (currentImage != null && ambientMode is AmbientMode.Interactive) {
@@ -181,6 +189,7 @@ fun SelectValuesScreen(
                     },
                     nextButtonText = stringResource(R.string.complete_set_next),
                     ambientMode = ambientMode,
+                    gesturesEnabled = animatedPage == page,
                     onNext = { page = 1 },
                 )
 
@@ -204,6 +213,7 @@ fun SelectValuesScreen(
                         stringResource(R.string.complete_set_next),
                     useArrowButtons = false,
                     ambientMode = ambientMode,
+                    gesturesEnabled = animatedPage == page,
                     onNext = {
                         if (totalValuePages == 2) {
                             valuesCompleted = true
@@ -240,6 +250,7 @@ fun SelectValuesScreen(
                         nextButtonText = stringResource(R.string.done_icon),
                         useArrowButtons = true,
                         ambientMode = ambientMode,
+                        gesturesEnabled = animatedPage == page,
                         changeValue = {
                             viewModel.onEvent(WorkoutEvent.ChangeTare(it))
                         }
@@ -265,7 +276,6 @@ fun SelectValuesScreen(
 }
 
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun SelectSingleValue(
     title: String,
@@ -277,6 +287,7 @@ fun SelectSingleValue(
     ambientMode: AmbientMode,
     changeValue: (Int) -> Unit,
     fineGrainedChangeValue: (Int) -> Unit = changeValue,  // mainly used for weight
+    gesturesEnabled: Boolean = true,
     onNext: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -329,7 +340,7 @@ fun SelectSingleValue(
             ),
         )
     val textAnimatable = remember { Animatable(0f) }
-    PlayerScreen(
+    PlayerLayout(
         mediaDisplay = {
             TextHeaderWithMarquee(
                 title = title,
@@ -338,7 +349,7 @@ fun SelectSingleValue(
             )
         },
         controlButtons = {
-            ControlButtonLayout(
+            ControlButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
@@ -383,7 +394,7 @@ fun SelectSingleValue(
                             .fillMaxSize()
                             .onFocusChanged { hasFocus = it.hasFocus }
                             .rotaryScrollable(
-                                accumulatedBehavior { value ->
+                                rememberAccumulatedRotaryBehavior { value ->
                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                     val delta = if (value > 0) 1 else -1
                                     fineGrainedChangeValue(delta)
@@ -457,8 +468,11 @@ fun SelectSingleValue(
 
         },
         buttons = {
+            val nextAction = rememberOneHandedAction()
+            val nextInteractionSource = remember { MutableInteractionSource() }
             EdgeButton(
                 onClick = onNext,
+                interactionSource = nextInteractionSource,
                 colors = if (ambientMode is AmbientMode.Interactive)
                     ButtonDefaults.filledVariantButtonColors()
                 else
@@ -467,9 +481,19 @@ fun SelectSingleValue(
                     null
                 else
                     ButtonDefaults.outlinedButtonBorder(true),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .oneHandedAction(
+                        nextAction,
+                        label = nextButtonText,
+                        enabled = gesturesEnabled,
+                        interactionSource = nextInteractionSource,
+                        onGesture = onNext
+                    )
             ) {
-                Text(text = nextButtonText)
+                OneHandedActionIndicator(nextAction) {
+                    Text(text = nextButtonText)
+                }
             }
         }
     )

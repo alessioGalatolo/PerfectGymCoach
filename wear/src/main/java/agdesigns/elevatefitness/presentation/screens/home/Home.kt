@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.presentation.screens.home
 
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import agdesigns.elevatefitness.BuildConfig
 
 import agdesigns.elevatefitness.R
@@ -215,7 +219,22 @@ fun Home(
                                 Spacer(Modifier.height(16.dp))
                             }
                             item {
+                                val openPhoneAction = rememberOneHandedAction()
+                                val openPhoneInteractionSource = remember { MutableInteractionSource() }
+                                val onOpenPhoneApp = {
+                                    remoteActivityHelper.startRemoteActivity(
+                                        openAppIntent
+                                    )
+                                    showConfirmation = true
+                                }
                                 Button(
+                                    interactionSource = openPhoneInteractionSource,
+                                    modifier = Modifier.oneHandedAction(
+                                        openPhoneAction,
+                                        label = stringResource(R.string.open_phone_app),
+                                        interactionSource = openPhoneInteractionSource,
+                                        onGesture = onOpenPhoneApp
+                                    ),
                                     colors = if (ambientMode is AmbientMode.Interactive)
                                         ButtonDefaults.buttonColors()
                                     else
@@ -223,20 +242,17 @@ fun Home(
                                     border = if (ambientMode is AmbientMode.Ambient)
                                         ButtonDefaults.outlinedButtonBorder(true)
                                     else null,
-                                    onClick = {
-                                        remoteActivityHelper.startRemoteActivity(
-                                            openAppIntent
-                                        )
-                                        showConfirmation = true
-                                    }
+                                    onClick = onOpenPhoneApp
                                 ) {
-                                    Icon(
-                                        if (ambientMode is AmbientMode.Interactive)
-                                            Icons.Default.PhoneAndroid
-                                        else
-                                            Icons.Outlined.PhoneAndroid,
-                                        stringResource(R.string.phone_icon)
-                                    )
+                                    OneHandedActionIndicator(openPhoneAction) {
+                                        Icon(
+                                            if (ambientMode is AmbientMode.Interactive)
+                                                Icons.Default.PhoneAndroid
+                                            else
+                                                Icons.Outlined.PhoneAndroid,
+                                            stringResource(R.string.phone_icon)
+                                        )
+                                    }
                                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                                     Text(stringResource(R.string.open_phone_app))
                                 }

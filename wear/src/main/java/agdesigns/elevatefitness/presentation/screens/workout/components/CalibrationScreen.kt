@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarquee
 import agdesigns.elevatefitness.presentation.screens.workout.WorkoutViewModel
@@ -38,11 +42,9 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextButton
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun CalibrationScreen(
     isCalibrating: Boolean,
@@ -107,7 +109,7 @@ fun CalibrationScreen(
             }
 
             else -> {
-                PlayerScreen(
+                PlayerLayout(
                     mediaDisplay = {
                         Text(
                             text = stringResource(R.string.calibration_title),
@@ -125,8 +127,21 @@ fun CalibrationScreen(
                         )
                     },
                     buttons = {
-                        Button(onClick = onStart) {
-                            Text(stringResource(R.string.calibration_start))
+                        val startAction = rememberOneHandedAction()
+                        val startInteractionSource = remember { MutableInteractionSource() }
+                        Button(
+                            onClick = onStart,
+                            interactionSource = startInteractionSource,
+                            modifier = Modifier.oneHandedAction(
+                                startAction,
+                                label = stringResource(R.string.calibration_start),
+                                interactionSource = startInteractionSource,
+                                onGesture = onStart
+                            )
+                        ) {
+                            OneHandedActionIndicator(startAction) {
+                                Text(stringResource(R.string.calibration_start))
+                            }
                         }
                     }
                 )

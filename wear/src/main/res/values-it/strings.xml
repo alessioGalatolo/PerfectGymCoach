@@ -142,4 +142,17 @@
         <item quantity="many">Completate %1$d di %2$d serie</item>
         <item quantity="other">Completate %1$d di %2$d serie</item>
     </plurals>
+    <!-- One-handed gesture labels, read by accessibility services -->
+    <string name="gesture_complete_set">Completa serie</string>
+    <string name="gesture_stop_timer">Ferma timer</string>
+    <string name="gesture_play_pause">Riproduci o metti in pausa</string>
+    <string name="gesture_confirm">Conferma</string>
+    <string name="gesture_go_back">Torna indietro</string>
+    <string name="gesture_cancel">Annulla</string>
+    <string name="go_to_previous_exercise">Esercizio precedente</string>
+    <string name="go_to_next_exercise">Esercizio successivo</string>
+    <string name="media_previous">Brano precedente</string>
+    <string name="media_next">Brano successivo</string>
+    <string name="media_play">Riproduci</string>
+    <string name="media_pause">Pausa</string>
 </resources>

@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import androidx.core.net.toUri
 import androidx.wear.remote.interactions.RemoteActivityHelper
-import androidx.wear.tiles.TileService
 import agdesigns.elevatefitness.shared.toProtoTimestamp
 import com.google.android.gms.tasks.Tasks
 import com.google.android.horologist.data.UsageStatus

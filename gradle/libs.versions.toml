@@ -31,8 +31,8 @@ wear_phone_interactions = "1.1.1"  # notification bridging config
 kotlin_coroutines_play_services = "1.10.2"
 health = "1.1.0-rc02"
 # compose wear os
-wear_compose = "1.6.1"  # v1.7.0 alpha contains gesture support but doesn't work yet
-wear_compose_material3 = "1.6.1"
+wear_compose = "1.7.2"  # 1.7+ needed for one-handed gestures
+wear_compose_material3 = "1.7.2"
 wear_tooling_preview = "1.0.0"
 core_splashscreen = "1.2.0"
 horologist = "0.8.3-alpha"
@@ -138,8 +138,6 @@ wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-mate
 wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear_compose" }
 wear-compose-ui-tooling = { group = "androidx.wear.compose", name = "compose-ui-tooling", version.ref = "wear_compose_material3" }
 wear-tooling-preview = { group = "androidx.wear", name = "wear-tooling-preview", version.ref = "wear_tooling_preview" }
-horologist-material = { group = "com.google.android.horologist", name = "horologist-compose-material", version.ref = "horologist" }
-horologist-media-ui = { group = "com.google.android.horologist", name = "horologist-media-ui", version.ref = "horologist" }
 horologist-datalayer = { group = "com.google.android.horologist", name = "horologist-datalayer", version.ref = "horologist" }
 horologist-datalayer-grpc = { group = "com.google.android.horologist", name = "horologist-datalayer-grpc", version.ref = "horologist" }
 horologist-datalayer-watch = { group = "com.google.android.horologist", name = "horologist-datalayer-watch", version.ref = "horologist" }

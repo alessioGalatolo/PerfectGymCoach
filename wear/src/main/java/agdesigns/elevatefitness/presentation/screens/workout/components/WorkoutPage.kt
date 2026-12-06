@@ -2,7 +2,11 @@ package agdesigns.elevatefitness.presentation.screens.workout.components
 
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
+import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
 import agdesigns.elevatefitness.presentation.screens.common.MorphPolygonShape
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
 import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarquee
 import agdesigns.elevatefitness.presentation.screens.common.VignetteImage
 import agdesigns.elevatefitness.presentation.screens.workout.ExercisesState
@@ -62,7 +66,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.star
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
-import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
@@ -70,12 +74,10 @@ import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.media.ui.components.ControlButtonLayout
-import com.google.android.horologist.media.ui.components.controls.MediaButton
-import com.google.android.horologist.media.ui.components.controls.MediaButtonDefaults
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
-import com.google.android.horologist.media.ui.util.isLargeScreen
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
+import agdesigns.elevatefitness.presentation.screens.common.ControlButtonRow
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
+import agdesigns.elevatefitness.presentation.screens.common.isLargeScreen
 import kotlinx.coroutines.delay
 
 @Composable
@@ -200,7 +202,6 @@ fun WorkoutPage(
     }
 }
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun ExercisePage(
     heartRate: Int?,
@@ -253,8 +254,26 @@ fun ExercisePage(
         previousExerciseTimerProgression = ongoingExerciseTimerProgression ?: previousExerciseTimerProgression
     }
 
+    var modificationDialogVisible by rememberSaveable(modification) { mutableStateOf(false) }
+    // double pinch does what tapping the middle button does: complete the set, start or stop the timer
+    val mainAction = rememberOneHandedAction()
+    val onMainClick = {
+        if (isDurationBased && !timerStarted && !isPreparing) {
+            startExerciseTimer()
+        } else if (isDurationBased && stopwatchActive) {
+            // should not get here, other branch should catch this
+            stopExerciseTimer()
+        } else if (!isDurationBased) {
+            startRest()
+        }
+    }
+    val onStopTimerClick = {
+        stopExerciseTimer()
+        startRest()
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-    PlayerScreen(
+    PlayerLayout(
         mediaDisplay = {
             TextHeaderWithMarquee(
                 title = exerciseName + " (${setsDone + 1}/$totalSets)",
@@ -263,35 +282,23 @@ fun ExercisePage(
             )
         },
         controlButtons = {
-            ControlButtonLayout(
+            ControlButtonRow(
                 leftButton = {
-                    MediaButton(
+                    ControlIconButton(
                         onClick = onPrevious,
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        "",
+                        contentDescription = stringResource(R.string.go_to_previous_exercise),
                         modifier = Modifier.fillMaxSize(),
-                        colors = if (ambientMode is AmbientMode.Interactive)
-                            MediaButtonDefaults.mediaButtonDefaultColors
-                        else
-                            ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
                         enabled = hasPrevious
                     )
                 },
                 rightButton = {
-                    MediaButton(
+                    ControlIconButton(
                         onClick = onNext,
                         icon = Icons.AutoMirrored.Filled.ArrowForward,
-                        "",
+                        contentDescription = stringResource(R.string.go_to_next_exercise),
                         modifier = Modifier.fillMaxSize(),
-                        enabled = hasNext,
-                        colors = if (ambientMode is AmbientMode.Interactive)
-                            MediaButtonDefaults.mediaButtonDefaultColors
-                        else
-                            ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            )
+                        enabled = hasNext
                     )
                 },
                 middleButton = {
@@ -355,10 +362,14 @@ fun ExercisePage(
                                         .fillMaxSize()
                                         .clip(MaterialTheme.shapes.medium)
                                         .background(background)
-                                        .clickable {
-                                            stopExerciseTimer()
-                                            startRest()
-                                        }
+                                        .clickable(onClick = onStopTimerClick)
+                                        .oneHandedAction(
+                                            mainAction,
+                                            label = stringResource(R.string.gesture_stop_timer),
+                                            enabled = !modificationDialogVisible,
+                                            enabledInAmbient = true,
+                                            onGesture = onStopTimerClick
+                                        )
                                         .border(
                                             2.dp,
                                             borderColor,
@@ -406,45 +417,52 @@ fun ExercisePage(
                                     .clickable(
                                         interactionSource = interactionSource,
                                         indication = null,
-                                        onClick = {
-                                            if (isDurationBased && !timerStarted && !isPreparing) {
-                                                startExerciseTimer()
-                                            } else if (isDurationBased && stopwatchActive) {
-                                                // should not get here, other branch should catch this
-                                                stopExerciseTimer()
-                                            } else if (!isDurationBased) {
-                                                startRest()
-                                            }
-                                        }
+                                        onClick = onMainClick
+                                    )
+                                    .oneHandedAction(
+                                        mainAction,
+                                        label = stringResource(
+                                            if (isDurationBased && !timerStarted)
+                                                R.string.start_exercise_timer
+                                            else
+                                                R.string.gesture_complete_set
+                                        ),
+                                        enabled = !modificationDialogVisible,
+                                        // complete the set without having to wake the screen
+                                        enabledInAmbient = true,
+                                        interactionSource = interactionSource,
+                                        onGesture = onMainClick
                                     )
                                     .background(background),
                                 contentAlignment = Alignment.Center,
                             ) {
+                                val iconTint = if (ambientMode is AmbientMode.Ambient)
+                                    MaterialTheme.colorScheme.primary
+                                else
+                                    MaterialTheme.colorScheme.onPrimary
+                                OneHandedActionIndicator(mainAction, tint = iconTint) {
                                 Icon(
                                     if (isDurationBased && !timerStarted) Icons.Default.Timer else Icons.Default.Done,
                                     modifier = Modifier
                                         .defaultMinSize(
-                                            minWidth = ButtonDefaults.DefaultButtonSize,
-                                            minHeight = ButtonDefaults.DefaultButtonSize,
+                                            minWidth = IconButtonDefaults.DefaultButtonSize,
+                                            minHeight = IconButtonDefaults.DefaultButtonSize,
                                         )
                                         .size(
                                             if (LocalConfiguration.current.isLargeScreen)
                                                 38.dp
                                             else
                                                 32.dp
-                                        )
-                                        .align(Alignment.Center),
+                                        ),
                                     contentDescription = stringResource(
                                         if (isDurationBased && !timerStarted)
                                             R.string.start_exercise_timer
                                         else
                                             R.string.done_icon
                                     ),
-                                    tint = if (ambientMode is AmbientMode.Ambient)
-                                        MaterialTheme.colorScheme.primary
-                                    else
-                                        MaterialTheme.colorScheme.onPrimary,
+                                    tint = iconTint,
                                 )
+                                }
                             }
                         }
                         if (isSuperset) {
@@ -508,24 +526,35 @@ fun ExercisePage(
     }
     // when to suggest (e.g., only if no sets done yet) is decided by modificationIndexToSuggest
     if (modification != null) {
-        var dialogVisible by rememberSaveable(modification) { mutableStateOf(false) }
         val haptics = LocalHapticFeedback.current
         LaunchedEffect(modification) {
             if (modificationDismissedMap[modification] != true) {
                 delay(2000)
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                dialogVisible = true
+                modificationDialogVisible = true
             }
         }
+        val onAccept = {
+            modificationDialogVisible = false
+            acceptModification()
+        }
+        val onDismiss = {
+            modificationDialogVisible = false
+            dismissModification()
+        }
+        val acceptAction = rememberOneHandedAction()
+        val dismissAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
         AlertDialog(
-            visible = dialogVisible,
-            onDismissRequest = { dialogVisible = false },
+            visible = modificationDialogVisible,
+            onDismissRequest = { modificationDialogVisible = false },
             confirmButton = {
                 AlertDialogDefaults.ConfirmButton(
-                    onClick = {
-                        dialogVisible = false
-                        acceptModification()
-                    }
+                    onClick = onAccept,
+                    modifier = Modifier.oneHandedAction(
+                        acceptAction,
+                        label = stringResource(R.string.gesture_confirm),
+                        onGesture = onAccept
+                    )
                 ) {
                     Icon(
                         Icons.Default.Done,
@@ -548,10 +577,12 @@ fun ExercisePage(
             },
             dismissButton = {
                 AlertDialogDefaults.DismissButton(
-                    onClick = {
-                        dialogVisible = false
-                        dismissModification()
-                    }
+                    onClick = onDismiss,
+                    modifier = Modifier.oneHandedAction(
+                        dismissAction,
+                        label = stringResource(R.string.close),
+                        onGesture = onDismiss
+                    )
                 ) {
                     Icon(
                         Icons.Default.Close,
