@@ -17,33 +17,29 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import androidx.datastore.core.DataStore
-import com.google.android.gms.wearable.Asset
-import com.google.android.gms.wearable.PutDataMapRequest
+import android.util.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.data.ProtoDataStoreHelper.protoDataStore
 import com.google.android.horologist.data.WearDataLayerRegistry
-import com.google.android.horologist.data.apphelper.DataLayerAppHelper
 import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingCommand
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class NowPlaying(
@@ -68,48 +64,33 @@ data class SessionSummary(
     val isPlaying: Boolean
 )
 
+/**
+ * Tracks the device's media sessions. Tracking runs only while [nowPlaying] is being collected
+ * (with a short grace period), so callers never start or stop it themselves: collect [nowPlaying]
+ * to show it, or call [syncToWear] to mirror it to the watch. Session state is only touched on
+ * the main thread.
+ */
 @OptIn(ExperimentalHorologistApi::class)
 class MediaPlayingRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val registry: WearDataLayerRegistry,
     private val datalayerHelper: PhoneDataLayerAppHelper
 ) {
-    private val secondaryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val wearImagesStoreDeferred = CompletableDeferred<WearBitmapArrayStore>()
-
     private val wearMediaStoreDeferred = CompletableDeferred<UrgentWearLocalDataStore<MediaPlaying>>()
-
-    init {
-        secondaryScope.launch {
-            if (datalayerHelper.isAvailable()) {
-                wearMediaStoreDeferred.complete(
-                    registry.urgentProtoDataStore<MediaPlaying>(
-                        coroutineScope = secondaryScope,
-                    )
-                )
-                wearImagesStoreDeferred.complete(
-                    registry.bitmapArrayStore(
-                        coroutineScope = secondaryScope,
-                        path = MEDIA_IMAGES_PATH
-                    )
-                )
-            }
-        }
-    }
 
     private val manager: MediaSessionManager =
         context.getSystemService(MediaSessionManager::class.java)
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val component = ComponentName(context, NotificationListener::class.java)
 
     // mainly used to recycle bitmap if song has not changed
     private var lastEmission: NowPlaying = NowPlaying()
 
-    private val _nowPlaying = MutableStateFlow(
-        NowPlaying()
-    )
+    private val _nowPlaying = MutableStateFlow(NowPlaying())
     val nowPlaying: StateFlow<NowPlaying> = _nowPlaying.asStateFlow()
 
     private val _sessions = MutableStateFlow<List<SessionSummary>>(emptyList())
@@ -119,59 +100,58 @@ class MediaPlayingRepository @Inject constructor(
     private var controllerCallback: MediaController.Callback? = null
     private var selectedPackageName: String? = null
     private var hasAccess: Boolean = false
+    // true while the sessions listener is registered, guards callbacks already posted after removal
+    private var observingSessions: Boolean = false
 
-
-    fun start() {
-        secondaryScope.launch {
-            notificationAccessFlow(context).collect { newHasAccess ->
-                hasAccess = newHasAccess
-                if (!hasAccess) {
-                    emitNoAccess()
-                    return@collect
-                }
-
-                // Register listener (on main)
-                manager.addOnActiveSessionsChangedListener(
-                    sessionsChangedListener,
-                    component,
-                    mainHandler
+    init {
+        ioScope.launch {
+            if (datalayerHelper.isAvailable()) {
+                wearMediaStoreDeferred.complete(
+                    registry.urgentProtoDataStore<MediaPlaying>(
+                        coroutineScope = ioScope,
+                    )
                 )
-
-                // Seed with current list
-                handleSessionsChanged(manager.getActiveSessions(component))
+                wearImagesStoreDeferred.complete(
+                    registry.bitmapArrayStore(
+                        coroutineScope = ioScope,
+                        path = MEDIA_IMAGES_PATH
+                    )
+                )
             }
         }
-        // send now playing to wear
-        secondaryScope.launch {
-            if (!datalayerHelper.isAvailable()) return@launch
-            nowPlaying.collect { media ->
-                wearMediaStoreDeferred.await().urgentUpdateData {
-                    MediaPlaying.newBuilder()
-                        .setTitle(media.title ?: "")
-                        .setArtist(media.artist ?: "")
-                        .setIsPlaying(media.isPlaying)
-                        .build()
-                }
-
-                if (media.artwork != null) {
-                    wearImagesStoreDeferred.await().updateData {
-                        // avoid sending if same bitmap
-                        if (it.getOrNull(0) == media.artwork)
-                            it
-                        else
-                            listOf(media.artwork)
-                    }
-                }
-            }
+        // Track sessions while anyone observes nowPlaying
+        mainScope.launch {
+            SharingStarted.WhileSubscribed(STOP_TRACKING_DELAY_MS)
+                .command(_nowPlaying.subscriptionCount)
+                .distinctUntilChanged()
+                .collectLatest { if (it == SharingCommand.START) track() }
         }
     }
 
-    fun stop() {
-        try {
-            manager.removeOnActiveSessionsChangedListener(sessionsChangedListener)
-        } catch (_: Throwable) {}
-        switchTo(null)
-        scope.coroutineContext.cancelChildren()
+    /** Mirrors [nowPlaying] to the watch until cancelled. */
+    suspend fun syncToWear() = withContext(Dispatchers.IO) {
+        if (!datalayerHelper.isAvailable()) return@withContext
+        val mediaStore = wearMediaStoreDeferred.await()
+        val imagesStore = wearImagesStoreDeferred.await()
+        nowPlaying.collect { media ->
+            mediaStore.urgentUpdateData {
+                MediaPlaying.newBuilder()
+                    .setTitle(media.title ?: "")
+                    .setArtist(media.artist ?: "")
+                    .setIsPlaying(media.isPlaying)
+                    .build()
+            }
+
+            if (media.artwork != null) {
+                imagesStore.updateData {
+                    // avoid sending if same bitmap
+                    if (it.getOrNull(0) == media.artwork)
+                        it
+                    else
+                        listOf(media.artwork)
+                }
+            }
+        }
     }
 
     // --- Controls ---
@@ -190,11 +170,11 @@ class MediaPlayingRepository @Inject constructor(
     fun previous() = withController { it.transportControls.skipToPrevious() }
 
     // --- Session selection ---
-    fun selectSession(packageName: String) {
+    fun selectSession(packageName: String) = mainHandler.post {
         selectedPackageName = packageName
-        val list = manager.getActiveSessions(component)
-        val target = list.firstOrNull { it.packageName == packageName }
-        switchTo(target)
+        if (!observingSessions) return@post
+        val list = activeSessions()
+        switchTo(list.firstOrNull { it.packageName == packageName })
         // Refresh summaries with new selection
         handleSessionsChanged(list)
     }
@@ -204,9 +184,52 @@ class MediaPlayingRepository @Inject constructor(
 
     // --- Internals ---
 
+    private suspend fun track() {
+        try {
+            notificationAccessFlow(context, component)
+                .flowOn(Dispatchers.IO)
+                .collectLatest { access ->
+                    hasAccess = access
+                    if (access) observeSessions() else emitNoAccess()
+                }
+        } finally {
+            switchTo(null)
+        }
+    }
+
+    // Suspends until cancelled, or until the system refuses access
+    private suspend fun observeSessions() {
+        try {
+            manager.addOnActiveSessionsChangedListener(
+                sessionsChangedListener,
+                component,
+                mainHandler
+            )
+            observingSessions = true
+            handleSessionsChanged(manager.getActiveSessions(component))
+            awaitCancellation()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Media sessions access refused", e)
+            hasAccess = false
+            emitNoAccess()
+        } finally {
+            observingSessions = false
+            runCatching { manager.removeOnActiveSessionsChangedListener(sessionsChangedListener) }
+        }
+    }
+
+    private fun activeSessions(): List<MediaController> =
+        try {
+            manager.getActiveSessions(component)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Media sessions access refused", e)
+            emptyList()
+        }
+
     private val sessionsChangedListener =
         MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
-            controllers?.let { handleSessionsChanged(it) }
+            if (observingSessions)
+                handleSessionsChanged(controllers.orEmpty())
         }
 
     private fun handleSessionsChanged(controllers: List<MediaController>) {
@@ -215,8 +238,7 @@ class MediaPlayingRepository @Inject constructor(
             return
         }
 
-        // Derive summaries
-        val summaries = controllers.map { c ->
+        _sessions.value = controllers.map { c ->
             val md = c.metadata
             val pb = c.playbackState
             SessionSummary(
@@ -229,10 +251,17 @@ class MediaPlayingRepository @Inject constructor(
             )
         }
 
-        _sessions.value = summaries
+        val bestController = pickBest(controllers)
+        if (bestController?.sessionToken != currentController?.sessionToken) {
+            switchTo(bestController)
+        } else {
+            // Same controller: update NowPlaying fields from latest metadata
+            emitFrom(currentController)
+        }
+    }
 
-        // pick first the best controller
-        val bestController = controllers.maxByOrNull {
+    private fun pickBest(controllers: List<MediaController>): MediaController? =
+        controllers.maxByOrNull {
             var score = 0
             // first check if request package
             if (it.packageName == selectedPackageName)
@@ -253,20 +282,6 @@ class MediaPlayingRepository @Inject constructor(
                 score += 1
             score
         }
-        // Choose a controller if none selected
-        if (currentController == null || bestController?.sessionToken != currentController!!.sessionToken) {
-            switchTo(bestController)
-        } else {
-            // Ensure still valid; if gone, pick a new one
-            val stillPresent = controllers.any { it.sessionToken == currentController?.sessionToken }
-            if (!stillPresent) {
-                switchTo(bestController)
-            } else {
-                // Update current NowPlaying fields from latest metadata
-                emitFrom(currentController)
-            }
-        }
-    }
 
     private fun switchTo(controller: MediaController?) {
         // Unregister old
@@ -275,23 +290,14 @@ class MediaPlayingRepository @Inject constructor(
         }
         controllerCallback = null
         currentController = controller
-        selectedPackageName = controller?.packageName
 
         if (controller == null) {
             _nowPlaying.update {
-                NowPlaying(
-                    title = null,
-                    artist = null,
-                    artwork = null,
-                    isPlaying = false,
-                    hasAccess = hasAccess,
-                    hasSession = false,
-                    packageName = null,
-                    appLabel = null
-                )
+                NowPlaying(hasAccess = hasAccess, hasSession = false)
             }
             return
         }
+        selectedPackageName = controller.packageName
 
         controllerCallback = object : MediaController.Callback() {
             override fun onPlaybackStateChanged(state: PlaybackState?) {
@@ -304,7 +310,8 @@ class MediaPlayingRepository @Inject constructor(
 
             override fun onSessionDestroyed() {
                 // Current controller died; trigger refresh
-                handleSessionsChanged(manager.getActiveSessions(component))
+                if (observingSessions)
+                    handleSessionsChanged(activeSessions())
             }
         }.also { controller.registerCallback(it, mainHandler) }
 
@@ -366,26 +373,22 @@ class MediaPlayingRepository @Inject constructor(
     }
 
     private fun emitNoAccess() {
-        _nowPlaying.update {
-            NowPlaying()
-        }
         _sessions.value = emptyList()
         switchTo(null)
     }
 
+    // Transport controls must be invoked on main. When nobody is observing (e.g. a command from
+    // the watch with the phone UI closed) the session is resolved on demand.
     private fun withController(action: (MediaController) -> Unit) {
-        val c = currentController ?: return
-        // Many transport controls must be invoked on main
-        if (Looper.myLooper() == Looper.getMainLooper()) {
+        mainHandler.post {
+            val c = currentController ?: pickBest(activeSessions()) ?: return@post
             action(c)
-        } else {
-            mainHandler.post { action(c) }
         }
     }
 
-    private fun rotateSelection(step: Int) {
-        val list = manager.getActiveSessions(component)
-        if (list.isEmpty()) return
+    private fun rotateSelection(step: Int) = mainHandler.post {
+        val list = activeSessions()
+        if (list.isEmpty()) return@post
         val idx = list.indexOfFirst { it.sessionToken == currentController?.sessionToken }
         val nextIdx = if (idx == -1) 0 else (idx + step).floorMod(list.size)
         selectSession(list[nextIdx].packageName)
@@ -400,4 +403,9 @@ class MediaPlayingRepository @Inject constructor(
         } catch (_: Throwable) {
             packageName
         }
+
+    private companion object {
+        const val TAG = "MediaPlayingRepository"
+        const val STOP_TRACKING_DELAY_MS = 5_000L
+    }
 }

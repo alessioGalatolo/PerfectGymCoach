@@ -4,6 +4,7 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.ELEVATE_FITNESS_SHARE_EXTENSION
 import agdesigns.elevatefitness.data.ELEVATE_FITNESS_SHARE_MIME_TYPE
 import agdesigns.elevatefitness.data.db.entity.Exercise
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -17,7 +18,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.core.os.LocaleListCompat
 import kotlinx.coroutines.channels.awaitClose
@@ -119,7 +119,11 @@ fun Context.getLangPreferenceDropdownEntries(): Map<String, String> {
 
 
 
-fun notificationAccessFlow(context: Context) = callbackFlow {
+/**
+ * Emits whether [component] is an enabled notification listener. This checks the component, not
+ * just the package: MediaSessionManager.getActiveSessions validates the exact component.
+ */
+fun notificationAccessFlow(context: Context, component: ComponentName) = callbackFlow {
     val uri: Uri = Settings.Secure.getUriFor("enabled_notification_listeners")
     val resolver = context.contentResolver
     val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -133,7 +137,10 @@ fun notificationAccessFlow(context: Context) = callbackFlow {
 
     awaitClose { resolver.unregisterContentObserver(observer) }
 }.map {
-    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+    Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+        .orEmpty()
+        .split(':')
+        .any { ComponentName.unflattenFromString(it) == component }
 }.distinctUntilChanged()
 
 fun getStickyHeader(

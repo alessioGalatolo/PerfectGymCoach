@@ -59,12 +59,9 @@ class MediaViewModel @Inject constructor(
         )
 
     init {
-        medias.start()
-    }
-
-    override fun onCleared() {
-        medias.stop()
-        super.onCleared()
+        // mirror media to the watch while this screen exists (the ViewModel outlives screen-off).
+        // Overlapping ViewModels each run their own sync, cancelled with their own scope.
+        viewModelScope.launch { medias.syncToWear() }
     }
 
     fun togglePlayPause() {
