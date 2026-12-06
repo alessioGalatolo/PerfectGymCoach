@@ -107,6 +107,11 @@ data class RecoveryState(
     val target: Int? = null,
     val smoothedHeartRate: Int? = null,
     val recovered: Boolean = false,
+    // last second of the heart rate timeline already scanned for recovery; heart rates can arrive
+    // in delayed batches (e.g., screen off), so every second is evaluated, not just the latest one
+    val evaluatedSecs: Long? = null,
+    // second on the heartRateBySecond timeline at which the rest ended, null while resting
+    val endSecs: Long? = null,
     // rest is over but heart rate is not recovered yet
     val showWarning: Boolean = false,
 ) {
@@ -404,9 +409,10 @@ class WorkoutViewModel
                             lastHeartRateSecs = lastHeartRateSecs,
                         ).let { updated -> updateRecovery(updated) }
                     }
-                    if (_state.value.recovery?.let { it.showWarning && it.recovered } == true) {
-                        // heart rate recovered after rest ended, warning is no longer needed
-                        _state.update { it.copy(recovery = null) }
+                    val wasShowingWarning = _state.value.recovery?.showWarning == true
+                    _state.update { resolveRecovery(it) }
+                    if (wasShowingWarning && _state.value.recovery == null) {
+                        // heart rate recovered while the warning was shown
                         _effects.trySend(WorkoutEffect.HeartRateRecovered)
                     }
                 }
@@ -1223,14 +1229,20 @@ class WorkoutViewModel
                 val calibrationProgress = if (it.calibrationInProgress) {
                     Duration.between(it.calibrationStarted, currentTime).toMillis().toFloat() / 5000f
                 } else it.calibrationProgress
-                // rest just ended: warn if heart rate has not recovered, otherwise stop tracking
+                // rest just ended: record when, the warning is decided once heart rates up to that
+                // moment are available (they may arrive later in a batch, e.g., screen off)
                 val recovery = if (
-                    it.recovery != null && !it.recovery.showWarning && ongoingRestMillis == 0L
+                    it.recovery != null && it.recovery.endSecs == null && ongoingRestMillis == 0L &&
+                    it.firstHRTimeSinceBootSecs != null && it.restTimestamp != null
                 ) {
-                    if (it.recovery.recovered || it.recovery.target == null) null
-                    else it.recovery.copy(showWarning = true)
+                    // the tick may run late, compute the actual end of the rest
+                    val restEndSinceBootMillis = SystemClock.elapsedRealtime() -
+                        (System.currentTimeMillis() - it.restTimestamp.toInstant().toEpochMilli())
+                    it.recovery.copy(
+                        endSecs = restEndSinceBootMillis / 1000L - it.firstHRTimeSinceBootSecs
+                    )
                 } else it.recovery
-                it.copy(
+                resolveRecovery(it.copy(
                     currentTime = currentTime,
                     ongoingRestSecs = ongoingRestSecs,
                     ongoingRestProgression = ongoingRestProgression,
@@ -1243,7 +1255,7 @@ class WorkoutViewModel
                     workoutTime = workoutTime,
                     calibrationProgress = calibrationProgress,
                     recovery = recovery,
-                )
+                ))
             }
         }.launchIn(viewModelScope)
     }
@@ -1270,18 +1282,53 @@ class WorkoutViewModel
         val recovery = state.recovery ?: return state
         val lastSecs = state.lastHeartRateSecs ?: return state
         val heartRateRecovery = exercisesState.value.heartRateRecovery
-        val peak = heartRateRecovery.peak(state.heartRateBySecond, recovery.startSecs, lastSecs)
-            ?: return state
-        val target = heartRateRecovery.target(recovery.baseline, peak)
-        val smoothed = heartRateRecovery.smoothed(state.heartRateBySecond, lastSecs)
+        val smoothedNow = heartRateRecovery.smoothed(state.heartRateBySecond, lastSecs)
+        if (recovery.recovered) {
+            // peak and target stay frozen, a later set must not move them
+            return state.copy(recovery = recovery.copy(smoothedHeartRate = smoothedNow))
+        }
+        // scan the not yet evaluated seconds in order: with batched heart rates the recovery may
+        // have happened in the middle of the batch, followed by the rise of a new set
+        var peak = recovery.peak
+        var target = recovery.target
+        var recovered = false
+        var evaluatedSecs = recovery.evaluatedSecs
+        val from = recovery.evaluatedSecs?.plus(1)
+            ?: (recovery.startSecs - heartRateRecovery.params.peakLookbackSecs)
+        for (secs in from..lastSecs) {
+            evaluatedSecs = secs
+            val heartRate = state.heartRateBySecond[secs] ?: continue
+            peak = max(peak ?: heartRate, heartRate)
+            if (secs < recovery.startSecs) continue
+            val currentTarget = heartRateRecovery.target(recovery.baseline, peak)
+            target = currentTarget
+            val smoothed = heartRateRecovery.smoothed(state.heartRateBySecond, secs)
+            // first recovered second: stop here, recovered is sticky and peak/target freeze
+            if (smoothed != null && smoothed <= currentTarget) {
+                recovered = true
+                break
+            }
+        }
         return state.copy(
             recovery = recovery.copy(
                 peak = peak,
                 target = target,
-                smoothedHeartRate = smoothed,
-                // sticky, avoids flickering when heart rate hovers around the target
-                recovered = recovery.recovered || (smoothed != null && smoothed <= target)
+                smoothedHeartRate = smoothedNow,
+                recovered = recovered,
+                evaluatedSecs = evaluatedSecs,
             )
+        )
+    }
+
+    // once the rest is over, stop tracking if heart rate recovered, otherwise show the warning as
+    // soon as heart rates covering the end of the rest are available
+    private fun resolveRecovery(state: WorkoutState): WorkoutState {
+        val recovery = state.recovery ?: return state
+        val endSecs = recovery.endSecs ?: return state
+        if (recovery.recovered) return state.copy(recovery = null)
+        if (recovery.showWarning || (recovery.evaluatedSecs ?: Long.MIN_VALUE) < endSecs) return state
+        return state.copy(
+            recovery = if (recovery.target == null) null else recovery.copy(showWarning = true)
         )
     }
 

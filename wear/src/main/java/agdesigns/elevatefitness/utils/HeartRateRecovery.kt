@@ -20,9 +20,6 @@ class HeartRateRecovery(val params: SmartRestParams = SmartRestParams()) {
         return sorted[((sorted.size - 1) * params.baselinePercentile.coerceIn(0f, 1f)).toInt()]
     }
 
-    fun peak(heartRateBySecond: Map<Long, Int>, restStartSecs: Long, toSecs: Long): Int? =
-        ((restStartSecs - params.peakLookbackSecs)..toSecs).mapNotNull { heartRateBySecond[it] }.maxOrNull()
-
     fun smoothed(heartRateBySecond: Map<Long, Int>, latestSecs: Long): Int? =
         ((latestSecs - max(params.smoothingWindowSecs, 1L) + 1)..latestSecs)
             .mapNotNull { heartRateBySecond[it] }
