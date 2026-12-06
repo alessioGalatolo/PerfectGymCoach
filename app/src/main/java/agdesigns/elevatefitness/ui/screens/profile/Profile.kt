@@ -2071,6 +2071,28 @@ private fun GroupedCardScope.smartRestParamsCards(
             isValueValid = { it >= 1f },
         )
     }
+    subCard {
+        IncrementRow(
+            label = stringResource(R.string.smart_rest_settle),
+            value = params.settleSecs.toFloat(),
+            unit = stringResource(R.string.unit_seconds_short),
+            onValueChange = { onParamsChange(params.copy(settleSecs = it.roundToLong())) },
+            keyboardController = LocalSoftwareKeyboardController.current,
+            focusManager = LocalFocusManager.current,
+            isValueValid = { it >= 0f },
+        )
+    }
+    subCard {
+        IncrementRow(
+            label = stringResource(R.string.smart_rest_min_drop_from_peak),
+            value = params.minDropFromPeak.toFloat(),
+            unit = stringResource(R.string.unit_bpm),
+            onValueChange = { onParamsChange(params.copy(minDropFromPeak = it.roundToInt())) },
+            keyboardController = LocalSoftwareKeyboardController.current,
+            focusManager = LocalFocusManager.current,
+            isValueValid = { it >= 0f },
+        )
+    }
     if (params != SmartRestParams()) {
         subCard(onClick = { onParamsChange(SmartRestParams()) }) {
             Text(

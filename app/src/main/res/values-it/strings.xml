@@ -991,6 +991,8 @@
     <string name="smart_rest_baseline_percentile">Percentile del battito di base nell\'allenamento</string>
     <string name="smart_rest_peak_lookback">Ricerca del picco prima del recupero</string>
     <string name="smart_rest_smoothing_window">Finestra di smussamento del battito</string>
+    <string name="smart_rest_settle">Attesa dopo l\'inizio del recupero prima di verificarlo</string>
+    <string name="smart_rest_min_drop_from_peak">Calo sotto il picco del battito per recuperare</string>
     <string name="smart_rest_reset_params">Ripristina i parametri del recupero smart</string>
     <string name="unit_seconds_short">s</string>
     <string name="unit_percent">%</string>

@@ -105,6 +105,8 @@ data class RecoveryState(
     val startSecs: Long,
     val baseline: Int,
     val peak: Int? = null,
+    // second on the heartRateBySecond timeline of the latest new peak
+    val peakSecs: Long? = null,
     val target: Int? = null,
     val smoothedHeartRate: Int? = null,
     val recovered: Boolean = false,
@@ -1280,9 +1282,13 @@ class WorkoutViewModel
     }
     private fun startRecoveryTracking(state: WorkoutState, restSecs: Long): WorkoutState {
         val firstHRTimeSinceBoot = state.firstHRTimeSinceBootSecs
-        val baseline = exercisesState.value.heartRateRecovery.baseline(state.heartRateBySecond.values)
+        val heartRateRecovery = exercisesState.value.heartRateRecovery
+        val baseline = heartRateRecovery.baseline(state.heartRateBySecond.values)
         if (
+            // rests not longer than the settle window are too short to judge recovery: the heart
+            // rate is still reacting to the set, so a warning at their end would always be noise
             !exercisesState.value.smartRestEnabled || restSecs <= 0L ||
+            restSecs <= heartRateRecovery.params.settleSecs ||
             firstHRTimeSinceBoot == null || baseline == null
         ) {
             return state.copy(recovery = null)
@@ -1309,6 +1315,7 @@ class WorkoutViewModel
         // scan the not yet evaluated seconds in order: with batched heart rates the recovery may
         // have happened in the middle of the batch, followed by the rise of a new set
         var peak = recovery.peak
+        var peakSecs = recovery.peakSecs
         var target = recovery.target
         var recovered = false
         var evaluatedSecs = recovery.evaluatedSecs
@@ -1317,13 +1324,25 @@ class WorkoutViewModel
         for (secs in from..lastSecs) {
             evaluatedSecs = secs
             val heartRate = state.heartRateBySecond[secs] ?: continue
-            peak = max(peak ?: heartRate, heartRate)
+            // strictly higher: a flat heart rate touching the same max again is not a new peak
+            if (peak == null || heartRate > peak) {
+                peak = heartRate
+                peakSecs = secs
+            }
             if (secs < recovery.startSecs) continue
             val currentTarget = heartRateRecovery.target(recovery.baseline, peak)
             target = currentTarget
             val smoothed = heartRateRecovery.smoothed(state.heartRateBySecond, secs)
             // first recovered second: stop here, recovered is sticky and peak/target freeze
-            if (smoothed != null && smoothed <= currentTarget) {
+            if (smoothed != null && heartRateRecovery.isRecovered(
+                    secs = secs,
+                    restStartSecs = recovery.startSecs,
+                    smoothed = smoothed,
+                    target = currentTarget,
+                    peak = peak,
+                    peakSecs = peakSecs!!,
+                )
+            ) {
                 recovered = true
                 break
             }
@@ -1331,6 +1350,7 @@ class WorkoutViewModel
         return state.copy(
             recovery = recovery.copy(
                 peak = peak,
+                peakSecs = peakSecs,
                 target = target,
                 smoothedHeartRate = smoothedNow,
                 recovered = recovered,

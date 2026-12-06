@@ -985,6 +985,8 @@
     <string name="smart_rest_baseline_percentile">Baseline percentile of workout heart rates</string>
     <string name="smart_rest_peak_lookback">Peak search before rest starts</string>
     <string name="smart_rest_smoothing_window">Heart rate smoothing window</string>
+    <string name="smart_rest_settle">Wait after rest starts before checking recovery</string>
+    <string name="smart_rest_min_drop_from_peak">Drop below peak heart rate to recover</string>
     <string name="smart_rest_reset_params">Reset smart rest parameters to defaults</string>
     <string name="unit_seconds_short">s</string>
     <string name="unit_percent">%</string>

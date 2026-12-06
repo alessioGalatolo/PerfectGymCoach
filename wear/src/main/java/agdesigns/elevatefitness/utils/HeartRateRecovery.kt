@@ -33,6 +33,27 @@ class HeartRateRecovery(val params: SmartRestParams = SmartRestParams()) {
         baseline + params.minTargetAboveBaseline
     )
 
+    /**
+     * Whether the heart rate at second [secs] counts as recovered. Besides being at or below the
+     * target, the heart rate has to be past the post-set peak: it keeps rising for a while after
+     * the set (physiological and sensor lag), so nothing is decided during the first
+     * [SmartRestParams.settleSecs] of rest, and afterwards the smoothed heart rate has to be
+     * [SmartRestParams.minDropFromPeak] below the peak, or the peak has to be at least
+     * [SmartRestParams.settleSecs] old (flat heart rate after a set that barely raised it).
+     */
+    fun isRecovered(
+        secs: Long,
+        restStartSecs: Long,
+        smoothed: Int,
+        target: Int,
+        peak: Int,
+        peakSecs: Long,
+    ): Boolean {
+        if (secs < restStartSecs + params.settleSecs) return false
+        if (smoothed > target) return false
+        return smoothed <= peak - params.minDropFromPeak || secs - peakSecs >= params.settleSecs
+    }
+
     companion object {
         // 0 at the peak, 1 once the target is reached
         fun progress(peak: Int, target: Int, current: Int): Float {

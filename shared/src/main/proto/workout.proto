@@ -36,6 +36,8 @@ message SmartRestParams {
   float recovery_fraction = 3;
   int32 min_target_above_baseline = 4;
   float baseline_percentile = 5;
+  int64 settle_secs = 6;
+  int32 min_drop_from_peak = 7;
 }
 
 message ProtoSuggestedModification {
