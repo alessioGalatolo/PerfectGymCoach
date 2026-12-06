@@ -123,20 +123,43 @@ fun Timestamp.toZonedDateTime(): ZonedDateTime? {
     )
 }
 
-// horologist has a TargetNodeId for paired phone but not for paired watch
-public object PairedWatch : TargetNodeId {
-    @OptIn(ExperimentalHorologistApi::class)
-    override suspend fun evaluate(dataLayerRegistry: WearDataLayerRegistry): String? {
-        return try {
-            val capabilitySearch = dataLayerRegistry.capabilityClient.getCapability(
-                TargetNodeId.HOROLOGIST_WATCH,
-                CapabilityClient.FILTER_ALL,
-            ).await()
-            capabilitySearch.nodes.singleOrNull()?.id
-        } catch (e: Exception) {
-            null
-        }
+/**
+ * Resolves the node advertising [capability].
+ *
+ * Horologist's TargetNodeId.PairedPhone uses FILTER_ALL + singleOrNull(), which returns null as
+ * soon as a second node advertises the capability. That happens after switching phones (or
+ * watches): the old device stays registered as an unreachable cloud node. Here, when more than one
+ * node is known, we pick the reachable one (preferring a nearby one).
+ */
+@OptIn(ExperimentalHorologistApi::class)
+private suspend fun resolvePairedNode(
+    dataLayerRegistry: WearDataLayerRegistry,
+    capability: String
+): String? {
+    return try {
+        val client = dataLayerRegistry.capabilityClient
+        val allNodes = client.getCapability(capability, CapabilityClient.FILTER_ALL).await().nodes
+        if (allNodes.size <= 1) return allNodes.singleOrNull()?.id
+        val reachable = client.getCapability(capability, CapabilityClient.FILTER_REACHABLE).await().nodes
+        (reachable.firstOrNull { it.isNearby } ?: reachable.firstOrNull())?.id
+    } catch (e: Exception) {
+        Log.w("PairedNode", "Failed to resolve node for $capability", e)
+        null
     }
+}
+
+// horologist has a TargetNodeId for paired phone but not for paired watch
+object PairedWatch : TargetNodeId {
+    @OptIn(ExperimentalHorologistApi::class)
+    override suspend fun evaluate(dataLayerRegistry: WearDataLayerRegistry): String? =
+        resolvePairedNode(dataLayerRegistry, TargetNodeId.HOROLOGIST_WATCH)
+}
+
+// replaces TargetNodeId.PairedPhone, which breaks when an old phone is still registered
+object PairedPhone : TargetNodeId {
+    @OptIn(ExperimentalHorologistApi::class)
+    override suspend fun evaluate(dataLayerRegistry: WearDataLayerRegistry): String? =
+        resolvePairedNode(dataLayerRegistry, TargetNodeId.HOROLOGIST_PHONE)
 }
 
 data class PlateChange(

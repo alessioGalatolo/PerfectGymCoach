@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.home
 
+import agdesigns.elevatefitness.shared.PairedPhone
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.data.WearRepository
 import agdesigns.elevatefitness.data.datastore.ShownRationaleStatus
@@ -16,7 +17,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.ProtoDataStoreHelper.protoFlow
-import com.google.android.horologist.data.TargetNodeId
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -70,7 +70,7 @@ class HomeViewModel @Inject constructor(
     val hasExactAlarm = repository.hasExactAlarm
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
-    val activeWorkout = registry.protoFlow<Workout.WorkoutStaticData>(TargetNodeId.PairedPhone).map {
+    val activeWorkout = registry.protoFlow<Workout.WorkoutStaticData>(PairedPhone).map {
         it.activeWorkout
     }.distinctUntilChanged()
     val permissionStateDataStore = repository.permissionStateDataStore

@@ -63,7 +63,6 @@ android {
             isMinifyEnabled = true
             // Enables resource shrinking.
             isShrinkResources = true
-            isShrinkResources = true
 
             // Bundle native debug symbols (from dependencies' .so files) for Play Console
             ndk {

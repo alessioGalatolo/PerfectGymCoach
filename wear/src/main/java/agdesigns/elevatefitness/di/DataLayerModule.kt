@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.di
 
+import agdesigns.elevatefitness.shared.PairedPhone
 import agdesigns.elevatefitness.shared.MediaSerializer
 import agdesigns.elevatefitness.service.WearDataLayerAppHelper
 import android.content.Context
@@ -10,7 +11,6 @@ import agdesigns.elevatefitness.shared.grpc.PhoneInfoServiceGrpcKt
 import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.ProtoDataStoreHelper.registerProtoDataListener
-import com.google.android.horologist.data.TargetNodeId
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.data.store.ProtoDataListener
 import com.google.android.horologist.datalayer.grpc.GrpcExtensions.grpcClient
@@ -80,7 +80,7 @@ object DataLayerModule {
         coroutineScope: CoroutineScope,
     ): WorkoutServiceGrpcKt.WorkoutServiceCoroutineStub =
         wearDataLayerRegistry.grpcClient(
-            nodeId = TargetNodeId.PairedPhone,
+            nodeId = PairedPhone,
             coroutineScope = coroutineScope,
         ) {
             WorkoutServiceGrpcKt.WorkoutServiceCoroutineStub(it)
@@ -94,7 +94,7 @@ object DataLayerModule {
         coroutineScope: CoroutineScope,
     ): MediaServiceGrpcKt.MediaServiceCoroutineStub =
         wearDataLayerRegistry.grpcClient(
-            nodeId = TargetNodeId.PairedPhone,
+            nodeId = PairedPhone,
             coroutineScope = coroutineScope,
         ) {
             MediaServiceGrpcKt.MediaServiceCoroutineStub(it)
@@ -107,7 +107,7 @@ object DataLayerModule {
         coroutineScope: CoroutineScope,
     ): PhoneInfoServiceGrpcKt.PhoneInfoServiceCoroutineStub =
         wearDataLayerRegistry.grpcClient(
-            nodeId = TargetNodeId.PairedPhone,
+            nodeId = PairedPhone,
             coroutineScope = coroutineScope,
         ) {
             PhoneInfoServiceGrpcKt.PhoneInfoServiceCoroutineStub(it)

@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.workout
 
+import agdesigns.elevatefitness.shared.PairedPhone
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.WearRepository
@@ -34,7 +35,6 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.ProtoDataStoreHelper.protoFlow
-import com.google.android.horologist.data.TargetNodeId
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -230,9 +230,9 @@ class WorkoutViewModel
     private var retryJob: Job? = null
     private var calibrationDismissedThisSession = false
     val exercisesState = combine(
-        registry.protoFlow<Workout.WorkoutStaticData>(TargetNodeId.PairedPhone).distinctUntilChanged(),
-        registry.protoFlow<Workout.WorkoutDynamicData>(TargetNodeId.PairedPhone).distinctUntilChanged(),
-        registry.bitmapFlow(TargetNodeId.PairedPhone, WORKOUT_IMAGES_PATH).distinctUntilChanged()
+        registry.protoFlow<Workout.WorkoutStaticData>(PairedPhone).distinctUntilChanged(),
+        registry.protoFlow<Workout.WorkoutDynamicData>(PairedPhone).distinctUntilChanged(),
+        registry.bitmapFlow(PairedPhone, WORKOUT_IMAGES_PATH).distinctUntilChanged()
     ) { staticData, dynamicData, images ->
         val startDate = staticData.startDate.toZonedDateTime()
         ExercisesState(
@@ -280,8 +280,8 @@ class WorkoutViewModel
     val effects: Flow<WorkoutEffect> = _effects.receiveAsFlow()
 
     val mediaState: StateFlow<MediaPlayingState> = combine(
-        registry.protoFlow<Media.MediaPlaying>(TargetNodeId.PairedPhone).distinctUntilChanged(),
-        registry.bitmapFlow(TargetNodeId.PairedPhone, MEDIA_IMAGES_PATH).distinctUntilChanged()
+        registry.protoFlow<Media.MediaPlaying>(PairedPhone).distinctUntilChanged(),
+        registry.bitmapFlow(PairedPhone, MEDIA_IMAGES_PATH).distinctUntilChanged()
     ) { media, image ->
         MediaPlayingState(
             isPlaying = media.isPlaying,
