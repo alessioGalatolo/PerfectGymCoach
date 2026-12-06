@@ -6,6 +6,7 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.WearRepository
 import agdesigns.elevatefitness.presentation.screens.common.MediaPlayingState
 import agdesigns.elevatefitness.service.WorkoutService
+import agdesigns.elevatefitness.service.WorkoutNotificationState
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -309,6 +310,24 @@ class WorkoutViewModel
         }
         viewModelScope.launch {
             repository.startWorkout()
+        }
+        viewModelScope.launch {
+            // feed the ongoing workout notification. Only changes on set completion, exercise
+            // change, and rest start/end (the rest countdown is done by the notification itself)
+            combine(exercisesState, _state) { exercises, state ->
+                val resting = (state.ongoingRestSecs ?: 0L) > 0L
+                WorkoutNotificationState(
+                    exerciseName = exercises.exercises
+                        .getOrNull(state.currentExerciseIndex)?.name?.ifEmpty { null },
+                    setsPerExercise = exercises.exercises.map { it.repsCount },
+                    setsDonePerExercise = exercises.exercisesSetsDone,
+                    restEndMillis = if (resting)
+                        state.restTimestamp?.toInstant()?.toEpochMilli()
+                    else null,
+                )
+            }.distinctUntilChanged().collect {
+                repository.workoutNotificationState.value = it
+            }
         }
         viewModelScope.launch {
             observeUpdateRepsWeightExercises()

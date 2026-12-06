@@ -27,6 +27,7 @@ core_ktx = "1.18.0"
 wearable_play_services = "19.0.0"
 wear_remote_interactions = "1.2.0"
 wear_ongoing = "1.1.0"  # ongoing activity
+wear_phone_interactions = "1.1.1"  # notification bridging config
 kotlin_coroutines_play_services = "1.10.2"
 health = "1.1.0-rc02"
 # compose wear os
@@ -132,6 +133,7 @@ graphs = { group = "com.github.jaikeerthick", name = "Composable-Graphs", versio
 wearable-play-services = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "wearable_play_services" }
 wear-remote-interactions = { group = "androidx.wear", name = "wear-remote-interactions", version.ref = "wear_remote_interactions" }
 wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "wear_ongoing" }
+wear-phone-interactions = { group = "androidx.wear", name = "wear-phone-interactions", version.ref = "wear_phone_interactions" }
 wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wear_compose_material3" }
 wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear_compose" }
 wear-compose-ui-tooling = { group = "androidx.wear.compose", name = "compose-ui-tooling", version.ref = "wear_compose_material3" }

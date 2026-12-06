@@ -128,4 +128,9 @@
     <string name="bpm_recovered">recovered</string>
     <string name="recovery_warning_title">Still recovering</string>
     <string name="recovery_target">Target ≤ %1$d bpm</string>
+    <string name="workout_notification_resting">Resting</string>
+    <plurals name="workout_notification_sets_done">
+        <item quantity="one">Done %1$d of %2$d set</item>
+        <item quantity="other">Done %1$d of %2$d sets</item>
+    </plurals>
 </resources>

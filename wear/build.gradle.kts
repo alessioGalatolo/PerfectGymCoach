@@ -127,6 +127,7 @@ dependencies {
     implementation(libs.wearable.play.services)
 
     implementation(libs.wear.remote.interactions)
+    implementation(libs.wear.phone.interactions)
 
     implementation(libs.wear.compose.ui.tooling)
     implementation(libs.compose.icons)

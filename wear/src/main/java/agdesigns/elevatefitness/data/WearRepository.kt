@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.data
 import agdesigns.elevatefitness.data.datastore.CalibrationDataStore
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.data.datastore.PermissionStateDataStore
+import agdesigns.elevatefitness.service.WorkoutNotificationState
 import agdesigns.elevatefitness.service.WorkoutService
 import agdesigns.elevatefitness.shared.SENSOR_RECORDING_PATH
 import agdesigns.elevatefitness.utils.RepAndTempoCounter
@@ -416,6 +417,9 @@ class WearRepository @Inject constructor(
     val scrollToExerciseChannel = Channel<Int>(Channel.CONFLATED)
     val setRestChannel = Channel<Workout.RestPhone2Watch>(Channel.CONFLATED)
 
+    // what the ongoing workout notification shows, set by the workout screen, posted by the service
+    val workoutNotificationState = MutableStateFlow(WorkoutNotificationState())
+
     fun handleScrollToExercise(exerciseIndex: Int) {
         scrollToExerciseChannel.trySend(exerciseIndex)
     }
@@ -458,6 +462,7 @@ class WearRepository @Inject constructor(
         // run it right away when bound: the activity may unbind the service right after this
         service.value?.stopWorkout() ?: withService { it.stopWorkout() }
         unregisterAlarmReceivers()
+        workoutNotificationState.value = WorkoutNotificationState()
         // phone requests meant for this workout must not reach the next one
         scrollToExerciseChannel.tryReceive()
         setRestChannel.tryReceive()

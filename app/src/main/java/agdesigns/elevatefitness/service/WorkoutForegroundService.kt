@@ -22,11 +22,9 @@ class WorkoutForegroundService: Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                // Start foreground with initial notification
-                val notification = notificationService.buildBaseNotification()
-                    .build()
-
-                notificationService.buildBaseNotification()
+                // Start foreground with the latest workout notification, if one was built
+                val notification = notificationService.latestNotification
+                    ?: notificationService.buildBaseNotification().build()
 
                 startForeground(NotificationService.NOTIFICATION_ID, notification)
             }

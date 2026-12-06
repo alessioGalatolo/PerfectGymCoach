@@ -136,4 +136,10 @@
     <string name="bpm_recovered">recuperato</string>
     <string name="recovery_warning_title">Ancora in recupero</string>
     <string name="recovery_target">Obiettivo ≤ %1$d bpm</string>
+    <string name="workout_notification_resting">Riposo</string>
+    <plurals name="workout_notification_sets_done">
+        <item quantity="one">Completate %1$d di %2$d serie</item>
+        <item quantity="many">Completate %1$d di %2$d serie</item>
+        <item quantity="other">Completate %1$d di %2$d serie</item>
+    </plurals>
 </resources>
