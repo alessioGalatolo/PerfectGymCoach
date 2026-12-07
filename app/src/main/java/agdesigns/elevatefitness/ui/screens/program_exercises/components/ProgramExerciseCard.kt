@@ -5,7 +5,9 @@ import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.ProgramExercise
 import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
-import agdesigns.elevatefitness.ui.common.SharedElementKey
+import agdesigns.elevatefitness.ui.common.addExerciseDialogKey
+import agdesigns.elevatefitness.ui.common.sharedContentEnabled
+import agdesigns.elevatefitness.utils.isMultiPaneLayout
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -61,9 +64,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -80,9 +81,10 @@ import coil3.request.crossfade
 import coil3.toBitmap
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
+import agdesigns.elevatefitness.ui.common.heroImage
 
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 context(lazyItemScope: LazyItemScope)
 fun SharedTransitionScope.ProgramExerciseCard(
@@ -103,6 +105,11 @@ fun SharedTransitionScope.ProgramExerciseCard(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
+    val sharedKey = { type: SharedElementType ->
+        addExerciseDialogKey(type, programExercise.extExerciseId, programExercise.programExerciseId)
+    }
+    // On multi-pane layouts the dialog opens in another pane while this card stays on screen
+    val sharedConfig = sharedContentEnabled(!isMultiPaneLayout())
     with(lazyItemScope) {
         ReorderableItem(reorderableListState, key = programExercise.programExerciseId) {
             val interactionSource = remember { MutableInteractionSource() }
@@ -137,13 +144,13 @@ fun SharedTransitionScope.ProgramExerciseCard(
                     )
                     .sharedBounds(
                         rememberSharedContentState(
-                            SharedElementKey(
-                                "AddExerciseDialog",
-                                SharedElementType.Bounds,
-                                idLong = programExercise.programExerciseId
-                            )
+                            sharedKey(SharedElementType.Bounds),
+                            sharedConfig
                         ),
-                        animatedVisibilityScope
+                        animatedVisibilityScope,
+                        boundsTransform = { _, _ ->
+                            MotionScheme.expressive().slowSpatialSpec()
+                        }
                     )
                     // clip removes card elevation, we need to reapply the shadow
                     .shadow(1.dp, CardDefaults.shape)
@@ -172,16 +179,13 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                 .build(),
                             stringResource(R.string.exercise_image),
                             Modifier
-                                .fillMaxWidth()
-                                .height(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 3)
+                                // sized on the card, not the window, which may hold several panes
+                                .heroImage(aspectRatio = 3f, maxHeight = 200.dp)
                                 .align(Alignment.TopCenter)
                                 .sharedElement(
                                     rememberSharedContentState(
-                                        SharedElementKey(
-                                            "AddExerciseDialog",
-                                            SharedElementType.Image,
-                                            idLong = programExercise.programExerciseId
-                                        )
+                                        sharedKey(SharedElementType.Image),
+                                        sharedConfig
                                     ),
                                     animatedVisibilityScope,
                                     boundsTransform = { _, _ ->
@@ -242,6 +246,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                     interactionSource = remember { MutableInteractionSource() },
                                 ) {
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(0, 5).shape,
                                         text = { Text(stringResource(R.string.move_up)) },
                                         onClick = {
                                             moveUp()
@@ -256,6 +261,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(1, 5).shape,
                                         text = { Text(stringResource(R.string.move_down)) },
                                         onClick = {
                                             moveDown()
@@ -270,6 +276,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(2, 5).shape,
                                         text = { Text(stringResource(R.string.edit)) },
                                         onClick = {
                                             navigator.navigate(
@@ -290,6 +297,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(3, 5).shape,
                                         text = { Text(stringResource(R.string.duplicate)) },
                                         onClick = {
                                             duplicateExercise()
@@ -303,6 +311,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        shape = MenuDefaults.itemShape(4, 5).shape,
                                         text = { Text(stringResource(R.string.remove)) },
                                         onClick = {
                                             deleteExercise()
@@ -326,18 +335,17 @@ fun SharedTransitionScope.ProgramExerciseCard(
                     Text(
                         text = (exercise?.name ?: "") + variation,
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.sharedElement(
+                        // bounds, not element: the dialog title has no variation, so the texts differ
+                        modifier = Modifier.sharedBounds(
                             rememberSharedContentState(
-                                SharedElementKey(
-                                    "AddExerciseDialog",
-                                    SharedElementType.Title,
-                                    idLong = programExercise.programExerciseId
-                                )
+                                sharedKey(SharedElementType.Title),
+                                sharedConfig
                             ),
                             animatedVisibilityScope,
                             boundsTransform = { _, _ ->
                                 MotionScheme.expressive().slowSpatialSpec()
-                            }
+                            },
+                            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds()
                         )
                     )
                     Spacer(modifier = Modifier.height(4.dp))

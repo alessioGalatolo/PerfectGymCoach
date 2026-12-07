@@ -2,6 +2,8 @@ package agdesigns.elevatefitness.service
 
 import agdesigns.elevatefitness.MainActivity
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.shared.WORKOUT_NOTIFICATION_BRIDGE_TAG
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.NotificationManager.IMPORTANCE_DEFAULT
@@ -22,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmapOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.text.NumberFormat
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
@@ -70,6 +73,12 @@ class NotificationService @Inject constructor(
 
     @Volatile
     private var foregroundStarted = false
+
+    // last notification built by updateNotification. The service starts asynchronously, so its
+    // startForeground runs after our first notify: it must post this one, not a bare placeholder
+    @Volatile
+    var latestNotification: Notification? = null
+        private set
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // cache the last decoded exercise image to avoid decoding it on every notification update
@@ -210,6 +219,12 @@ class NotificationService @Inject constructor(
             .setSilent(true)  // TODO: maybe no silent when rest == 3,2,1
             .setContentIntent(pendingIntent)
             .setContentTitle(context.getString(R.string.ongoing_workout_notification_title))
+            // Live Updates get bridged to Wear OS 7+ watches: the tag lets the watch app stop
+            // bridging this one while it shows its own workout Live Update
+            .extend(
+                NotificationCompat.WearableExtender()
+                    .setBridgeTag(WORKOUT_NOTIFICATION_BRIDGE_TAG)
+            )
 
         return notificationBuilder
     }
@@ -252,9 +267,18 @@ class NotificationService @Inject constructor(
                     contentText
                 )
             }
+            // status chip text: only shown in full if under ~7 characters, so show the workout
+            // completion percentage (matches the progress bar). Not set while resting so the chip
+            // shows the rest countdown instead
+            val totalSets = state.setsPerExercise.sum()
+            val shortCriticalText = if (totalSets == 0) null else {
+                val percent = (state.setsDonePerExercise.sum() * 100 / totalSets).coerceIn(0, 100)
+                NumberFormat.getPercentInstance().format(percent / 100.0)
+            }
             buildBaseNotification()
                 .setSmallIcon(R.mipmap.ic_launcher_foreground)
                 .setContentText(contentText)
+                .setShortCriticalText(shortCriticalText)
                 .setStyle(progressStyle)
                 .setLargeIcon(state.currentExerciseImage?.let { getExerciseImage(it) })
                 .build()
@@ -271,6 +295,7 @@ class NotificationService @Inject constructor(
                     notification.hasPromotableCharacteristics().toString())
         }
 
+        latestNotification = notification
         mainHandler.post {
             // the workout may have ended after this was posted
             if (foregroundStarted)
@@ -282,6 +307,7 @@ class NotificationService @Inject constructor(
         stopForegroundService()
         // this is a singleton, the next workout must start the foreground service again
         foregroundStarted = false
+        latestNotification = null
         // drop pending updates, and cancel after one that may be running right now
         mainHandler.removeCallbacksAndMessages(null)
         mainHandler.post { notificationManager.cancel(NOTIFICATION_ID) }

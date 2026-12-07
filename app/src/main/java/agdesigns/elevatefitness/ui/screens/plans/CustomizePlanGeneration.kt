@@ -1,9 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.shared.Equipment
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -68,6 +68,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 private val WorkoutPlanGoal.imageRes: Int
     get() = when (this) {
@@ -189,105 +191,107 @@ fun CustomizePlanGeneration(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            contentPadding = innerPadding + PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    GoalSection(
-                        selectedGoal = goalChoice.value,
-                        onGoalSelected = { goalChoice.value = it }
-                    )
-                }
-            }
-
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp),
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    DifficultySection(
-                        selectedDifficulty = expertiseLevel.value,
-                        autoAvailable = hasPreviousWorkouts,
-                        onDifficultySelected = { expertiseLevel.value = it },
-                    )
-                }
-            }
-
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp),
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    SplitSection(
-                        selectedSplit = workoutSplit.value,
-                        customMuscleDays = customMuscleDays,
-                        customSplitIsValid = customSplitIsValid,
-                        onSplitSelected = { workoutSplit.value = it },
-                        onOpenCustomEditor = { navigator.navigate(CustomSplitEditorDestination(viewModel)) }
-                    )
-                }
-            }
-
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    ExcludeExercisesSection(
-                        excludedCount = excludedExerciseIds.size,
-                        onOpenExcludeScreen = {
-                            navigator.navigate(ExcludeExercisesDestination(excludedExerciseIds.toList()))
-                        },
-                        onClearAll = {
-                            viewModel.saveExcludedExerciseIds(emptySet())
-                        }
-                    )
-                }
-            }
-
-            item {
-                Button(
-                    enabled = customSplitIsValid || workoutSplit.value != WorkoutPlanSplit.CUSTOM,
-                    onClick = {
-                        navigator.navigateUp()
-                        navigator.navigate(
-                            ViewGeneratedPlanDestination(
-                                goalChoice.value,
-                                expertiseLevel.value,
-                                workoutSplit.value,
-                                excludedExerciseIds.toList()
-                            )
+        BoxWithConstraints {
+            LazyColumn(
+                contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        GoalSection(
+                            selectedGoal = goalChoice.value,
+                            onGoalSelected = { goalChoice.value = it }
                         )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 14.dp),
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.generate_plan))
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp),
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        DifficultySection(
+                            selectedDifficulty = expertiseLevel.value,
+                            autoAvailable = hasPreviousWorkouts,
+                            onDifficultySelected = { expertiseLevel.value = it },
+                        )
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp),
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        SplitSection(
+                            selectedSplit = workoutSplit.value,
+                            customMuscleDays = customMuscleDays,
+                            customSplitIsValid = customSplitIsValid,
+                            onSplitSelected = { workoutSplit.value = it },
+                            onOpenCustomEditor = { navigator.navigate(CustomSplitEditorDestination(viewModel)) }
+                        )
+                    }
+                }
+
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        ExcludeExercisesSection(
+                            excludedCount = excludedExerciseIds.size,
+                            onOpenExcludeScreen = {
+                                navigator.navigate(ExcludeExercisesDestination(excludedExerciseIds.toList()))
+                            },
+                            onClearAll = {
+                                viewModel.saveExcludedExerciseIds(emptySet())
+                            }
+                        )
+                    }
+                }
+
+                item {
+                    Button(
+                        enabled = customSplitIsValid || workoutSplit.value != WorkoutPlanSplit.CUSTOM,
+                        onClick = {
+                            navigator.navigateUp()
+                            navigator.navigate(
+                                ViewGeneratedPlanDestination(
+                                    goalChoice.value,
+                                    expertiseLevel.value,
+                                    workoutSplit.value,
+                                    excludedExerciseIds.toList()
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 14.dp),
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(stringResource(R.string.generate_plan))
+                    }
                 }
             }
         }
@@ -357,33 +361,13 @@ private fun DifficultySection(
                 )
             }
         }
-        Row(
-            Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            WorkoutPlanDifficulty.entries.minus(WorkoutPlanDifficulty.AUTO).forEachIndexed { index, difficulty ->
-                val modifier = if (difficulty == selectedDifficulty)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                else Modifier.weight(1f)
-
-                ToggleButton(
-                    checked = difficulty == selectedDifficulty,
-                    onCheckedChange = { onDifficultySelected(difficulty) },
-                    modifier = modifier,
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        WorkoutPlanDifficulty.entries.lastIndex-1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                ) {
-                    Text(
-                        stringResource(difficulty.shortLabelResource),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        ConnectedToggleButtonGroup(
+            options = WorkoutPlanDifficulty.entries.minus(WorkoutPlanDifficulty.AUTO),
+            selected = selectedDifficulty,
+            onSelect = onDifficultySelected,
+            label = { stringResource(it.shortLabelResource) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -738,6 +722,7 @@ fun ExcludeExercisesScreen(
                         key = { _, e -> e.ordinal }
                     ) { _, equipment ->
                         FilterChip(
+                            shapes = FilterChipDefaults.shapes(),
                             selected = equipment == exercisesState.equipToFiler,
                             onClick = {
                                 exercisesViewModel.onEvent(
@@ -796,6 +781,7 @@ fun ExcludeExercisesScreen(
                             key = { _, m -> m.ordinal }
                         ) { _, muscle ->
                             FilterChip(
+                                shapes = FilterChipDefaults.shapes(),
                                 selected = muscle == selectedMuscle,
                                 onClick = {
                                     selectedMuscle = if (muscle != selectedMuscle) muscle
@@ -817,78 +803,81 @@ fun ExcludeExercisesScreen(
                 }
             }
 
-            LazyColumn(
-                state = listState,
+            BoxWithConstraints {
+                LazyColumn(
+                    state = listState,
 //            contentPadding = innerPadding + PaddingValues(bottom = 16.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                if (newExercises.size > 1) {
-                    item {
-                        TextButton(
-                            onClick = {
-                                localExcludedIds =
-                                    localExcludedIds + newExercises.map { it.exerciseId }.toSet()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                        ) {
-                            Text(stringResource(R.string.exclude_all_n_results, newExercises.size))
+                    contentPadding = readableContentPadding(maxWidth),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    if (newExercises.size > 1) {
+                        item {
+                            TextButton(
+                                onClick = {
+                                    localExcludedIds =
+                                        localExcludedIds + newExercises.map { it.exerciseId }.toSet()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp)
+                            ) {
+                                Text(stringResource(R.string.exclude_all_n_results, newExercises.size))
+                            }
                         }
                     }
-                }
-                lazyGroupedCard(
-                    colors = cardColors
-                ) {
-                    exercises.forEach { exercise ->
-                        val isExcluded = exercise.exerciseId in localExcludedIds
-                        subCard(onClick = {
-                            localExcludedIds = if (isExcluded)
-                                localExcludedIds - exercise.exerciseId
-                            else
-                                localExcludedIds + exercise.exerciseId
-                        }) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()/*
-                            .padding(horizontal = 16.dp)
-                            .padding(vertical = 8.dp)*/,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AsyncImage(
-                                    model = exercise.image,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
+                    lazyGroupedCard(
+                        colors = cardColors
+                    ) {
+                        exercises.forEach { exercise ->
+                            val isExcluded = exercise.exerciseId in localExcludedIds
+                            subCard(onClick = {
+                                localExcludedIds = if (isExcluded)
+                                    localExcludedIds - exercise.exerciseId
+                                else
+                                    localExcludedIds + exercise.exerciseId
+                            }) {
+                                Row(
                                     modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(MaterialTheme.shapes.small)
-                                )
-                                Column(
-                                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                                        .fillMaxWidth()/*
+                                .padding(horizontal = 16.dp)
+                                .padding(vertical = 8.dp)*/,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        exercise.name,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.bodyLarge
+                                    AsyncImage(
+                                        model = exercise.image,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(MaterialTheme.shapes.small)
                                     )
-                                    Text(
-                                        stringResource(exercise.primaryMuscle.muscleNameResource),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Checkbox(
-                                    checked = isExcluded,
-                                    onCheckedChange = {
-                                        localExcludedIds = if (isExcluded)
-                                            localExcludedIds - exercise.exerciseId
-                                        else
-                                            localExcludedIds + exercise.exerciseId
+                                    Column(
+                                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                                    ) {
+                                        Text(
+                                            exercise.name,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                        Text(
+                                            stringResource(exercise.primaryMuscle.muscleNameResource),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                )
+                                    Checkbox(
+                                        checked = isExcluded,
+                                        onCheckedChange = {
+                                            localExcludedIds = if (isExcluded)
+                                                localExcludedIds - exercise.exerciseId
+                                            else
+                                                localExcludedIds + exercise.exerciseId
+                                        }
+                                    )
 
+                                }
                             }
                         }
                     }
@@ -898,7 +887,7 @@ fun ExcludeExercisesScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CustomSplitEditorScreen(
     navigator: DestinationsNavigator,
@@ -969,92 +958,95 @@ fun CustomSplitEditorScreen(
 
             haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
         }
-        LazyColumn(
-            state = lazyListState,
-            contentPadding = innerPadding + PaddingValues(bottom = 16.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            lazyGroupedCard(
-                colors = cardColors
+        BoxWithConstraints {
+            LazyColumn(
+                state = lazyListState,
+                contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
+                modifier = Modifier.fillMaxSize()
             ) {
-                days.forEach { day ->
-                    reorderableSubCard(day.id, reorderableLazyListState, onClick = {}) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.custom_split_day, day.dayIndex + 1),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            AnimatedVisibility(
-                                visible = true,//days.size > 1,
-                                enter = scaleIn() + fadeIn(),
-                                exit = scaleOut() + fadeOut()
+                lazyGroupedCard(
+                    colors = cardColors
+                ) {
+                    days.forEach { day ->
+                        reorderableSubCard(day.id, reorderableLazyListState, onClick = {}) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                FilledIconButton(
-                                    onClick = {
-                                        viewModel.removeCustomDay(day.dayIndex)
-                                    },
-                                    shapes = IconButtonDefaults.shapes()
+                                Text(
+                                    text = stringResource(R.string.custom_split_day, day.dayIndex + 1),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                AnimatedVisibility(
+                                    visible = true,//days.size > 1,
+                                    enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                    exit = scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = null,
-//                                        tint = MaterialTheme.colorScheme.error
+                                    FilledIconButton(
+                                        onClick = {
+                                            viewModel.removeCustomDay(day.dayIndex)
+                                        },
+                                        shapes = IconButtonDefaults.shapes()
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = null,
+    //                                        tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+    //                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                muscles.forEach { muscle ->
+                                    val isSelected = muscle.ordinal in day.muscleOrdinals
+                                    FilterChip(
+                                        shapes = FilterChipDefaults.shapes(),
+                                        selected = isSelected,
+                                        onClick = {
+                                            viewModel.toggleMuscleToDay(day.dayIndex, muscle.ordinal)
+                                        },
+                                        label = { Text(stringResource(muscle.muscleNameResource)) },
+                                        leadingIcon = if (isSelected) {
+                                            {
+                                                Icon(
+                                                    Icons.Default.Done,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                                )
+                                            }
+                                        } else null
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-//                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            muscles.forEach { muscle ->
-                                val isSelected = muscle.ordinal in day.muscleOrdinals
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = {
-                                        viewModel.toggleMuscleToDay(day.dayIndex, muscle.ordinal)
-                                    },
-                                    label = { Text(stringResource(muscle.muscleNameResource)) },
-                                    leadingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                Icons.Default.Done,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                            )
-                                        }
-                                    } else null
-                                )
-                            }
-                        }
                     }
-                }
-                if (days.size < 7) {
-                    subCard(onClick = {
-                        viewModel.addCustomDay()
-                    }) {
-                        TextButton(
-                            onClick = {
-                                viewModel.addCustomDay()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(ButtonDefaults.IconSize)
-                            )
-                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                            Text(stringResource(R.string.custom_split_add_day))
+                    if (days.size < 7) {
+                        subCard(onClick = {
+                            viewModel.addCustomDay()
+                        }) {
+                            TextButton(
+                                onClick = {
+                                    viewModel.addCustomDay()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                                )
+                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(stringResource(R.string.custom_split_add_day))
+                            }
                         }
                     }
                 }

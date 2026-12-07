@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -45,7 +46,7 @@ import androidx.compose.ui.util.fastForEachIndexed
 import kotlin.math.roundToInt
 
 data class IconAndLabel(val icon: ImageVector, val label: String, val onClick: () -> Unit)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IconsWithOverflow(
     modifier: Modifier = Modifier,
@@ -75,8 +76,9 @@ fun IconsWithOverflow(
                     shapes = MenuDefaults.groupShape(0, 1),
                     interactionSource = groupInteractionSource,
                 ) {
-                    items.fastForEach { item ->
+                    items.fastForEachIndexed { index, item ->
                         DropdownMenuItem(
+                            shape = MenuDefaults.itemShape(index, items.size).shape,
                             text = { Text(item.label) },
                             leadingIcon = {
                                 Icon(

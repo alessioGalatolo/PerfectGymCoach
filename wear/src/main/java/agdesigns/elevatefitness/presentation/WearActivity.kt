@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation
 
+import agdesigns.elevatefitness.BuildConfig
+
 import agdesigns.elevatefitness.data.WearRepository
 import agdesigns.elevatefitness.presentation.screens.home.Home
 import agdesigns.elevatefitness.presentation.screens.select_values.SelectValuesScreen
@@ -13,11 +15,7 @@ import agdesigns.elevatefitness.presentation.theme.PerfectGymCoachTheme
 import android.util.Log
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.navigation.NavDeepLink
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.navigation.SwipeDismissableNavHost
-import androidx.wear.compose.navigation.composable
-import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.NavKey
@@ -54,7 +52,7 @@ class WearActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // only intent we have now is to autoopen workout "elevatefitnesswear://startworkout"
         val isOpenWorkoutIntent = intent.data?.let {
-            it.scheme == "elevatefitnesswear" && it.authority == "startworkout"
+            it.scheme == BuildConfig.WEAR_SCHEME && it.authority == "startworkout"
         } ?: false
 
         val initialStack = if (isOpenWorkoutIntent) {

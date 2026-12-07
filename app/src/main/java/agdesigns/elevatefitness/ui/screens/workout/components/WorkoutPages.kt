@@ -1,7 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
 import androidx.compose.animation.*
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -113,10 +112,8 @@ import kotlin.collections.isNotEmpty
 import kotlin.math.min
 
 @OptIn(
-    ExperimentalFoundationApi::class,
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalSharedTransitionApi::class
+    ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun SharedTransitionScope.ExercisePages(
@@ -171,7 +168,7 @@ fun SharedTransitionScope.ExercisePages(
     }
 
     var exercisesOverviewSheetOpen by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     if (exercisesOverviewSheetOpen) {
         ModalBottomSheet(
             onDismissRequest = { exercisesOverviewSheetOpen = false },
@@ -633,8 +630,8 @@ fun ExercisePage(
                 // if barbell, allow to add barbell weight (used for volume)
                 AnimatedVisibility(
                     visible = workoutStarted && equipment == Equipment.BARBELL,
-                    enter = slideInVertically() + fadeIn(),
-                    exit = slideOutVertically() + fadeOut()
+                    enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                 ) {
                     BarbellSelector(
                         selectedBarbellType = selectedBarbellType,
@@ -738,8 +735,8 @@ fun ExercisePage(
                 if (totalAwesomeSets == 0) {
                     AnimatedVisibility(
                         visible = workoutStarted,
-                        enter = slideInVertically() + fadeIn(),
-                        exit = slideOutVertically() + fadeOut()
+                        enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                     ) {
                         TextButton(onClick = addSet) {
                             Text(
@@ -799,8 +796,8 @@ fun ExercisePage(
                     }
                     AnimatedVisibility(
                         visible = workoutStarted,
-                        enter = slideInVertically() + fadeIn(),
-                        exit = slideOutVertically() + fadeOut()
+                        enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                     ) {
                         TextButton(onClick = addSet) {
                             Text(
@@ -1326,7 +1323,7 @@ fun BarbellSelector(
                     }
                     val isSelected = option == selectedBarbellType
 
-                    DropdownMenuItem(
+                    SelectableDropdownMenuItem(
                         text = { Text(optionText) },
                         leadingIcon = {
                             Icon(
@@ -1338,7 +1335,7 @@ fun BarbellSelector(
                                 modifier = Modifier.size(20.dp)
                             )
                         },
-                        trailingIcon = if (isSelected) {
+                        trailingContent = if (isSelected) {
                             { Icon(Icons.Default.CheckCircle, contentDescription = null) }
                         } else null,
                         onClick = {
@@ -1352,7 +1349,7 @@ fun BarbellSelector(
                         },
                         selected = isSelected,
                         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                        shapes = MenuDefaults.itemShapes()
+                        shapes = MenuDefaults.itemShape(index, BarbellType.entries.size)
                     )
                 }
             }
@@ -1361,7 +1358,7 @@ fun BarbellSelector(
 }
 
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WorkoutRepsWeightRow(
     repsInRow: String,
@@ -1454,8 +1451,8 @@ fun WorkoutRepsWeightRow(
                 shapes = MenuDefaults.groupShape(0, 1),
                 interactionSource = remember { MutableInteractionSource() },
             ) {
-                SetType.visibleEntries.forEach { type ->
-                    DropdownMenuItem(
+                SetType.visibleEntries.forEachIndexed { menuIndex, type ->
+                    SelectableDropdownMenuItem(
                         text = { Text(stringResource(type.displayRes)) },
                         leadingIcon = {
                             Icon(
@@ -1469,12 +1466,12 @@ fun WorkoutRepsWeightRow(
                             expanded = false
                         },
                         selected = type == setType,
-                        trailingIcon = if (type == setType) {
+                        trailingContent = if (type == setType) {
                             {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null)
                             }
                         } else null,
-                        shapes = MenuDefaults.itemShapes()
+                        shapes = MenuDefaults.itemShape(menuIndex, SetType.visibleEntries.size)
                     )
                 }
             }

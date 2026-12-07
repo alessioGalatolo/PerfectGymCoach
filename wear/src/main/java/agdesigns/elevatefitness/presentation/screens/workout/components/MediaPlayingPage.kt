@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.common.MediaPlayingState
 import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarquee
@@ -17,15 +19,21 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
-import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.media.ui.components.MediaControlButtons
-import com.google.android.horologist.media.ui.screens.player.PlayerScreen
+import agdesigns.elevatefitness.presentation.screens.common.ControlButtonRow
+import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
+import agdesigns.elevatefitness.presentation.screens.common.isLargeScreen
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.ui.platform.LocalConfiguration
+import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
 
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun MediaPlayingPage(
     mediaState: MediaPlayingState,
@@ -36,7 +44,8 @@ fun MediaPlayingPage(
     raiseVolume: () -> Unit,
     lowerVolume: () -> Unit
 ) {
-    PlayerScreen(
+    val playPauseAction = rememberOneHandedAction()
+    PlayerLayout(
         mediaDisplay = {
             if (mediaState.title == null) {
                 TextHeaderWithMarquee(
@@ -53,15 +62,35 @@ fun MediaPlayingPage(
             }
         },
         controlButtons = {
-            MediaControlButtons(
-                onPlayButtonClick = onPlayPause,
-                onPauseButtonClick = onPlayPause,
-                playPauseButtonEnabled = true,
-                playing = mediaState.isPlaying,
-                onSeekToPreviousButtonClick = onPrevious,
-                onSeekToNextButtonClick = onNext,
-                seekToPreviousButtonEnabled = true,
-                seekToNextButtonEnabled = true,
+            ControlButtonRow(
+                leftButton = {
+                    ControlIconButton(
+                        onClick = onPrevious,
+                        icon = Icons.Default.SkipPrevious,
+                        contentDescription = stringResource(R.string.media_previous),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                },
+                middleButton = {
+                    ControlIconButton(
+                        onClick = onPlayPause,
+                        icon = if (mediaState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = stringResource(
+                            if (mediaState.isPlaying) R.string.media_pause else R.string.media_play
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                        iconSize = if (LocalConfiguration.current.isLargeScreen) 38.dp else 32.dp,
+                        gestureAction = playPauseAction,
+                    )
+                },
+                rightButton = {
+                    ControlIconButton(
+                        onClick = onNext,
+                        icon = Icons.Default.SkipNext,
+                        contentDescription = stringResource(R.string.media_next),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                },
             )
         },
         buttons = {

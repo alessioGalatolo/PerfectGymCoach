@@ -24,7 +24,6 @@ import agdesigns.elevatefitness.utils.launchShareIntent
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -58,7 +57,8 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -88,9 +88,10 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import java.time.ZonedDateTime
 import kotlin.math.abs
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun AddWorkoutPlan(
@@ -156,7 +157,7 @@ fun AddWorkoutPlan(
     val openDialog = rememberSaveable { mutableStateOf(openDialogNow) }
     val context = LocalContext.current
     var planToShare by rememberSaveable { mutableStateOf<Long?>(null) }
-    val shareBottomSheetState = rememberModalBottomSheetState()
+    val shareBottomSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     if (planToShare != null) {
         val planId = planToShare!!
@@ -299,53 +300,181 @@ fun AddWorkoutPlan(
             val undoString = stringResource(R.string.undo)
             val planSetAsCurrentString = stringResource(R.string.plan_set_as_current)
             val positionalThresholdFun = SwipeToDismissBoxDefaults.positionalThreshold
-            LazyColumn(
-                contentPadding = innerPadding,
-                verticalArrangement = Arrangement.spacedBy(
-                    dimensionResource(R.dimen.grouped_cards_between_cards)
-                ),
-            ) {
-                if (state.mainPlanMapPrograms != null) {
-                    item(key = "currentPlanHeader") {
-                        Text(
-                            stringResource(R.string.current_plan),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .padding(
-                                    vertical = dimensionResource(R.dimen.header_to_content_padding)
-                                )
-                                .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
-                        )
-                    }
-                    item(key = state.mainPlanMapPrograms!!.first.planId) {
-                        // these should not be null but you never know
-                        val plan = state.mainPlanMapPrograms?.first ?: WorkoutPlan(
-                            name = "",
-                            creationDate = ZonedDateTime.now()
-                        )
-                        val programs = state.mainPlanMapPrograms?.second ?: emptyList()
+            BoxWithConstraints {
+                LazyColumn(
+                    contentPadding = readableContentPadding(maxWidth, innerPadding),
+                    verticalArrangement = Arrangement.spacedBy(
+                        dimensionResource(R.dimen.grouped_cards_between_cards)
+                    ),
+                ) {
+                    if (state.mainPlanMapPrograms != null) {
+                        item(key = "currentPlanHeader") {
+                            Text(
+                                stringResource(R.string.current_plan),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .padding(
+                                        vertical = dimensionResource(R.dimen.header_to_content_padding)
+                                    )
+                                    .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                            )
+                        }
+                        item(key = state.mainPlanMapPrograms!!.first.planId) {
+                            // these should not be null but you never know
+                            val plan = state.mainPlanMapPrograms?.first ?: WorkoutPlan(
+                                name = "",
+                                creationDate = ZonedDateTime.now()
+                            )
+                            val programs = state.mainPlanMapPrograms?.second ?: emptyList()
 
-                        val swipeToDismissBoxState = remember(plan.planId, plan.archived) {
+                            val swipeToDismissBoxState = remember(plan.planId, plan.archived) {
+                                SwipeToDismissBoxState(
+                                    initialValue = SwipeToDismissBoxValue.Settled,
+                                    positionalThreshold = {
+                                        positionalThresholdFun(it * 3)
+                                    }
+                                )
+                            }
+
+                            PlanCard(
+                                modifier = Modifier
+                                    .padding(
+                                        horizontal = dimensionResource(R.dimen.screen_edge_padding)
+                                    )
+                                    .padding(bottom = 8.dp),
+                                secondaryCardPosition = null,
+                                navigator = navigator,
+                                plan = plan,
+                                programs = programs,
+                                canBeSwiped = false,
+                                swipeToDismissBoxState = swipeToDismissBoxState,
+                                showCantSwipeError = {
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(
+                                            cantSwipeErrorString
+                                        )
+                                    }
+                                },
+                                onSwipe = {
+                                    viewModel.onEvent(PlansEvent.ArchivePlan(plan.planId))
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        val snackbarResult = snackbarHostState.showSnackbar(
+                                            planArchivedString,
+                                            actionLabel = undoString,
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        when (snackbarResult) {
+                                            SnackbarResult.ActionPerformed -> {
+                                                viewModel.onEvent(PlansEvent.UnarchivePlan(plan.planId))
+                                            }
+
+                                            SnackbarResult.Dismissed -> {
+                                                /* Handle snackbar dismissed */
+                                            }
+                                        }
+                                    }
+                                },
+                                swipeIcon = Icons.Default.Archive,
+                                swipeDescription = stringResource(R.string.archive_plan_action),
+                                swipeBackgroundColor = MaterialTheme.colorScheme.errorContainer,
+                                primaryActionIcon = Icons.Default.Favorite,
+                                primaryActionDescription = stringResource(R.string.current_plan),
+                                onPrimaryAction = {
+                                    viewModel.onEvent(PlansEvent.SetCurrentPlan(plan.planId))
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(planSetAsCurrentString)
+                                    }
+                                },
+                                trailingActions = listOf(
+                                    IconAndLabel(
+                                        Icons.Default.DriveFileRenameOutline,
+                                        stringResource(R.string.rename),
+                                        onClick = {
+                                            viewModel.onEvent(PlansEvent.ToggleChangeNameDialog(plan.planId))
+                                        }
+                                    ),
+                                    IconAndLabel(
+                                        Icons.Default.Share,
+                                        stringResource(R.string.share_plan),
+                                        onClick = {
+                                            planToShare = plan.planId
+                                        }
+                                    ),
+                                    IconAndLabel(
+                                        Icons.Default.ContentCopy,
+                                        stringResource(R.string.duplicate),
+                                        onClick = {
+                                            scope.launch {
+                                                viewModel.onEvent(PlansEvent.DuplicatePlan(plan.planId))
+                                            }
+                                        }
+                                    ),
+                                    // TODO: re-add but disable action
+    //                                IconAndLabel(
+    //                                    Icons.Default.Archive,
+    //                                    stringResource(R.string.archive_plan_action),
+    //                                    onClick = {
+    //                                        scope.launch {
+    //                                            swipeToDismissBoxState.dismiss(SwipeToDismissBoxValue.StartToEnd)
+    //                                            viewModel.onEvent(PlansEvent.ArchivePlan(plan.planId))
+    //                                        }
+    //                                    }
+    //                                )
+                                )
+                            )
+                        }
+                    }
+                    item(key = "generatePlanButton") {
+                        Column(Modifier.fillMaxWidth()) {
+                            GeneratePlanButton(navigator)
+                        }
+                    }
+                    if (state.workoutPlanMapPrograms.isNotEmpty()) {
+                        item(key = "otherPlansHeader") {
+                            Text(
+                                stringResource(R.string.other_plans),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .padding(
+                                        vertical = dimensionResource(R.dimen.header_to_content_padding)
+                                    )
+                                    .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                            )
+                        }
+                    }
+                    itemsIndexed(
+                        items = state.workoutPlanMapPrograms,
+                        key = { _, it -> it.first.planId }
+                    ) { index, plan ->
+
+                        val swipeToDismissBoxState = remember(plan.first.planId, plan.first.archived) {
                             SwipeToDismissBoxState(
                                 initialValue = SwipeToDismissBoxValue.Settled,
-                                positionalThreshold = {
-                                    positionalThresholdFun(it * 3)
-                                }
+                                positionalThreshold = positionalThresholdFun
                             )
                         }
 
+                        val cardPosition =
+                            if (state.workoutPlanMapPrograms.size == 1)
+                                CardPositionInGroup.ONLY_ONE
+                            else
+                                when (index) {
+                                    0 -> CardPositionInGroup.FIRST
+                                    state.workoutPlanMapPrograms.size - 1 -> CardPositionInGroup.LAST
+                                    else -> CardPositionInGroup.MIDDLE
+                                }
                         PlanCard(
-                            modifier = Modifier
-                                .padding(
-                                    horizontal = dimensionResource(R.dimen.screen_edge_padding)
-                                )
-                                .padding(bottom = 8.dp),
-                            secondaryCardPosition = null,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                            secondaryCardPosition = cardPosition,
                             navigator = navigator,
-                            plan = plan,
-                            programs = programs,
-                            canBeSwiped = false,
+                            plan = plan.first,
+                            programs = plan.second,
+                            canBeSwiped = true,
                             swipeToDismissBoxState = swipeToDismissBoxState,
                             showCantSwipeError = {
                                 scope.launch {
@@ -356,7 +485,7 @@ fun AddWorkoutPlan(
                                 }
                             },
                             onSwipe = {
-                                viewModel.onEvent(PlansEvent.ArchivePlan(plan.planId))
+                                viewModel.onEvent(PlansEvent.ArchivePlan(plan.first.planId))
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     val snackbarResult = snackbarHostState.showSnackbar(
@@ -366,7 +495,7 @@ fun AddWorkoutPlan(
                                     )
                                     when (snackbarResult) {
                                         SnackbarResult.ActionPerformed -> {
-                                            viewModel.onEvent(PlansEvent.UnarchivePlan(plan.planId))
+                                            viewModel.onEvent(PlansEvent.UnarchivePlan(plan.first.planId))
                                         }
 
                                         SnackbarResult.Dismissed -> {
@@ -378,10 +507,12 @@ fun AddWorkoutPlan(
                             swipeIcon = Icons.Default.Archive,
                             swipeDescription = stringResource(R.string.archive_plan_action),
                             swipeBackgroundColor = MaterialTheme.colorScheme.errorContainer,
-                            primaryActionIcon = Icons.Default.Favorite,
-                            primaryActionDescription = stringResource(R.string.current_plan),
+                            primaryActionIcon = Icons.Default.FavoriteBorder,
+                            primaryActionDescription = stringResource(
+                                R.string.set_as_current_plan
+                            ),
                             onPrimaryAction = {
-                                viewModel.onEvent(PlansEvent.SetCurrentPlan(plan.planId))
+                                viewModel.onEvent(PlansEvent.SetCurrentPlan(plan.first.planId))
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     snackbarHostState.showSnackbar(planSetAsCurrentString)
@@ -392,14 +523,14 @@ fun AddWorkoutPlan(
                                     Icons.Default.DriveFileRenameOutline,
                                     stringResource(R.string.rename),
                                     onClick = {
-                                        viewModel.onEvent(PlansEvent.ToggleChangeNameDialog(plan.planId))
+                                        viewModel.onEvent(PlansEvent.ToggleChangeNameDialog(plan.first.planId))
                                     }
                                 ),
                                 IconAndLabel(
                                     Icons.Default.Share,
                                     stringResource(R.string.share_plan),
                                     onClick = {
-                                        planToShare = plan.planId
+                                        planToShare = plan.first.planId
                                     }
                                 ),
                                 IconAndLabel(
@@ -407,204 +538,76 @@ fun AddWorkoutPlan(
                                     stringResource(R.string.duplicate),
                                     onClick = {
                                         scope.launch {
-                                            viewModel.onEvent(PlansEvent.DuplicatePlan(plan.planId))
+                                            viewModel.onEvent(PlansEvent.DuplicatePlan(plan.first.planId))
                                         }
                                     }
                                 ),
-                                // TODO: re-add but disable action
-//                                IconAndLabel(
-//                                    Icons.Default.Archive,
-//                                    stringResource(R.string.archive_plan_action),
-//                                    onClick = {
-//                                        scope.launch {
-//                                            swipeToDismissBoxState.dismiss(SwipeToDismissBoxValue.StartToEnd)
-//                                            viewModel.onEvent(PlansEvent.ArchivePlan(plan.planId))
-//                                        }
-//                                    }
-//                                )
+                                IconAndLabel(
+                                    Icons.Default.Archive,
+                                    stringResource(R.string.archive_plan_action),
+                                    onClick = {
+                                        scope.launch {
+                                            swipeToDismissBoxState.dismiss(SwipeToDismissBoxValue.StartToEnd)
+                                            viewModel.onEvent(PlansEvent.ArchivePlan(plan.first.planId))
+                                        }
+                                    }
+                                )
                             )
                         )
                     }
-                }
-                item(key = "generatePlanButton") {
-                    Column(Modifier.fillMaxWidth()) {
-                        GeneratePlanButton(navigator)
-                    }
-                }
-                if (state.workoutPlanMapPrograms.isNotEmpty()) {
-                    item(key = "otherPlansHeader") {
-                        Text(
-                            stringResource(R.string.other_plans),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .padding(
-                                    vertical = dimensionResource(R.dimen.header_to_content_padding)
-                                )
-                                .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
-                        )
-                    }
-                }
-                itemsIndexed(
-                    items = state.workoutPlanMapPrograms,
-                    key = { _, it -> it.first.planId }
-                ) { index, plan ->
-
-                    val swipeToDismissBoxState = remember(plan.first.planId, plan.first.archived) {
-                        SwipeToDismissBoxState(
-                            initialValue = SwipeToDismissBoxValue.Settled,
-                            positionalThreshold = positionalThresholdFun
-                        )
-                    }
-
-                    val cardPosition =
-                        if (state.workoutPlanMapPrograms.size == 1)
-                            CardPositionInGroup.ONLY_ONE
-                        else
-                            when (index) {
-                                0 -> CardPositionInGroup.FIRST
-                                state.workoutPlanMapPrograms.size - 1 -> CardPositionInGroup.LAST
-                                else -> CardPositionInGroup.MIDDLE
-                            }
-                    PlanCard(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        secondaryCardPosition = cardPosition,
-                        navigator = navigator,
-                        plan = plan.first,
-                        programs = plan.second,
-                        canBeSwiped = true,
-                        swipeToDismissBoxState = swipeToDismissBoxState,
-                        showCantSwipeError = {
-                            scope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                snackbarHostState.showSnackbar(
-                                    cantSwipeErrorString
-                                )
-                            }
-                        },
-                        onSwipe = {
-                            viewModel.onEvent(PlansEvent.ArchivePlan(plan.first.planId))
-                            scope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                val snackbarResult = snackbarHostState.showSnackbar(
-                                    planArchivedString,
-                                    actionLabel = undoString,
-                                    duration = SnackbarDuration.Short
-                                )
-                                when (snackbarResult) {
-                                    SnackbarResult.ActionPerformed -> {
-                                        viewModel.onEvent(PlansEvent.UnarchivePlan(plan.first.planId))
-                                    }
-
-                                    SnackbarResult.Dismissed -> {
-                                        /* Handle snackbar dismissed */
-                                    }
+                    if (state.archivedPlans.isNotEmpty()) {
+                        item(key = "archivedPlans") {
+                            if (state.workoutPlanMapPrograms.isEmpty()) {
+                                Column (Modifier.fillMaxWidth()){
+                                    Text(
+                                        stringResource(R.string.other_plans),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier
+                                            .padding(
+                                                top = dimensionResource(R.dimen.header_to_content_padding)
+                                            )
+                                            .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                                    )
                                 }
-                            }
-                        },
-                        swipeIcon = Icons.Default.Archive,
-                        swipeDescription = stringResource(R.string.archive_plan_action),
-                        swipeBackgroundColor = MaterialTheme.colorScheme.errorContainer,
-                        primaryActionIcon = Icons.Default.FavoriteBorder,
-                        primaryActionDescription = stringResource(
-                            R.string.set_as_current_plan
-                        ),
-                        onPrimaryAction = {
-                            viewModel.onEvent(PlansEvent.SetCurrentPlan(plan.first.planId))
-                            scope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                snackbarHostState.showSnackbar(planSetAsCurrentString)
-                            }
-                        },
-                        trailingActions = listOf(
-                            IconAndLabel(
-                                Icons.Default.DriveFileRenameOutline,
-                                stringResource(R.string.rename),
-                                onClick = {
-                                    viewModel.onEvent(PlansEvent.ToggleChangeNameDialog(plan.first.planId))
-                                }
-                            ),
-                            IconAndLabel(
-                                Icons.Default.Share,
-                                stringResource(R.string.share_plan),
-                                onClick = {
-                                    planToShare = plan.first.planId
-                                }
-                            ),
-                            IconAndLabel(
-                                Icons.Default.ContentCopy,
-                                stringResource(R.string.duplicate),
-                                onClick = {
-                                    scope.launch {
-                                        viewModel.onEvent(PlansEvent.DuplicatePlan(plan.first.planId))
-                                    }
-                                }
-                            ),
-                            IconAndLabel(
-                                Icons.Default.Archive,
-                                stringResource(R.string.archive_plan_action),
-                                onClick = {
-                                    scope.launch {
-                                        swipeToDismissBoxState.dismiss(SwipeToDismissBoxValue.StartToEnd)
-                                        viewModel.onEvent(PlansEvent.ArchivePlan(plan.first.planId))
-                                    }
-                                }
-                            )
-                        )
-                    )
-                }
-                if (state.archivedPlans.isNotEmpty()) {
-                    item(key = "archivedPlans") {
-                        if (state.workoutPlanMapPrograms.isEmpty()) {
-                            Column (Modifier.fillMaxWidth()){
-                                Text(
-                                    stringResource(R.string.other_plans),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .padding(
-                                            top = dimensionResource(R.dimen.header_to_content_padding)
-                                        )
-                                        .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                            } else {
+                                Spacer(
+                                    Modifier.height(
+                                        dimensionResource(R.dimen.header_to_content_padding)
+                                    )
                                 )
                             }
-                        } else {
-                            Spacer(
-                                Modifier.height(
-                                    dimensionResource(R.dimen.header_to_content_padding)
-                                )
-                            )
-                        }
-                        // Archived card
-                        Card(
-                            modifier = Modifier
-                                .padding(
-                                    horizontal = dimensionResource(R.dimen.screen_edge_padding)
-                                )
-                                .padding(top = 8.dp),
-//                            colors = CardDefaults.cardColors(
-//                                containerColor = MaterialTheme.colorScheme.surface
-//                            ),
-                            onClick = {
-                                navigator.navigate(ArchivedPlansDestination)
-                            }
-                        ) {
-                            Row(
+                            // Archived card
+                            Card(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(dimensionResource(R.dimen.card_inner_padding)),
-                                horizontalArrangement = Arrangement.Start,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(
+                                        horizontal = dimensionResource(R.dimen.screen_edge_padding)
+                                    )
+                                    .padding(top = 8.dp),
+    //                            colors = CardDefaults.cardColors(
+    //                                containerColor = MaterialTheme.colorScheme.surface
+    //                            ),
+                                onClick = {
+                                    navigator.navigate(ArchivedPlansDestination)
+                                }
                             ) {
-                                Icon(Icons.Default.Archive, contentDescription = "")
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.archived_plans_title), style = MaterialTheme.typography.headlineSmall)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(dimensionResource(R.dimen.card_inner_padding)),
+                                    horizontalArrangement = Arrangement.Start,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.Archive, contentDescription = "")
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(stringResource(R.string.archived_plans_title), style = MaterialTheme.typography.headlineSmall)
+                                }
                             }
                         }
                     }
-                }
-                item(key = "bottomSpacers"){
-                    Spacer(Modifier.height(fabHeight() + 16.dp))
+                    item(key = "bottomSpacers"){
+                        Spacer(Modifier.height(fabHeight() + 16.dp))
+                    }
                 }
             }
         }

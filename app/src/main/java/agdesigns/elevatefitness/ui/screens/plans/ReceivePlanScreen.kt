@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -134,95 +136,97 @@ fun ReceivePlanScreen(
 
             else -> {
                 val plan = state.plan!!
-                LazyColumn(
-                    contentPadding = innerPadding,
-//                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    item {
-                        Column(
-                            Modifier.padding(
-                                horizontal = dimensionResource(R.dimen.screen_edge_padding),
-                                vertical = 16.dp
-                            ).fillMaxWidth()
-                        ) {
-                            Text(
-                                text = getPlanDisplayName(plan.planName),
-                                style = MaterialTheme.typography.headlineSmallEmphasized,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                    lazyGroupedCard {
-                        plan.programs.sortedBy { it.orderInWorkoutPlan }.forEach { program ->
-                            subCard {
+                BoxWithConstraints {
+                    LazyColumn(
+                        contentPadding = readableContentPadding(maxWidth, innerPadding),
+    //                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        item {
+                            Column(
+                                Modifier.padding(
+                                    horizontal = dimensionResource(R.dimen.screen_edge_padding),
+                                    vertical = 16.dp
+                                ).fillMaxWidth()
+                            ) {
                                 Text(
-                                    text = getProgramDisplayName(program.name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    text = getPlanDisplayName(plan.planName),
+                                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                                Text(
-                                    text = pluralStringResource(
-                                        R.plurals.receive_plan_exercises,
-                                        program.exercises.size,
-                                        program.exercises.size
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                program.exercises.sortedBy { it.orderInProgram }
-                                    .forEach { exercise ->
-                                        val name = if (exercise.nameResKey.isNotBlank()) {
-                                            val resId =
-                                                getNameDescriptionResource(exercise.nameResKey)
-                                            if (resId != R.string.exercise_name_error)
-                                                stringResource(resId)
-                                            else
-                                                exercise.localizedName
-                                        } else {
-                                            exercise.localizedName
-                                        }
-                                        val sets = exercise.reps.size
-                                        val repsStr = if (exercise.reps.distinct().size == 1)
-                                            stringResource(
-                                                R.string.sets_x_reps,
-                                                pluralStringResource(R.plurals.n_sets, sets, sets),
-                                                pluralStringResource(
-                                                    R.plurals.n_reps,
-                                                    exercise.reps.first(),
-                                                    exercise.reps.first()
-                                                )
-                                            )
-                                        else
-                                            exercise.reps.mapIndexed { i, r ->
-                                                pluralStringResource(R.plurals.set_i_reps, r, i + 1, r)
-                                            }.joinToString(", ")
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 2.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(
-                                                text = name,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            Text(
-                                                text = repsStr,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
                             }
                         }
-                    }
-                    item {
-                        Spacer(Modifier.height(8.dp))
+                        lazyGroupedCard {
+                            plan.programs.sortedBy { it.orderInWorkoutPlan }.forEach { program ->
+                                subCard {
+                                    Text(
+                                        text = getProgramDisplayName(program.name),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.receive_plan_exercises,
+                                            program.exercises.size,
+                                            program.exercises.size
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    program.exercises.sortedBy { it.orderInProgram }
+                                        .forEach { exercise ->
+                                            val name = if (exercise.nameResKey.isNotBlank()) {
+                                                val resId =
+                                                    getNameDescriptionResource(exercise.nameResKey)
+                                                if (resId != R.string.exercise_name_error)
+                                                    stringResource(resId)
+                                                else
+                                                    exercise.localizedName
+                                            } else {
+                                                exercise.localizedName
+                                            }
+                                            val sets = exercise.reps.size
+                                            val repsStr = if (exercise.reps.distinct().size == 1)
+                                                stringResource(
+                                                    R.string.sets_x_reps,
+                                                    pluralStringResource(R.plurals.n_sets, sets, sets),
+                                                    pluralStringResource(
+                                                        R.plurals.n_reps,
+                                                        exercise.reps.first(),
+                                                        exercise.reps.first()
+                                                    )
+                                                )
+                                            else
+                                                exercise.reps.mapIndexed { i, r ->
+                                                    pluralStringResource(R.plurals.set_i_reps, r, i + 1, r)
+                                                }.joinToString(", ")
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 2.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    text = name,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Text(
+                                                    text = repsStr,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                }
+                            }
+                        }
+                        item {
+                            Spacer(Modifier.height(8.dp))
+                        }
                     }
                 }
             }

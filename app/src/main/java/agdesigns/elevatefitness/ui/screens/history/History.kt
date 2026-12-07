@@ -55,6 +55,9 @@ import java.time.LocalDate
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import agdesigns.elevatefitness.ui.common.readableContentWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 // items of the history list placed before the workouts (i.e., the heatmap)
 private const val HEADER_ITEMS = 1
@@ -107,9 +110,11 @@ fun History(
         )
     } else {
         Scaffold { innerPadding ->
-            Box(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                // in a narrow list pane the four stats don't fit on one row
+                val compactStats = maxWidth < 360.dp
                 LazyColumn(
-                    contentPadding = innerPadding,
+                    contentPadding = readableContentPadding(maxWidth, innerPadding),
                     state = listState,
                     modifier = Modifier.fillMaxSize()
                         .background(MaterialTheme.colorScheme.surfaceContainer),
@@ -203,62 +208,50 @@ fun History(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 // Workout stats in a grid
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    // Volume stat
-                                    StatCard(
-                                        icon = Icons.Default.FitnessCenter,
-                                        label = stringResource(R.string.volume),
-                                        value = "${
-                                            maybeKgToLb(
-                                                listItem.workout.volume,
-                                                state.useImperialSystem
-                                            ).roundToInt()
-                                        } ${
-                                            if (state.useImperialSystem) stringResource(R.string.lb) else stringResource(
-                                                R.string.kg
-                                            )
-                                        }",
-                                        modifier = Modifier.weight(1f)
+                                val volumeLabel = stringResource(R.string.volume)
+                                val volumeValue = "${
+                                    maybeKgToLb(
+                                        listItem.workout.volume,
+                                        state.useImperialSystem
+                                    ).roundToInt()
+                                } ${
+                                    if (state.useImperialSystem) stringResource(R.string.lb) else stringResource(
+                                        R.string.kg
                                     )
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    // Sets stat
-                                    StatCard(
-                                        icon = Icons.Default.Repeat,
-                                        label = stringResource(R.string.sets),
-                                        value = listItem.workout.totalSets.toString(),
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    // Calories stat
-                                    StatCard(
-                                        icon = Icons.Default.LocalFireDepartment,
-                                        label = stringResource(R.string.calories),
-                                        value = stringResource(
-                                            R.string.calories_kcal,
-                                            listItem.workout.calories.toInt()
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    // Duration stat
-                                    StatCard(
-                                        icon = Icons.Default.Schedule,
-                                        label = stringResource(R.string.duration),
-                                        value = stringResource(
-                                            R.string.i_minutes,
-                                            (listItem.workout.durationSeconds / 60).toInt()
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                }"
+                                val setsLabel = stringResource(R.string.sets)
+                                val caloriesLabel = stringResource(R.string.calories)
+                                val caloriesValue = stringResource(
+                                    R.string.calories_kcal,
+                                    listItem.workout.calories.toInt()
+                                )
+                                val durationLabel = stringResource(R.string.duration)
+                                val durationValue = stringResource(
+                                    R.string.i_minutes,
+                                    (listItem.workout.durationSeconds / 60).toInt()
+                                )
+                                val stats = listOf(
+                                    Triple(Icons.Default.FitnessCenter, volumeLabel, volumeValue),
+                                    Triple(Icons.Default.Repeat, setsLabel, listItem.workout.totalSets.toString()),
+                                    Triple(Icons.Default.LocalFireDepartment, caloriesLabel, caloriesValue),
+                                    Triple(Icons.Default.Schedule, durationLabel, durationValue),
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    stats.chunked(if (compactStats) 2 else 4).forEach { rowStats ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            rowStats.forEach { (icon, label, value) ->
+                                                StatCard(
+                                                    icon = icon,
+                                                    label = label,
+                                                    value = value,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                                 state.achievements[listItem.workout.workoutId]?.let { achievements ->
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -283,9 +276,11 @@ fun History(
                 }
                 AnimatedVisibility(
                     visible = showCompactHeatmap,
-                    modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
-                    enter = slideInVertically { -it } + fadeIn(),
-                    exit = slideOutVertically { -it } + fadeOut()
+                    modifier = Modifier
+                        .padding(top = innerPadding.calculateTopPadding())
+                        .readableContentWidth(),
+                    enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it } + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                 ) {
                     CompactWorkoutHeatmap(
                         heatmap = state.heatmap,

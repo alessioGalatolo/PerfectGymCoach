@@ -7,6 +7,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.utils.largeLandscapeDirective
+import agdesigns.elevatefitness.utils.recalculateWindowInsets
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -14,6 +22,7 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberSupportingPaneSceneStrategy
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.scene.SceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -52,8 +61,7 @@ data class PrimaryActionContent(
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalAnimationApi::class,
-    ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalMaterial3AdaptiveApi::class
 )
 @Composable
@@ -102,7 +110,7 @@ fun RootDestinationGraph(
 
     val innerListDetail = rememberListDetailSceneStrategy<Any>(
         backNavigationBehavior = BackNavigationBehavior.PopUntilContentChange,
-        directive = largeLandscapeDirective(currentWindowAdaptiveInfoV2())
+        directive = largeLandscapeDirective()
     )
     // Only activate the list-detail two-pane layout when a detailPane entry (marked with
     // DETAIL_PANE_METADATA_KEY) is actually in the back stack. Without this guard, any listPane
@@ -113,8 +121,16 @@ fun RootDestinationGraph(
             else with(innerListDetail) { calculateScene(entries) }
         }
     }
+    // Full-screen forms float as dialogs on large windows (but not on phones in landscape)
+    val showFormsAsDialogs = currentWindowAdaptiveInfoV2().windowSizeClass.let {
+        it.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
+                it.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    }
+    val dialogSceneStrategy = remember(showFormsAsDialogs) {
+        AdaptiveDialogSceneStrategy<Any>(showFormsAsDialogs)
+    }
     val supportingPaneSceneStrategy = rememberSupportingPaneSceneStrategy<Any>(
-        directive = largeLandscapeDirective(currentWindowAdaptiveInfoV2())
+        directive = largeLandscapeDirective()
     )
     val refreshContentFlow = remember { MutableSharedFlow<Any>(
         replay = 0,      // Number of values replayed to new subscribers
@@ -122,7 +138,6 @@ fun RootDestinationGraph(
     ) }
 
     val activity = LocalActivity.current
-
     NavigationSuiteScaffold(
         state = state,
         navigationSuiteType = navSuiteType,
@@ -172,10 +187,16 @@ fun RootDestinationGraph(
                     NavigationSuiteType.NavigationBar,
                     NavigationSuiteType.ShortNavigationBarCompact,
                     NavigationSuiteType.ShortNavigationBarMedium -> {
+                        // The scaffold only insets the bar itself; keep the FAB clear of a
+                        // navigation bar or cutout on the side (e.g. phone landscape).
+                        val fabModifier = Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
                         if (!content.showLabel) {
                             MediumFloatingActionButton(
                                 onClick = { content.onClick() },
-                                containerColor = MaterialTheme.colorScheme.primary
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                modifier = fabModifier
                             ) {
                                 Icon(
                                     imageVector = content.icon,
@@ -199,7 +220,8 @@ fun RootDestinationGraph(
                                 },
                                 expanded = true,
                                 onClick = { content.onClick() },
-                                containerColor = MaterialTheme.colorScheme.primary
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                modifier = fabModifier
                             )
                         }
                     }
@@ -244,6 +266,14 @@ fun RootDestinationGraph(
         primaryActionContentHorizontalAlignment = Alignment.End
     ) {
         SharedTransitionLayout {
+            val sharedTransitionScope = this
+            val windowInsetsDecorator = remember(sharedTransitionScope) {
+                NavEntryDecorator<Any> { entry ->
+                    Box(
+                        Modifier.fillMaxSize().recalculateWindowInsets(sharedTransitionScope)
+                    ) { entry.Content() }
+                }
+            }
             // Decorate the entries of every stack so the ones that are not visible keep their
             // state, but only display the ones that back navigation will actually go through,
             // otherwise predictive back would preview the wrong destination.
@@ -253,7 +283,12 @@ fun RootDestinationGraph(
                     // Add the default decorators for managing scenes and saving state
                     rememberSaveableStateHolderNavEntryDecorator(),
                     // Then add the view model store decorator
-                    rememberViewModelStoreNavEntryDecorator()
+                    rememberViewModelStoreNavEntryDecorator(),
+                    // Window insets are window-wide, so an entry shown in a pane that does not
+                    // touch a screen edge would still pad for that edge (e.g. the right pane in
+                    // phone landscape padding for a navigation bar on the left). Recompute the
+                    // insets from where each entry is actually placed.
+                    windowInsetsDecorator
                 ),
                 entryProvider = entryProvider<Any> {
                     bottomBarEntryBuilder(
@@ -285,24 +320,15 @@ fun RootDestinationGraph(
                 modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
                 onBack = { if (navigator.navigateUp()) activity?.finish() },
                 sceneStrategies = listOf(
+                    dialogSceneStrategy,
                     supportingPaneSceneStrategy,
                     listDetailStrategy
                 ),
                 sharedTransitionScope = this,
-                transitionSpec = {
-                    fadeIn(MotionScheme.expressive().slowEffectsSpec()) togetherWith
-                            ExitTransition.None
-                },
-                popTransitionSpec = {
-                    EnterTransition.None togetherWith fadeOut(
-                        MotionScheme.expressive().slowEffectsSpec()
-                    )
-                },
-                predictivePopTransitionSpec = {
-                    EnterTransition.None togetherWith fadeOut(
-                        MotionScheme.expressive().slowEffectsSpec()
-                    )
-                }
+                // Fallback for entries without transition metadata
+                transitionSpec = { fadeOverForward() },
+                popTransitionSpec = { fadeOverBackward() },
+                predictivePopTransitionSpec = { fadeOverBackward() }
             )
         }
     }

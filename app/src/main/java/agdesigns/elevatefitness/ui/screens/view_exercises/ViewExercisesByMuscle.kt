@@ -1,6 +1,5 @@
 package agdesigns.elevatefitness.ui.screens.view_exercises
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.dimensionResource
@@ -30,13 +30,14 @@ import agdesigns.elevatefitness.ui.common.SharedElementGeneralKeys
 import agdesigns.elevatefitness.ui.common.lazyGroupedCard
 import agdesigns.elevatefitness.utils.plus
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.res.stringResource
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun SharedTransitionScope.ExercisesByMuscle(
@@ -69,7 +70,6 @@ fun SharedTransitionScope.ExercisesByMuscle(
 
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -77,21 +77,28 @@ fun SharedTransitionScope.ExercisesByMuscle(
                 rememberSharedContentState(
                     SharedElementGeneralKeys.FAB_TO_VIEW
                 ),
-                animatedVisibilityScope
+                animatedVisibilityScope,
+                // same spring as the FAB side in AddProgramExercise
+                boundsTransform = BoundsTransform { _, _ ->
+                    MotionScheme.expressive().slowSpatialSpec()
+                }
             ),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            LargeTopAppBar(
-                windowInsets = WindowInsets.statusBars.only(WindowInsetsSides.Top),
+            LargeFlexibleTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
-                title = {
-                    Text(stringResource(
-                R.string.add_exercise_to_i,
-                getProgramDisplayName(programName)
-            )) },
+                title = { Text(stringResource(R.string.add_exercise)) },
+                // the program name can be long (e.g. generated ones list all their muscles)
+                subtitle = {
+                    Text(
+                        getProgramDisplayName(programName),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     IconButton(
@@ -109,19 +116,42 @@ fun SharedTransitionScope.ExercisesByMuscle(
                 }
             )
         }, content = { innerPadding ->
-            LazyColumn(
-                contentPadding = innerPadding + PaddingValues(
-                    bottom = dimensionResource(R.dimen.screen_edge_padding)
-                ),
-            ) {
-                item {
-                    // search bar
-                    val searchBarState = rememberSearchBarState()
-                    val textFieldState = rememberTextFieldState()
-                    LaunchedEffect(searchBarState.currentValue) {
-                        if (searchBarState.currentValue == SearchBarValue.Expanded) {
-                            searchBarState.snapTo(0f)
-                            navigator.navigate(
+            BoxWithConstraints {
+                LazyColumn(
+                    contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(
+                        bottom = dimensionResource(R.dimen.screen_edge_padding)
+                    )),
+                ) {
+                    item {
+                        // search bar
+                        val searchBarState = rememberSearchBarState()
+                        val textFieldState = rememberTextFieldState()
+                        LaunchedEffect(searchBarState.currentValue) {
+                            if (searchBarState.currentValue == SearchBarValue.Expanded) {
+                                searchBarState.snapTo(0f)
+                                navigator.navigate(
+                                    ViewExercisesDestination(
+                                        programId = programId,
+                                        workoutId = workoutId,
+                                        insertAtPosition = insertAtPosition,
+                                        muscleOrdinal = Exercise.Muscle.EVERYTHING.ordinal,
+                                        focusSearch = true,
+                                        programName = programName,
+                                        returnAfterAdding = returnAfterAdding,
+                                    )
+                                )
+                            }
+                        }
+                        SearchBarDefaults.InputField(
+                            colors = SearchBarDefaults.inputFieldColors(
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                focusedContainerColor = MaterialTheme.colorScheme.surface
+                            ),
+                            modifier = Modifier.padding(dimensionResource(R.dimen.screen_edge_padding)),
+                            searchBarState = searchBarState,
+                            textFieldState = textFieldState,
+                            readOnly = true,
+                            onSearch = { navigator.navigate(
                                 ViewExercisesDestination(
                                     programId = programId,
                                     workoutId = workoutId,
@@ -131,77 +161,56 @@ fun SharedTransitionScope.ExercisesByMuscle(
                                     programName = programName,
                                     returnAfterAdding = returnAfterAdding,
                                 )
-                            )
-                        }
-                    }
-                    SearchBarDefaults.InputField(
-                        colors = SearchBarDefaults.inputFieldColors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedContainerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        modifier = Modifier.padding(dimensionResource(R.dimen.screen_edge_padding)),
-                        searchBarState = searchBarState,
-                        textFieldState = textFieldState,
-                        readOnly = true,
-                        onSearch = { navigator.navigate(
-                            ViewExercisesDestination(
-                                programId = programId,
-                                workoutId = workoutId,
-                                insertAtPosition = insertAtPosition,
-                                muscleOrdinal = Exercise.Muscle.EVERYTHING.ordinal,
-                                focusSearch = true,
-                                programName = programName,
-                                returnAfterAdding = returnAfterAdding,
-                            )
-                        ) },
-                        placeholder = { Text(stringResource(R.string.search_exercise)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Search, contentDescription = null)
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                lazyGroupedCard(
-                    colors = muscleCardColors,
-                    innerCardPadding = 0.dp,
-                ) {
-                    Exercise.Muscle.entries.forEach { muscle ->
-                        subCard(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                            onClick = {
-                                navigator.navigate(
-                                    ViewExercisesDestination(
-                                        programId = programId,
-                                        workoutId = workoutId,
-                                        insertAtPosition = insertAtPosition,
-                                        muscleOrdinal = muscle.ordinal,
-                                        programName = programName,
-                                        returnAfterAdding = returnAfterAdding,
-                                    )
-                                )
+                            ) },
+                            placeholder = { Text(stringResource(R.string.search_exercise)) },
+                            leadingIcon = {
+                                Icon(Icons.Default.Search, contentDescription = null)
                             }
-                        ) {
-                            Row (Modifier.padding(dimensionResource(R.dimen.card_inner_padding))){
-                                Surface(
-                                    shape = MaterialTheme.shapes.large,
-                                    color = MaterialTheme.colorScheme.surfaceBright
-                                ) {
-                                    Image(
-                                        painter = painterResource(muscle.imageRes),
-                                        contentDescription = stringResource(R.string.image_highlighting_the_muscle),
-                                        modifier = Modifier
-                                            // Set image size to 40 dp
-                                            .size(80.dp)
-                                            // Clip image to be shaped as a circle
-                                            .clip(CircleShape)
-                                            .padding(4.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    lazyGroupedCard(
+                        colors = muscleCardColors,
+                        innerCardPadding = 0.dp,
+                    ) {
+                        Exercise.Muscle.entries.forEach { muscle ->
+                            subCard(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                onClick = {
+                                    navigator.navigate(
+                                        ViewExercisesDestination(
+                                            programId = programId,
+                                            workoutId = workoutId,
+                                            insertAtPosition = insertAtPosition,
+                                            muscleOrdinal = muscle.ordinal,
+                                            programName = programName,
+                                            returnAfterAdding = returnAfterAdding,
+                                        )
                                     )
                                 }
+                            ) {
+                                Row (Modifier.padding(dimensionResource(R.dimen.card_inner_padding))){
+                                    Surface(
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceBright
+                                    ) {
+                                        Image(
+                                            painter = painterResource(muscle.imageRes),
+                                            contentDescription = stringResource(R.string.image_highlighting_the_muscle),
+                                            modifier = Modifier
+                                                // Set image size to 40 dp
+                                                .size(80.dp)
+                                                // Clip image to be shaped as a circle
+                                                .clip(CircleShape)
+                                                .padding(4.dp)
+                                        )
+                                    }
 
-                                Column(modifier = Modifier.align(Alignment.CenterVertically).padding(8.dp)) {
-                                    Text(text = stringResource(muscle.muscleNameResource), fontWeight = FontWeight.Bold)
-//                                Spacer(modifier = Modifier.height(4.dp))
-//                                Text(text = "Some exercise names...") // TODO
+                                    Column(modifier = Modifier.align(Alignment.CenterVertically).padding(8.dp)) {
+                                        Text(text = stringResource(muscle.muscleNameResource), fontWeight = FontWeight.Bold)
+    //                                Spacer(modifier = Modifier.height(4.dp))
+    //                                Text(text = "Some exercise names...") // TODO
+                                    }
                                 }
                             }
                         }

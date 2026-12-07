@@ -2260,7 +2260,12 @@ class WorkoutViewModel @Inject constructor(
                     exerciseIndex
             if (exerciseToScrollTo != _currentPage.value) {
                 // index of exercise completed from watch is different than exercise currently
-                // being shown to user, scroll to that index
+                // being shown to user, scroll to that index.
+                // Update the page here too: with the phone locked/in background the pager can't
+                // animate (no frames), so it wouldn't report the new page and anything derived
+                // from it (e.g. the notification image) would keep showing the old exercise
+                pageChangeJob?.cancel()
+                _currentPage.update { exerciseToScrollTo }
                 _effects.trySend(
                     WorkoutEffect.AdvancePage(exerciseToScrollTo)
                 )

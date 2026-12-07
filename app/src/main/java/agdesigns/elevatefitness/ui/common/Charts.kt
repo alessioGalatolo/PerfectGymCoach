@@ -49,6 +49,14 @@ import com.patrykandpatrick.vico.compose.common.Position
 import com.patrykandpatrick.vico.compose.common.component.LineComponent
 import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
+import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisGuidelineComponent
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import kotlin.math.ceil
+import kotlin.math.floor
 
 // Used to set the average value line in chart
 val MeanLineKey = ExtraStore.Key<Double>()
@@ -318,6 +326,7 @@ fun PillChart(
     decorations: List<HorizontalLine> = emptyList(),
     scrollable: Boolean = false,
     itemPlacer: VerticalAxis.ItemPlacer = remember { VerticalAxis.ItemPlacer.step() },
+    xLabelSpacing: Int = 1,
     modifier: Modifier = Modifier,
 ) {
     val labelBackground = rememberShapeComponent(
@@ -355,12 +364,147 @@ fun PillChart(
             bottomAxis = HorizontalAxis.rememberBottom(
                 tick = rememberLineComponent(Fill.Transparent),
                 guideline = rememberLineComponent(Fill.Transparent),
-                valueFormatter = xValueFormatter
+                // allows multi-line labels (e.g., month over year)
+                label = rememberAxisLabelComponent(lineCount = 2),
+                valueFormatter = xValueFormatter,
+                itemPlacer = remember(xLabelSpacing) {
+                    HorizontalAxis.ItemPlacer.aligned(spacing = { xLabelSpacing })
+                },
             ),
             decorations = decorations
         ),
         modelProducer = modelProducer,
         scrollState = rememberVicoScrollState(scrollable, initialScroll = Scroll.Absolute.End),
+        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        modifier = modifier,
+    )
+}
+
+/**
+ * Y range that hugs the data (with some breathing room) instead of always starting from 0, so that
+ * small changes over time (e.g., +2.5kg on the 1RM) are actually visible.
+ */
+private object PaddedRangeProvider : CartesianLayerRangeProvider {
+    private fun padding(minY: Double, maxY: Double) =
+        maxOf((maxY - minY) * 0.2, maxY * 0.05, 1.0)
+
+    override fun getMinY(minY: Double, maxY: Double, extraStore: ExtraStore) =
+        floor((minY - padding(minY, maxY)).coerceAtLeast(0.0))
+
+    override fun getMaxY(minY: Double, maxY: Double, extraStore: ExtraStore) =
+        ceil(maxY + padding(minY, maxY))
+}
+
+/** Axis labels without useless trailing zeros (e.g., "80" instead of "80.0") */
+val compactDecimalFormatter = CartesianValueFormatter { _, value, _ ->
+    when {
+        value >= 10_000 -> "%.0fK".format(value / 1000)
+        value >= 1000 -> "%.1f".format(value / 1000).removeSuffix(".0").removeSuffix(",0") + "K"
+        value % 1.0 == 0.0 -> value.toInt().toString()
+        else -> "%.1f".format(value)
+    }
+}
+
+/**
+ * Smooth line with a soft gradient below it, one point per entry. The entry whose x is stored in
+ * [highlightKey] gets a bigger point in the tertiary color (e.g., the personal best).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun TrendLineChart(
+    modelProducer: CartesianChartModelProducer,
+    modifier: Modifier = Modifier,
+    lineColor: Color = MaterialTheme.colorScheme.primary,
+    xValueFormatter: CartesianValueFormatter = CartesianValueFormatter.decimal(),
+    yValueFormatter: CartesianValueFormatter = compactDecimalFormatter,
+    markerValueFormatter: DefaultCartesianMarker.ValueFormatter = DefaultCartesianMarker.ValueFormatter.default(),
+    highlightKey: ExtraStore.Key<Int> = BestColumnKey,
+    pointSpacing: Dp = 40.dp,
+) {
+    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val highlightColor = MaterialTheme.colorScheme.tertiary
+    val normalPoint = LineCartesianLayer.Point(
+        rememberShapeComponent(Fill(lineColor), CircleShape, strokeFill = Fill(surface), strokeThickness = 2.dp),
+        size = 10.dp
+    )
+    val bestPoint = LineCartesianLayer.Point(
+        rememberShapeComponent(Fill(highlightColor), CircleShape, strokeFill = Fill(surface), strokeThickness = 3.dp),
+        size = 16.dp
+    )
+    val pointProvider = remember(normalPoint, bestPoint, highlightKey) {
+        object : LineCartesianLayer.PointProvider {
+            override fun getPoint(
+                entry: LineCartesianLayerModel.Entry,
+                seriesIndex: Int,
+                extraStore: ExtraStore,
+            ) = if (entry.x.toInt() == extraStore.getOrNull(highlightKey)) bestPoint else normalPoint
+
+            override fun getLargestPoint(extraStore: ExtraStore) = bestPoint
+        }
+    }
+    val areaBrush = remember(lineColor) {
+        Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.32f), lineColor.copy(alpha = 0f)))
+    }
+    val line = LineCartesianLayer.rememberLine(
+        fill = remember(lineColor) { LineCartesianLayer.LineFill.single(Fill(lineColor)) },
+        stroke = remember { LineCartesianLayer.LineStroke.Continuous(thickness = 3.dp) },
+        areaFill = remember(areaBrush) { LineCartesianLayer.AreaFill.single(Fill(areaBrush)) },
+        pointProvider = pointProvider,
+        pointConnector = remember { LineCartesianLayer.PointConnector.cubic(0.4f) },
+    )
+    val markerLabel = rememberTextComponent(
+        style = TextStyle(
+            MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        ),
+        padding = Insets(10.dp, 6.dp),
+        background = rememberShapeComponent(
+            fill = Fill(MaterialTheme.colorScheme.surfaceContainerHighest),
+            shape = MaterialTheme.shapes.medium,
+        ),
+    )
+    val axisLabel = rememberAxisLabelComponent(
+        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    )
+    val guideline = rememberAxisGuidelineComponent(
+        fill = Fill(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    )
+    CartesianChartHost(
+        chart = rememberCartesianChart(
+            rememberLineCartesianLayer(
+                lineProvider = LineCartesianLayer.LineProvider.series(line),
+                pointSpacing = pointSpacing,
+                rangeProvider = PaddedRangeProvider,
+            ),
+            startAxis = VerticalAxis.rememberStart(
+                line = null,
+                tick = null,
+                label = axisLabel,
+                guideline = guideline,
+                valueFormatter = yValueFormatter,
+                itemPlacer = remember { VerticalAxis.ItemPlacer.count({ 5 }) },
+            ),
+            bottomAxis = HorizontalAxis.rememberBottom(
+                line = rememberLineComponent(Fill(MaterialTheme.colorScheme.outlineVariant)),
+                tick = null,
+                guideline = null,
+                label = axisLabel,
+                valueFormatter = xValueFormatter,
+                // dates are wider than the space between points
+                itemPlacer = remember { HorizontalAxis.ItemPlacer.aligned(spacing = { 2 }) },
+            ),
+            marker = rememberDefaultCartesianMarker(
+                label = markerLabel,
+                valueFormatter = markerValueFormatter,
+                guideline = rememberLineComponent(
+                    Fill(lineColor.copy(alpha = 0.5f)),
+                    thickness = 1.dp,
+                ),
+            ),
+            fadingEdges = FadingEdges(width = 32.dp),
+        ),
+        modelProducer = modelProducer,
+        scrollState = rememberVicoScrollState(true, initialScroll = Scroll.Absolute.End),
         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
         modifier = modifier,
     )

@@ -24,6 +24,9 @@ import android.app.PendingIntent
 import androidx.core.app.NotificationCompat
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
+import android.graphics.Color
+import java.text.NumberFormat
 import androidx.wear.ongoing.Status
 import androidx.wear.ongoing.OngoingActivity
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
@@ -237,6 +240,14 @@ class WorkoutService: LifecycleService() {
         notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         sensorRecorder = SensorRecorder(sensorManager, SensorRecorder.recordingsDir(this))
+
+        lifecycleScope.launch {
+            repository.workoutNotificationState.collect { state ->
+                // before startForeground there is nothing to update, it posts the latest state
+                if (workoutActive && serviceRunningInForeground)
+                    notificationManager.notify(NOTIFICATION_ID, generateNotification(state))
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -330,8 +341,9 @@ class WorkoutService: LifecycleService() {
         if (!serviceRunningInForeground) {
             Log.d(TAG, "Posting ongoing activity notification")
 
-            val notification =
-                generateNotification(getString(R.string.workout_notification_started_text))
+            val notification = generateNotification(repository.workoutNotificationState.value)
+            // the phone's workout Live Update would be bridged here on Wear OS 7+, a duplicate
+            setPhoneWorkoutNotificationBridging(this, bridged = false)
             val canCollectCalories = canCollectCalories()
             val canCollectHeartBeat = canCollectHeartBeat()
             lifecycleScope.launch {
@@ -587,44 +599,30 @@ class WorkoutService: LifecycleService() {
             Log.d(TAG, "Removing ongoing activity notification")
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
+        setPhoneWorkoutNotificationBridging(this, bridged = true)
         stopSelfIfNotRunning()
     }
 
 
     /*
-     * Generates a BIG_TEXT_STYLE Notification that a workout is active.
+     * Generates the ongoing workout notification. It is both an Ongoing Activity (shown on the
+     * watch face of older Wear OS versions) and a Live Update (Wear OS 7+), the latter mirroring
+     * the phone's one: progress through the workout's sets and the rest countdown.
      */
-    private fun generateNotification(mainText: String): Notification {
+    private fun generateNotification(state: WorkoutNotificationState): Notification {
         Log.d(TAG, "generateNotification()")
 
-        // Main steps for building a BIG_TEXT_STYLE notification:
-        //      0. Get data
-        //      1. Create Notification Channel for O+
-        //      2. Build the BIG_TEXT_STYLE
-        //      3. Set up Intent / Pending Intent for notification
-        //      4. Build and issue the notification
-
-        // 0. Get data (note, the main notification text comes from the parameter above).
         val titleText = getString(R.string.active_workout)
 
-        // 1. Create Notification Channel.
+        // Attempting to create an existing notification channel with its original values performs
+        // no operation, so it's safe to do it every time.
         val notificationChannel = NotificationChannel(
             NOTIFICATION_CHANNEL_ID,
             titleText,
             NotificationManager.IMPORTANCE_DEFAULT,
         )
-
-        // Adds NotificationChannel to system. Attempting to create an
-        // existing notification channel with its original values performs
-        // no operation, so it's safe to perform the below sequence.
         notificationManager.createNotificationChannel(notificationChannel)
 
-        // 2. Build the BIG_TEXT_STYLE.
-        val bigTextStyle = NotificationCompat.BigTextStyle()
-            .bigText(mainText)
-            .setBigContentTitle(titleText)
-
-        // 3. Set up main Intent/Pending Intents for notification.
         val launchActivityIntent = Intent(this, WearActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -646,21 +644,36 @@ class WorkoutService: LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE,
         )
 
-        // 4. Build and issue the notification.
-        val notificationCompatBuilder =
-            NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
+        val totalSets = state.setsPerExercise.sum()
+        val setsDone = state.setsPerExercise.indices.sumOf { i ->
+            (state.setsDonePerExercise.getOrNull(i) ?: 0).coerceIn(0, state.setsPerExercise[i])
+        }
+        // a rest that is already over is shown as not resting, without waiting for an update
+        val restEndMillis = state.restEndMillis?.takeIf { it > System.currentTimeMillis() }
+        val contentText = when {
+            restEndMillis != null -> getString(R.string.workout_notification_resting)
+            totalSets > 0 -> resources.getQuantityString(
+                R.plurals.workout_notification_sets_done, totalSets, setsDone, totalSets
+            )
+            else -> getString(R.string.workout_notification_started_text)
+        }
 
-        val notificationBuilder = notificationCompatBuilder
-            .setStyle(bigTextStyle)
-            .setContentTitle(titleText)
-            .setContentText(mainText)
+        val notificationBuilder = NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
+            .setContentTitle(state.exerciseName ?: titleText)
+            .setContentText(contentText)
             .setSmallIcon(R.mipmap.ic_launcher_foreground)
+            .setStyle(buildProgressStyle(state, setsDone, totalSets))
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            // the notification is updated on every set and rest: only alert when first posted
+            .setOnlyAlertOnce(true)
             // Makes Notification an Ongoing Notification (a Notification with a background task).
             .setOngoing(true)
+            // Live Update on Wear OS 7+ (needs POST_PROMOTED_NOTIFICATIONS)
+            .setRequestPromotedOngoing(true)
             // For an Ongoing Activity, used to decide priority on the watch face.
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(activityPendingIntent)
             .addAction(
                 R.mipmap.ic_launcher_foreground,
                 getString(R.string.launch_activity),
@@ -672,27 +685,43 @@ class WorkoutService: LifecycleService() {
                 servicePendingIntent,
             )
 
-        val ongoingActivityStatus = Status.Builder()
-            // Sets the text used across various surfaces.
-            .addTemplate(mainText)
-            .build()
+        if (restEndMillis != null) {
+            // the system counts the rest down by itself, no need to update every second
+            notificationBuilder
+                .setWhen(restEndMillis)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+        } else if (totalSets > 0) {
+            // status chip: completion percentage, matching the progress bar
+            notificationBuilder.setShortCriticalText(
+                NumberFormat.getPercentInstance().format(setsDone.toDouble() / totalSets)
+            )
+        }
+
+        val ongoingActivityStatus = if (restEndMillis != null) {
+            val restEndElapsed = SystemClock.elapsedRealtime() +
+                (restEndMillis - System.currentTimeMillis())
+            Status.Builder()
+                .addTemplate("$contentText #rest#")
+                .addPart("rest", Status.TimerPart(restEndElapsed))
+                .build()
+        } else {
+            Status.Builder()
+                // Sets the text used across various surfaces.
+                .addTemplate(contentText)
+                .build()
+        }
 
         val ongoingActivity =
             OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, notificationBuilder)
-                // Sets icon that will appear on the watch face in active mode. If it isn't set,
-                // the watch face will use the static icon in active mode.
-//                .setAnimatedIcon(R.drawable.animated_walk)
                 // Sets the icon that will appear on the watch face in ambient mode.
                 // Falls back to Notification's smallIcon if not set. If neither is set,
                 // an Exception is thrown.
                 .setStaticIcon(R.mipmap.ic_launcher_foreground)
                 // Sets the tap/touch event, so users can re-enter your app from the
                 // other surfaces.
-                // Falls back to Notification's contentIntent if not set. If neither is set,
-                // an Exception is thrown.
                 .setTouchIntent(activityPendingIntent)
-                // In our case, sets the text used for the Ongoing Activity (more options are
-                // available for timers and stop watches).
                 .setStatus(ongoingActivityStatus)
                 .build()
 
@@ -702,6 +731,27 @@ class WorkoutService: LifecycleService() {
         ongoingActivity.apply(applicationContext)
 
         return notificationBuilder.build()
+    }
+
+    // one segment per exercise, completed exercises in green, progress = sets done
+    private fun buildProgressStyle(
+        state: WorkoutNotificationState,
+        setsDone: Int,
+        totalSets: Int
+    ): NotificationCompat.ProgressStyle {
+        if (totalSets == 0)
+            return NotificationCompat.ProgressStyle().setProgressIndeterminate(true)
+        return NotificationCompat.ProgressStyle()
+            .setProgressSegments(
+                state.setsPerExercise.mapIndexedNotNull { index, sets ->
+                    if (sets <= 0) return@mapIndexedNotNull null
+                    val segment = NotificationCompat.ProgressStyle.Segment(sets)
+                    if ((state.setsDonePerExercise.getOrNull(index) ?: 0) >= sets)
+                        segment.setColor(Color.GREEN)
+                    segment
+                }
+            )
+            .setProgress(setsDone)
     }
 
 

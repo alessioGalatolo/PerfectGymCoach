@@ -15,6 +15,13 @@ data class SmartRestParams(
     val minTargetAboveBaseline: Int = 15,
     // percentile of the workout heart rates used as baseline, more robust than the minimum to sensor glitches
     val baselinePercentile: Float = 0.05f,
+    // seconds after rest start before recovery can be declared: heart rate (and the optical sensor
+    // reading it) lags behind effort, so it can keep rising for a while after the set
+    val settleSecs: Long = 15L,
+    // the smoothed heart rate must have dropped this much below the peak to be considered past it,
+    // a peak older than settleSecs (heart rate flat, not rising) also counts as passed.
+    // Both 0 (e.g., from an older phone that does not send them) means the legacy behavior
+    val minDropFromPeak: Int = 5,
 ) {
     fun toProto(): Workout.SmartRestParams = Workout.SmartRestParams.newBuilder()
         .setPeakLookbackSecs(peakLookbackSecs)
@@ -22,6 +29,8 @@ data class SmartRestParams(
         .setRecoveryFraction(recoveryFraction)
         .setMinTargetAboveBaseline(minTargetAboveBaseline)
         .setBaselinePercentile(baselinePercentile)
+        .setSettleSecs(settleSecs)
+        .setMinDropFromPeak(minDropFromPeak)
         .build()
 
     companion object {
@@ -31,6 +40,8 @@ data class SmartRestParams(
             recoveryFraction = proto.recoveryFraction,
             minTargetAboveBaseline = proto.minTargetAboveBaseline,
             baselinePercentile = proto.baselinePercentile,
+            settleSecs = proto.settleSecs,
+            minDropFromPeak = proto.minDropFromPeak,
         )
     }
 }

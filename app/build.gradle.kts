@@ -44,14 +44,22 @@ android {
         minSdk = 26
         // wait on targeting sdk 37 as it will break volume change from watch when workout not in foreground
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.1.4"
+        versionCode = 41
+        versionName = "0.1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        // Deep link schemes used between phone and watch. Debug builds use their own so that
+        // debug and release installed side by side don't both match a link: the system would
+        // then show an app chooser, which closes itself when the phone is locked.
+        manifestPlaceholders["phoneScheme"] = "elevatefitness"
+        manifestPlaceholders["wearScheme"] = "elevatefitnesswear"
+        buildConfigField("String", "PHONE_SCHEME", "\"elevatefitness\"")
+        buildConfigField("String", "WEAR_SCHEME", "\"elevatefitnesswear\"")
 
     }
 
@@ -64,6 +72,11 @@ android {
             // Enables resource shrinking.
             isShrinkResources = true
 
+            // Bundle native debug symbols (from dependencies' .so files) for Play Console
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
+
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -75,6 +88,10 @@ android {
             versionNameSuffix = "-debug"
             // Override the app name
             resValue("string", "app_name", "EF (Debug)")
+            manifestPlaceholders["phoneScheme"] = "elevatefitnessdebug"
+            manifestPlaceholders["wearScheme"] = "elevatefitnessweardebug"
+            buildConfigField("String", "PHONE_SCHEME", "\"elevatefitnessdebug\"")
+            buildConfigField("String", "WEAR_SCHEME", "\"elevatefitnessweardebug\"")
         }
     }
 

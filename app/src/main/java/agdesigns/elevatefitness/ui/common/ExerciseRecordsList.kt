@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,8 +64,8 @@ fun LazyListScope.ExerciseRecordsList(
                     contentScale = ContentScale.Crop,
                     contentDescription = stringResource(R.string.exercise_image),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } / 4)
+                        // sized on the card, not the window, which may hold several panes
+                        .heroImage(aspectRatio = 3.5f, maxHeight = 160.dp)
                         .align(Alignment.CenterHorizontally)
                         .clip(RoundedCornerShape(12.dp))
                 )

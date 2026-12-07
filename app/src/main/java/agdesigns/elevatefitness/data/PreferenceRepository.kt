@@ -337,6 +337,8 @@ class PreferenceRepository @Inject constructor(
             recoveryFraction = it[PrefKeys.smartRestRecoveryFraction] ?: defaults.recoveryFraction,
             minTargetAboveBaseline = it[PrefKeys.smartRestMinTargetAboveBaseline] ?: defaults.minTargetAboveBaseline,
             baselinePercentile = it[PrefKeys.smartRestBaselinePercentile] ?: defaults.baselinePercentile,
+            settleSecs = it[PrefKeys.smartRestSettleSecs] ?: defaults.settleSecs,
+            minDropFromPeak = it[PrefKeys.smartRestMinDropFromPeak] ?: defaults.minDropFromPeak,
         )
     }
 
@@ -346,6 +348,8 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.smartRestRecoveryFraction] = newValue.recoveryFraction
         it[PrefKeys.smartRestMinTargetAboveBaseline] = newValue.minTargetAboveBaseline
         it[PrefKeys.smartRestBaselinePercentile] = newValue.baselinePercentile
+        it[PrefKeys.smartRestSettleSecs] = newValue.settleSecs
+        it[PrefKeys.smartRestMinDropFromPeak] = newValue.minDropFromPeak
     }
 
     fun getWearKeepScreenOn(): Flow<Boolean> = dataStore.data.map {
@@ -439,6 +443,8 @@ internal object PrefKeys {
     val smartRestRecoveryFraction = floatPreferencesKey("Smart rest recovery fraction")
     val smartRestMinTargetAboveBaseline = intPreferencesKey("Smart rest min target above baseline")
     val smartRestBaselinePercentile = floatPreferencesKey("Smart rest baseline percentile")
+    val smartRestSettleSecs = longPreferencesKey("Smart rest settle secs")
+    val smartRestMinDropFromPeak = intPreferencesKey("Smart rest min drop from peak")
     val developerMode = booleanPreferencesKey("Developer mode")
     val recordSensorData = booleanPreferencesKey("Record sensor data")
     val wearKeepScreenOn = booleanPreferencesKey("Wear keep screen on")

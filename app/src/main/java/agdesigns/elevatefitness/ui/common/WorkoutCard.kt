@@ -1,7 +1,6 @@
 package agdesigns.elevatefitness.ui.common
 
 import agdesigns.elevatefitness.R
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -30,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WorkoutCard(
     navigator: DestinationsNavigator,
@@ -44,7 +43,8 @@ fun WorkoutCard(
     cardShape: Shape = MaterialTheme.shapes.medium,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     cardElevation: Dp = 1.dp,
-    trailingIcons: @Composable () -> Unit = {},
+    // receives the exercise shown by the pager, to open the workout on it (shared transition)
+    trailingIcons: @Composable (currentExercise: ProgramExerciseAndInfo?) -> Unit = {},
 ){
     val pagerState = rememberPagerState(pageCount = { exercises.size })
     ElevatedCard(
@@ -80,8 +80,7 @@ fun WorkoutCard(
                                 contentDescription = stringResource(R.string.exercise_image),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(3f / 2f)
+                                    .heroImage()
                                     .align(Alignment.TopCenter)
                             )
                         }
@@ -192,7 +191,7 @@ fun WorkoutCard(
                                 Text(stringResource(R.string.quick_start))
                             }
                         }
-                        trailingIcons()
+                        trailingIcons(exercises.getOrNull(pagerState.currentPage))
                     }
                 }
             }

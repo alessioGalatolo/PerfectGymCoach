@@ -19,16 +19,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
-import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.google.android.horologist.media.ui.util.isLargeScreen
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 
 /**
- * Mostly copy-pasted from horologist "TextMediaDisplay" with the addition of Marquee
+ * Title + subtitle header (based on horologist's "TextMediaDisplay") with marquee when interactive.
  */
-@OptIn(ExperimentalHorologistApi::class)
 @Composable
 fun TextHeaderWithMarquee(
     title: String,
@@ -44,7 +41,7 @@ fun TextHeaderWithMarquee(
     val titleSidePadding = (0.063f * LocalConfiguration.current.screenWidthDp).dp
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        val textStyle = MaterialTheme.typography.button
+        val textStyle = MaterialTheme.typography.labelMedium
         val text = buildAnnotatedString {
             if (titleIcon != null) {
                 appendInlineContent(id = "iconSlot")
@@ -61,7 +58,7 @@ fun TextHeaderWithMarquee(
                         titleIcon,
                         modifier = Modifier.fillMaxSize(),
                         contentDescription = null,
-                        tint = MaterialTheme.colors.onBackground,
+                        tint = MaterialTheme.colorScheme.onBackground,
                     )
                 },
             )
@@ -78,7 +75,7 @@ fun TextHeaderWithMarquee(
                     start = titleSidePadding,
                     end = titleSidePadding,
                 ),
-            color = MaterialTheme.colors.onBackground,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 1,
             style = textStyle,
@@ -88,10 +85,10 @@ fun TextHeaderWithMarquee(
             modifier = marqueeModifier
                 .fillMaxWidth()
                 .padding(top = 1.dp, bottom = .6.dp),
-            color = MaterialTheme.colors.onBackground,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            style = MaterialTheme.typography.body2,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

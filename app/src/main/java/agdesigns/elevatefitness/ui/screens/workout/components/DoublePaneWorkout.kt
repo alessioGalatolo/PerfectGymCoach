@@ -34,7 +34,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
@@ -53,6 +52,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import agdesigns.elevatefitness.utils.recalculateWindowInsets
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -99,7 +107,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
@@ -133,8 +140,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3AdaptiveApi::class,
-    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3AdaptiveApi::class
 )
 @Composable
 fun SharedTransitionScope.DoublePaneWorkout(
@@ -186,9 +192,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
     )
 
     val scaffoldNavigator = rememberListDetailPaneScaffoldNavigator(
-        scaffoldDirective = largeLandscapeDirective(
-            currentWindowAdaptiveInfoV2()
-        )
+        scaffoldDirective = largeLandscapeDirective()
     )
 
     NavigableListDetailPaneScaffold(
@@ -215,8 +219,13 @@ fun SharedTransitionScope.DoublePaneWorkout(
                 // instead of the image always staying pinned above the list.
                 Box(
                     Modifier
+                        .fillMaxSize()
+                        // insets are window-wide, only keep the ones this pane actually touches
+                        .recalculateWindowInsets(this@DoublePaneWorkout)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .fillMaxHeight()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                        )
                         .clipToBounds()
                 ) {
                     val currentImageId = if (pagerState.currentPage == pagesContent.exercises.size)
@@ -401,6 +410,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
             AnimatedPane {
                 AnimatedContent(
                     targetState = rightPaneStack.lastOrNull(),
+                    // insets are window-wide, only keep the ones this pane actually touches
+                    modifier = Modifier.fillMaxSize().recalculateWindowInsets(this@DoublePaneWorkout),
                     transitionSpec = { slideIntoContainer(
                         AnimatedContentTransitionScope.SlideDirection.Left,
                         MotionScheme.expressive().slowSpatialSpec()
@@ -507,8 +518,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                 floatingActionButton = {
                                     AnimatedVisibility(
                                         visible = containerTransitionFinished && !pagerState.isScrollInProgress,
-                                        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
-                                        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+                                        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it / 2 }) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it / 2 }) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                                         modifier = Modifier.padding(start = 32.dp) // only necessary when put as a fab
                                     ) {
                                         Row(
@@ -655,9 +666,14 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                 }
                             ) { innerPadding ->
                                 // ---- RIGHT PANE: exercise content + bottom bar ----
+                                val layoutDirection = LocalLayoutDirection.current
                                 Column(
                                     Modifier
                                         .fillMaxHeight()
+                                        .padding(
+                                            start = innerPadding.calculateStartPadding(layoutDirection),
+                                            end = innerPadding.calculateEndPadding(layoutDirection)
+                                        )
                                         .verticalScroll(scrollState)
                                 ) {
                                     Spacer(Modifier.height(innerPadding.calculateTopPadding()))

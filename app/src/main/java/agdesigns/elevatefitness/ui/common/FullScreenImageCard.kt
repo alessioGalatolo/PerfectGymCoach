@@ -2,7 +2,6 @@ package agdesigns.elevatefitness.ui.common
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SharedTransitionScope.SharedContentState
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -30,7 +29,6 @@ import androidx.core.view.WindowCompat
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalSharedTransitionApi::class,
     ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable

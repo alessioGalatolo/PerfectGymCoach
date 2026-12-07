@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -223,11 +222,14 @@ fun AchievementsCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                     // counts up as achievements are revealed
+                    val motionScheme = MaterialTheme.motionScheme
                     AnimatedContent(
                         targetState = revealed,
                         transitionSpec = {
-                            (slideInVertically { it } + fadeIn()) togetherWith
-                                (slideOutVertically { -it } + fadeOut())
+                            (slideInVertically(motionScheme.fastSpatialSpec()) { it } +
+                                    fadeIn(motionScheme.fastEffectsSpec())) togetherWith
+                                (slideOutVertically(motionScheme.fastSpatialSpec()) { -it } +
+                                        fadeOut(motionScheme.fastEffectsSpec()))
                         },
                         label = "achievements count"
                     ) { count ->
@@ -242,7 +244,7 @@ fun AchievementsCard(
             achievements.forEachIndexed { index, achievement ->
                 AnimatedVisibility(
                     visible = index < revealed,
-                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                    enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Top) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 ) {
                     Column {
                         HorizontalDivider(
@@ -401,7 +403,7 @@ private fun AchievementRow(
                 achievementDeltaText(achievement, useImperialSystem)?.let { delta ->
                     AnimatedVisibility(
                         visible = showDelta,
-                        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioHighBouncy)) + fadeIn()
+                        enter = scaleIn(spring(dampingRatio = Spring.DampingRatioHighBouncy)) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
                     ) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary,
@@ -419,7 +421,7 @@ private fun AchievementRow(
                 }
             }
             achievementPreviousText(achievement, useImperialSystem)?.let {
-                AnimatedVisibility(visible = showDelta, enter = fadeIn() + expandVertically()) {
+                AnimatedVisibility(visible = showDelta, enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec())) {
                     Text(
                         stringResource(R.string.achievement_previous, it),
                         style = MaterialTheme.typography.bodySmall,
@@ -533,7 +535,6 @@ private fun ConfettiBurst(origin: DpOffset, modifier: Modifier = Modifier) {
 }
 
 /** Small badges with the records of an exercise, shown in its recap card. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExerciseAchievementBadges(
     achievements: List<WorkoutAchievementAndInfo>,

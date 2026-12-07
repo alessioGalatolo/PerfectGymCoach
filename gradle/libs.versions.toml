@@ -1,16 +1,16 @@
 [versions]
 # Jetpack compose
-compose_bom = "2026.03.01"
+compose_bom = "2026.09.00"
 kotlinx_serialization = "1.11.0"
-material3 = "1.5.0-alpha17"  # handle material 3 seperately to get latest
+material3 = "1.5.0-rc01"  # handle material 3 seperately to get latest
 activity_compose = "1.13.0"  # back handler, etc.
 accompanist = "0.37.3"
 coil = "3.4.0"
 # navigation and adaptive
 nav3Core = "1.1.0"
 lifecycleViewmodelNav3 = "2.10.0"
-material3AdaptiveNavigationSuite = "1.4.0"
-adaptive = "1.3.0-alpha10"
+material3AdaptiveNavigationSuite = "1.5.0-rc01"
+adaptive = "1.3.0"
 reorderable = "3.0.0"
 # material icons are now depracted
 legacy_material_icons = "1.7.8"
@@ -27,11 +27,12 @@ core_ktx = "1.18.0"
 wearable_play_services = "19.0.0"
 wear_remote_interactions = "1.2.0"
 wear_ongoing = "1.1.0"  # ongoing activity
+wear_phone_interactions = "1.1.1"  # notification bridging config
 kotlin_coroutines_play_services = "1.10.2"
 health = "1.1.0-rc02"
 # compose wear os
-wear_compose = "1.6.1"  # v1.7.0 alpha contains gesture support but doesn't work yet
-wear_compose_material3 = "1.6.1"
+wear_compose = "1.7.2"  # 1.7+ needed for one-handed gestures
+wear_compose_material3 = "1.7.2"
 wear_tooling_preview = "1.0.0"
 core_splashscreen = "1.2.0"
 horologist = "0.8.3-alpha"
@@ -53,8 +54,8 @@ grpc-gen-kotlin = "1.5.0:jdk8@jar"
 grpc-kotlin = "1.5.0"
 protobuf-gen-javalite = "3.0.0"
 # Plugin versions
-android_application = "9.1.1"
-android_library = "9.1.1"
+android_application = "9.2.1"
+android_library = "9.2.1"
 kotlin_android = "2.3.20"
 kotlin_serialization = "2.3.20"
 compose_plugin = "2.3.20"
@@ -64,7 +65,7 @@ protobuf_plugin = "0.9.6"
 google_services = "4.4.4"
 firebase_bom = "34.12.0"
 crashlytics = "3.0.7"
-adaptive_navigation3 = "1.3.0-alpha10"
+adaptive_navigation3 = "1.3.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android_application" }
@@ -132,12 +133,11 @@ graphs = { group = "com.github.jaikeerthick", name = "Composable-Graphs", versio
 wearable-play-services = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "wearable_play_services" }
 wear-remote-interactions = { group = "androidx.wear", name = "wear-remote-interactions", version.ref = "wear_remote_interactions" }
 wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "wear_ongoing" }
+wear-phone-interactions = { group = "androidx.wear", name = "wear-phone-interactions", version.ref = "wear_phone_interactions" }
 wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wear_compose_material3" }
 wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear_compose" }
 wear-compose-ui-tooling = { group = "androidx.wear.compose", name = "compose-ui-tooling", version.ref = "wear_compose_material3" }
 wear-tooling-preview = { group = "androidx.wear", name = "wear-tooling-preview", version.ref = "wear_tooling_preview" }
-horologist-material = { group = "com.google.android.horologist", name = "horologist-compose-material", version.ref = "horologist" }
-horologist-media-ui = { group = "com.google.android.horologist", name = "horologist-media-ui", version.ref = "horologist" }
 horologist-datalayer = { group = "com.google.android.horologist", name = "horologist-datalayer", version.ref = "horologist" }
 horologist-datalayer-grpc = { group = "com.google.android.horologist", name = "horologist-datalayer-grpc", version.ref = "horologist" }
 horologist-datalayer-watch = { group = "com.google.android.horologist", name = "horologist-datalayer-watch", version.ref = "horologist" }

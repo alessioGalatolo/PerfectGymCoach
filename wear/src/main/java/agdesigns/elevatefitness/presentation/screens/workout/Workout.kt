@@ -1,6 +1,11 @@
 package agdesigns.elevatefitness.presentation.screens.workout
 
+import agdesigns.elevatefitness.BuildConfig
+
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
 import agdesigns.elevatefitness.presentation.screens.workout.components.CalibrationScreen
 import agdesigns.elevatefitness.presentation.screens.workout.components.EndWorkoutPage
 import agdesigns.elevatefitness.presentation.screens.workout.components.LoadingWorkoutScreen
@@ -16,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +63,8 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.confirmationDialogCurvedText
+import androidx.wear.compose.material3.onehandedgesture.LocalOneHandedGestureEnabled
+import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import kotlinx.coroutines.delay
@@ -100,6 +108,8 @@ fun Workout(
     var nonRetriableErrorDialogShown by rememberSaveable { mutableStateOf(false) }
     var retriableErrorDialogShown by rememberSaveable { mutableStateOf(false) }
 
+    val confirmLabel = stringResource(R.string.gesture_confirm)
+    val closeLabel = stringResource(R.string.close)
     val curvedTextStyle = ConfirmationDialogDefaults.curvedTextStyle
     val text = stringResource(R.string.non_retriable_error_with_phone)
     FailureConfirmationDialog(
@@ -119,14 +129,24 @@ fun Workout(
         title = { Text(stringResource(R.string.retriable_error_title)) },
         text = { Text(stringResource(R.string.retriable_error_info)) },
         edgeButton = {
+            val onRetry = {
+                viewModel.onEvent(WorkoutEvent.RetrySendSetCompleted)
+                retriableErrorDialogShown = false
+            }
+            val retryAction = rememberOneHandedAction()
+            val dismissAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
+            val retryLabel = stringResource(R.string.retriable_error_retry)
             AlertDialogDefaults.EdgeButton(
-                onClick = {
-                    // Perform confirm action here
-                    viewModel.onEvent(WorkoutEvent.RetrySendSetCompleted)
-                    retriableErrorDialogShown = false
-                },
+                onClick = onRetry,
+                modifier = Modifier
+                    .oneHandedAction(retryAction, label = retryLabel, onGesture = onRetry)
+                    .oneHandedAction(dismissAction, label = closeLabel) {
+                        retriableErrorDialogShown = false
+                    },
                 content = {
-                    Text(stringResource(R.string.retriable_error_retry))
+                    OneHandedActionIndicator(retryAction) {
+                        Text(retryLabel)
+                    }
                 }
             )
         },
@@ -137,8 +157,12 @@ fun Workout(
         title = { Text(stringResource(R.string.other_app_exercise_title)) },
         text = { Text(stringResource(R.string.other_app_exercise_info)) },
         confirmButton = {
+            val confirmAction = rememberOneHandedAction()
             AlertDialogDefaults.ConfirmButton(
                 onClick = { viewModel.onEvent(WorkoutEvent.ConfirmKillOtherApp) },
+                modifier = Modifier.oneHandedAction(confirmAction, label = confirmLabel) {
+                    viewModel.onEvent(WorkoutEvent.ConfirmKillOtherApp)
+                },
             ) {
                 Icon(
                     Icons.Default.Done,
@@ -147,8 +171,12 @@ fun Workout(
             }
         },
         dismissButton = {
+            val dismissAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
             AlertDialogDefaults.DismissButton(
                 onClick = { viewModel.onEvent(WorkoutEvent.DismissOtherAppDialog) },
+                modifier = Modifier.oneHandedAction(dismissAction, label = closeLabel) {
+                    viewModel.onEvent(WorkoutEvent.DismissOtherAppDialog)
+                },
             ) {
                 Icon(
                     Icons.Default.Close,
@@ -183,6 +211,8 @@ fun Workout(
         }
     }
     val showCalibrationOverlay = state.needsCalibration || state.calibrationInProgress || state.calibrationComplete
+    val recovery = state.recovery
+    val showRecoveryWarning = recovery?.showWarning == true && recovery.target != null
     if (exercisesState.exercises.isNotEmpty()) {
         LaunchedEffect(Unit) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -251,28 +281,41 @@ fun Workout(
                 }
             },
             edgeButton = {
+                val onDismissHint = { viewModel.onEvent(WorkoutEvent.DismissHint) }
+                val doneAction = rememberOneHandedAction()
+                val dismissAction = rememberOneHandedAction(OneHandedGestureAction.Dismiss)
+                val doneLabel = stringResource(R.string.done_icon)
                 EdgeButton(
                     colors = if (ambientMode is AmbientMode.Interactive)
                         ButtonDefaults.buttonColors()
                     else
                         ButtonDefaults.outlinedButtonColors(),
-                    onClick = {
-                        viewModel.onEvent(WorkoutEvent.DismissHint)
-                    },
+                    onClick = onDismissHint,
+                    modifier = Modifier
+                        .oneHandedAction(doneAction, label = doneLabel, onGesture = onDismissHint)
+                        .oneHandedAction(dismissAction, label = doneLabel, onGesture = onDismissHint),
                     buttonSize = EdgeButtonSize.Medium,
                     border = if (ambientMode is AmbientMode.Interactive)
                         null
                     else
                         ButtonDefaults.outlinedButtonBorder(true)
                 ) {
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = stringResource(R.string.done_icon)
-                    )
+                    OneHandedActionIndicator(doneAction) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = doneLabel
+                        )
+                    }
                 }
 
             }
         )
+        // dialogs and the recovery/calibration overlays take the one-handed gestures,
+        // the workout pages below them must not react to the same gesture
+        val pagesCoveredByDialog = nonRetriableErrorDialogShown || retriableErrorDialogShown ||
+                state.showOtherAppExerciseDialog || (state.showHintDialog && hint != null) ||
+                openOnPhone || showCalibrationOverlay || showRecoveryWarning
+        CompositionLocalProvider(LocalOneHandedGestureEnabled provides !pagesCoveredByDialog) {
         ScreenScaffold(
             modifier = Modifier.background(Color.Transparent),
             scrollState = listState,
@@ -304,13 +347,10 @@ fun Workout(
                                     openOnPhone = true
                                     val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
                                         addCategory(Intent.CATEGORY_BROWSABLE)
-                                        data = "elevatefitness://bringtoforeground".toUri()
+                                        data = "${BuildConfig.PHONE_SCHEME}://bringtoforeground".toUri()
                                     }
                                     val remoteActivityHelper = RemoteActivityHelper(context)
-                                    remoteActivityHelper.startRemoteActivity(
-                                        openAppIntent,
-                                        context.packageName
-                                    )
+                                    remoteActivityHelper.startRemoteActivity(openAppIntent)
                                     delay(OpenOnPhoneDialogDefaults.DurationMillis)
                                     delay(500L)
                                     terminate()
@@ -397,12 +437,12 @@ fun Workout(
                 }
             }
         }
+        }
     } else {
         LoadingWorkoutScreen(
             onBack
         )
     }
-    val recovery = state.recovery
     if (recovery?.showWarning == true && recovery.target != null && exercisesState.exercises.isNotEmpty()) {
         RecoveryWarningScreen(
             heartRate = state.currentHeartRate,

@@ -1,28 +1,57 @@
 package agdesigns.elevatefitness.utils
 
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.allVerticalHingeBounds
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.HingePolicy
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.occludingVerticalHingeBounds
 import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 
 /**
- * Mimics Adaptive library PaneScaffoldDirective but also splits when in landscape
+ * Narrowest window that is split in two panes while in portrait (unfolded foldables, tablets).
+ * Below this the detail pane would be too narrow to be useful next to the list.
  */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val MIN_PORTRAIT_SPLIT_WIDTH = 720.dp
+
+/**
+ * Composable shorthand for [largeLandscapeDirective] that reads the current window info.
+ */
+@Composable
+fun largeLandscapeDirective(
+    verticalHingePolicy: HingePolicy = HingePolicy.AvoidSeparating,
+): PaneScaffoldDirective = largeLandscapeDirective(
+    windowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
+    windowWidth = LocalWindowInfo.current.containerDpSize.width,
+    verticalHingePolicy = verticalHingePolicy,
+)
+
+/** Whether list-detail flows currently show more than one pane side by side */
+@Composable
+fun isMultiPaneLayout(): Boolean = largeLandscapeDirective().maxHorizontalPartitions > 1
+
+/**
+ * Mimics Adaptive library PaneScaffoldDirective but also splits when in landscape, and in
+ * portrait on medium-width windows that are at least [MIN_PORTRAIT_SPLIT_WIDTH] wide.
+ */
 fun largeLandscapeDirective(
     windowAdaptiveInfo: WindowAdaptiveInfo,
+    windowWidth: Dp = Dp.Unspecified,
     verticalHingePolicy: HingePolicy = HingePolicy.AvoidSeparating,
 ): PaneScaffoldDirective {
     val windowSizeClass = windowAdaptiveInfo.windowSizeClass
     val isLandscape = windowSizeClass.minWidthDp > windowSizeClass.minHeightDp
+    val isWideEnoughPortrait = windowWidth != Dp.Unspecified &&
+            windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) &&
+            windowWidth >= MIN_PORTRAIT_SPLIT_WIDTH
 
     val maxHorizontalPartitions: Int
     val horizontalPartitionSpacerSize: Dp
@@ -46,7 +75,14 @@ fun largeLandscapeDirective(
             horizontalPartitionSpacerSize = 16.dp
             defaultPanePreferredWidth = PaneScaffoldDirective.Default.defaultPanePreferredWidth
         }
-        // Compact/Medium in portrait → single pane (original behaviour)
+        // Medium in portrait (unfolded foldable, tablet) → two panes, with a narrower list pane
+        // so the detail pane keeps a usable width
+        isWideEnoughPortrait -> {
+            maxHorizontalPartitions = 2
+            horizontalPartitionSpacerSize = 16.dp
+            defaultPanePreferredWidth = (windowWidth * 0.4f).coerceIn(280.dp, 360.dp)
+        }
+        // Compact/narrow Medium in portrait → single pane (original behaviour)
         else -> {
             maxHorizontalPartitions = 1
             horizontalPartitionSpacerSize = 0.dp

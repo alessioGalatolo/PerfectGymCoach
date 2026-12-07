@@ -54,8 +54,16 @@ android {
         applicationId = "agdesigns.elevatefitness"
         minSdk = 30
         targetSdk = 37
-        versionCode = 38  // cannot match app version
-        versionName = "0.1.4" // match phone app version + eventual revisions
+        versionCode = 42  // cannot match app version
+        versionName = "0.1.5" // match phone app version + eventual revisions
+
+        // Deep link schemes used between phone and watch. Debug builds use their own so that
+        // debug and release installed side by side don't both match a link: the system would
+        // then show an app chooser, which closes itself when the phone is locked.
+        manifestPlaceholders["phoneScheme"] = "elevatefitness"
+        manifestPlaceholders["wearScheme"] = "elevatefitnesswear"
+        buildConfigField("String", "PHONE_SCHEME", "\"elevatefitness\"")
+        buildConfigField("String", "WEAR_SCHEME", "\"elevatefitnesswear\"")
     }
 
     buildTypes {
@@ -65,6 +73,11 @@ android {
 
             // Enables resource shrinking.
             isShrinkResources = true
+
+            // Bundle native debug symbols (from dependencies' .so files) for Play Console
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -75,6 +88,10 @@ android {
             versionNameSuffix = "-debug"
             // Override the app name
             resValue("string", "app_name", "EF (Debug)")
+            manifestPlaceholders["phoneScheme"] = "elevatefitnessdebug"
+            manifestPlaceholders["wearScheme"] = "elevatefitnessweardebug"
+            buildConfigField("String", "PHONE_SCHEME", "\"elevatefitnessdebug\"")
+            buildConfigField("String", "WEAR_SCHEME", "\"elevatefitnessweardebug\"")
         }
     }
 
@@ -122,13 +139,12 @@ dependencies {
     implementation(libs.wearable.play.services)
 
     implementation(libs.wear.remote.interactions)
+    implementation(libs.wear.phone.interactions)
 
     implementation(libs.wear.compose.ui.tooling)
     implementation(libs.compose.icons)
 
     implementation(libs.wear.compose.material3)
-    implementation(libs.horologist.material)
-    implementation(libs.horologist.media.ui)
     implementation(libs.grpc.stub)
     implementation(libs.grpc.binder)
     implementation(libs.grpc.android)

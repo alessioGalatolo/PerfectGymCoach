@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EnterIntensityAndFinishDialog(
     dialogIsOpen: Boolean,
@@ -48,10 +48,7 @@ fun EnterIntensityAndFinishDialog(
     val sliderState = rememberSliderState(
         value = 50f,
         steps = 0,
-        valueRange = 0f..100f,
-        onValueChangeFinished = {
-            wrapUp = true
-        },
+        trackRange = 0f..100f,
     )
     var loadingRecap by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wrapUp) {
@@ -87,6 +84,7 @@ fun EnterIntensityAndFinishDialog(
                         Text(text = supportText)
                         SliderWithIndicator(
                             sliderState,
+                            onValueChangeFinished = { wrapUp = true },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
@@ -112,6 +110,7 @@ fun SliderWithIndicator(
     sliderState: SliderState,
     indicatorPosition: Float?, // null or 0-100f
     modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val indicatorSize: Dp = 100.dp
     val thumbRadius: Dp = 2.dp
@@ -125,8 +124,8 @@ fun SliderWithIndicator(
             val density = LocalDensity.current
 
             // fraction of the track (0..1) for current value
-            val start = sliderState.valueRange.start
-            val end = sliderState.valueRange.endInclusive
+            val start = sliderState.trackRange.start
+            val end = sliderState.trackRange.endInclusive
             val rawFraction = ((indicatorPosition - start) / (end - start)).coerceIn(0f, 1f)
             val fraction = if (layoutDir == LayoutDirection.Rtl) 1f - rawFraction else rawFraction
 
@@ -159,6 +158,9 @@ fun SliderWithIndicator(
             // Give the icon a little breathing room above the slider
             Slider(
                 state = sliderState,
+                // since material3 1.5.0-alpha29 the callbacks live on the Slider, not on SliderState
+                onValueChange = { sliderState.value = it },
+                onValueChangeFinished = onValueChangeFinished,
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomStart)

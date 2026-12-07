@@ -1,6 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +41,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
-
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ToggleButton
@@ -70,6 +71,18 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import kotlinx.coroutines.flow.SharedFlow
 import java.time.format.DateTimeFormatter
+import agdesigns.elevatefitness.ui.common.ReadableContentMaxWidth
+import agdesigns.elevatefitness.ui.common.isTwoColumn
+import agdesigns.elevatefitness.ui.navigation.ExerciseStatsPane
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -128,388 +141,190 @@ fun Statistics(
                 }
             }
     }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                title = {
-                    Text(
-                        text = titleText
-                    )
-                },
-
-            )
+    val gridState = rememberLazyStaggeredGridState()
+    LaunchedEffect(refreshContentRequest) {
+        refreshContentRequest.collect {
+            if (it == StatisticsDestination) gridState.animateScrollToItem(0)
         }
-    ) { innerPadding ->
-        Column (
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .padding(start = innerPadding.calculateStartPadding(LocalLayoutDirection.current))
-                .padding(end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Time Frame Selector
-            Box(
-                Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                TimeFrameSelector(
-                    selectedTimeFrame = state.selectedTimeFrame,
-                    onTimeFrameSelected = { timeFrame ->
-                        titleText = headers[0]
-                        viewModel.onEvent(StatisticsEvent.OnTimeFrameChanged(timeFrame))
-                    }
+    }
+    BoxWithConstraints {
+        // Wide layout: sections in a staggered grid. More than one section is visible side by
+        // side, so the app bar title doesn't follow the scroll position there.
+        val wide = isTwoColumn
+        val shownTitle = if (wide) headers[0] else titleText
+        val atTop = if (wide) !gridState.canScrollBackward else titleText == headers[0]
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                    ),
+                    title = {
+                        Text(
+                            text = shownTitle
+                        )
+                    },
+
                 )
             }
-            // There are two loading components, this one shows when scrolled completely at the top
-            // This displaces the list below. The other component instead overlaps with the list when
-            // it is scrolled for a nicer effect
-            AnimatedVisibility(
-                visible = state.isLoading && titleText == headers[0],
+        ) { innerPadding ->
+            Column (
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .padding(start = innerPadding.calculateStartPadding(LocalLayoutDirection.current))
+                    .padding(end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                // Time Frame Selector
+                Box(
+                    Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    ContainedLoadingIndicator()
-                    Text(stringResource(state.progressTextRes))
-                }
-            }
-            Box {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Overview Cards
-                    item(stickyHeaders2Id[headers[1]]) {
-                        Text(
-                            headers[1],
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp)
-                                .padding(top = 8.dp)
-                                .fillMaxWidth()
-                        )
-                    }
-                    overviewCards(
-                        totalWorkouts = state.totalWorkouts,
-                        totalVolume = state.totalVolume,
-                        avgDuration = state.avgWorkoutDuration,
-                        totalCalories = state.totalCalories,
-                        avgCalories = state.avgCalories,
-                        currentStreak = state.currentStreak,
-                        longestStreak = state.longestStreak,
-                        useImperial = state.useImperialSystem,
-                        volumeComparison = state.volumeComparison
+                    TimeFrameSelector(
+                        selectedTimeFrame = state.selectedTimeFrame,
+                        onTimeFrameSelected = { timeFrame ->
+                            titleText = headers[0]
+                            viewModel.onEvent(StatisticsEvent.OnTimeFrameChanged(timeFrame))
+                        }
                     )
-
-                    if (state.nonEmptyWorkouts) {
-                        // Volume Progress Chart
-                        item(stickyHeaders2Id[headers[2]]) {
-                            Text(
-                                headers[2],
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
+                }
+                // There are two loading components, this one shows when scrolled completely at the top
+                // This displaces the list below. The other component instead overlaps with the list when
+                // it is scrolled for a nicer effect
+                AnimatedVisibility(
+                    visible = state.isLoading && atTop,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        ContainedLoadingIndicator()
+                        Text(stringResource(state.progressTextRes))
+                    }
+                }
+                val sections = mutableListOf<Pair<Int, @Composable () -> Unit>>()
+                if (state.nonEmptyWorkouts) {
+                    sections += 2 to @Composable {
+                        var selectedValue by remember { mutableStateOf("") }
+                        ElevatedCard(
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            if (selectedValue.isNotEmpty()) {
+                                Text(
+                                    stringResource(R.string.selected_value_i, selectedValue),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                            Row(
                                 modifier = Modifier
-                                    .padding(horizontal = 16.dp)
-                                    .padding(top = 8.dp)
-                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 8.dp)
+                                    .padding(top = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Exercise.Muscle.entries.forEach { muscle ->
+                                    FilterChip(
+                                        shapes = FilterChipDefaults.shapes(),
+                                        selected = state.volumeMuscleFilter == muscle,
+                                        onClick = {
+                                            viewModel.onEvent(
+                                                StatisticsEvent.OnVolumeMuscleFilterChanged(muscle)
+                                            )
+                                        },
+                                        label = { Text(stringResource(muscle.muscleNameResource)) }
+                                    )
+                                }
+                            }
+                            PillChart(
+                                modelProducer = state.volumeChartProducer,
+                                markerValueFormatter = DefaultCartesianMarker.ValueFormatter.default(
+                                    decimalCount = 2,
+                                    suffix = if (state.useImperialSystem)
+                                        stringResource(R.string.lb)
+                                    else
+                                        stringResource(R.string.kg)
+                                ),
+                                xValueFormatter = CartesianValueFormatter { _, value, _ ->
+                                    val index = value.toInt()
+                                        .coerceIn(0, state.volumeIndex2Date.keys.maxOrNull())
+                                    state.volumeIndex2Date[index]?.format(
+                                        DateTimeFormatter.ofPattern("MMM dd")
+                                    )
+                                        ?: value.toString() // fall back to value otherwise empty string will crash stuff
+                                },
+                                decorations = listOf(
+                                    rememberHorizontalLine(
+                                        MeanLineKey,
+                                        stringResource(R.string.average)
+                                    )
+                                ),
+                                modifier = Modifier.padding(8.dp),
+                                scrollable = state.selectedTimeFrame == TimeFrame.ALL_TIME
                             )
                         }
-                        item {
-                            var selectedValue by remember { mutableStateOf("") }
+                    }
+                    sections += 3 to @Composable {
+                        ElevatedCard(
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            PillChart(
+                                state.frequencyChartProducer,
+                                baseShape = MaterialTheme.shapes.small,
+                                baseColor = MaterialTheme.colorScheme.tertiary,
+                                xValueFormatter = CartesianValueFormatter { context, value, _ ->
+                                    context.model.extraStore[WorkoutFrequencyLabelsKey]
+                                        .getOrNull(value.toInt()) ?: ""
+                                },
+                                scrollable = true,
+                                itemPlacer = remember { VerticalAxis.ItemPlacer.step(step = { 1.0 }) },
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    }
+                    if (state.muscleGroupDistribution.isNotEmpty()) {
+                        sections += 4 to @Composable {
                             ElevatedCard(
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             ) {
-                                if (selectedValue.isNotEmpty()) {
-                                    Text(
-                                        stringResource(R.string.selected_value_i, selectedValue),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.padding(16.dp)
+                                val pieData = state.muscleGroupDistribution.mapIndexed { index, pair ->
+                                    PieData(
+                                        label = stringResource(pair.first),
+                                        value = pair.second,
+                                        color = chartColors[index % chartColors.size]
                                     )
                                 }
                                 Row(
-                                    modifier = Modifier
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 8.dp)
-                                        .padding(top = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(16.dp)
                                 ) {
-                                    Exercise.Muscle.entries.forEach { muscle ->
-                                        FilterChip(
-                                            selected = state.volumeMuscleFilter == muscle,
-                                            onClick = {
-                                                viewModel.onEvent(
-                                                    StatisticsEvent.OnVolumeMuscleFilterChanged(muscle)
-                                                )
-                                            },
-                                            label = { Text(stringResource(muscle.muscleNameResource)) }
-                                        )
-                                    }
-                                }
-                                PillChart(
-                                    modelProducer = state.volumeChartProducer,
-                                    markerValueFormatter = DefaultCartesianMarker.ValueFormatter.default(
-                                        decimalCount = 2,
-                                        suffix = if (state.useImperialSystem)
-                                            stringResource(R.string.lb)
-                                        else
-                                            stringResource(R.string.kg)
-                                    ),
-                                    xValueFormatter = CartesianValueFormatter { _, value, _ ->
-                                        val index = value.toInt()
-                                            .coerceIn(0, state.volumeIndex2Date.keys.maxOrNull())
-                                        state.volumeIndex2Date[index]?.format(
-                                            DateTimeFormatter.ofPattern("MMM dd")
-                                        )
-                                            ?: value.toString() // fall back to value otherwise empty string will crash stuff
-                                    },
-                                    decorations = listOf(
-                                        rememberHorizontalLine(
-                                            MeanLineKey,
-                                            stringResource(R.string.average)
-                                        )
-                                    ),
-                                    modifier = Modifier.padding(8.dp),
-                                    scrollable = state.selectedTimeFrame == TimeFrame.ALL_TIME
-                                )
-                            }
-                        }
-
-                        // Workout Frequency Chart
-                        item(stickyHeaders2Id[headers[3]]) {
-                            Text(
-                                headers[3],
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp)
-                                    .padding(top = 8.dp)
-                                    .fillMaxWidth()
-                            )
-                        }
-                        item {
-                            ElevatedCard(
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            ) {
-                                PillChart(
-                                    state.frequencyChartProducer,
-                                    baseShape = MaterialTheme.shapes.small,
-                                    baseColor = MaterialTheme.colorScheme.tertiary,
-                                    xValueFormatter = CartesianValueFormatter { context, value, _ ->
-                                        context.model.extraStore[WorkoutFrequencyLabelsKey]
-                                            .getOrNull(value.toInt()) ?: ""
-                                    },
-                                    scrollable = true,
-                                    itemPlacer = remember { VerticalAxis.ItemPlacer.step(step = { 1.0 }) },
-                                    modifier = Modifier.padding(8.dp)
-                                )
-                            }
-                        }
-
-                        // Muscle Group Distribution
-                        if (state.muscleGroupDistribution.isNotEmpty()) {
-                            item(stickyHeaders2Id[headers[4]]) {
-                                Text(
-                                    headers[4],
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp)
-                                        .padding(top = 8.dp)
-                                        .fillMaxWidth()
-                                )
-                            }
-                            item {
-                                ElevatedCard(
-                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                ) {
-                                    val pieData = state.muscleGroupDistribution.mapIndexed { index, pair ->
-                                        PieData(
-                                            label = stringResource(pair.first),
-                                            value = pair.second,
-                                            color = chartColors[index % chartColors.size]
-                                        )
-                                    }
-                                    Row(
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(16.dp)
-                                    ) {
-                                        PieChart(
-                                            modifier = Modifier
-                                                .height(150.dp)
-                                                .wrapContentWidth()
-                                                .weight(1f)
-                                                .padding(8.dp),
-                                            data = pieData
-                                        )
-                                        Spacer(Modifier.width(32.dp))
-                                        Column {
-                                            for (data in pieData) {
-                                                Row {
-                                                    Icon(
-                                                        Icons.Default.Circle,
-                                                        stringResource(
-                                                            R.string.circle_icon_colored,
-                                                            data.color
-                                                        ),
-                                                        tint = data.color
-                                                    )
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text("${data.label}: ${data.value.toInt()}%")
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Top Exercises
-                        if (state.topExercises.isNotEmpty()) {
-                            item(stickyHeaders2Id[headers[5]]) {
-                                Text(
-                                    text = headers[5],
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp)
-                                        .padding(top = 8.dp)
-                                        .fillMaxWidth()
-                                )
-                            }
-                            item {
-                                // NB: we don't use the lazy list version to avoid the groupedBy padding
-                                GroupedCard(
-                                    colors = topExercisesCardColors,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                ) {
-                                    state.topExercises.forEach { exercise ->
-                                        subCard(
-                                            onClick = {
-                                                navigator.navigate(ExerciseStatsDestination(exercise.exerciseId))
-                                            }
-                                        ) {
-                                            ExerciseStatItem(
-                                                exercise = exercise,
-                                                useImperial = state.useImperialSystem
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Recent Personal Records
-                        if (state.recentPRs.isNotEmpty()) {
-                            item(stickyHeaders2Id[headers[6]]) {
-                                Text(
-                                    headers[6],
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp)
-                                        .padding(top = 8.dp)
-                                        .fillMaxWidth()
-                                )
-                            }
-                            item {
-                                // NB: we don't use the lazy list version to avoid the groupedBy padding
-                                GroupedCard(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    colors = recentPRsCardColors
-                                ) {
-                                    state.recentPRs.forEach { pr ->
-                                        subCard(
-                                            onClick = {
-                                                navigator.navigate(ExerciseStatsDestination(pr.exerciseId))
-                                            }
-                                        ) {
-                                            PersonalRecordItem(
-                                                pr = pr,
-                                                useImperial = state.useImperialSystem
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Equipment Usage
-                        if (state.equipmentUsage.isNotEmpty()) {
-                            item(stickyHeaders2Id[headers[7]]) {
-                                Text(
-                                    headers[7],
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp)
-                                        .padding(top = 8.dp)
-                                        .fillMaxWidth()
-                                )
-                            }
-                            item {
-                                ElevatedCard(
-                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    PieChart(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp)
-                                    ) {
-                                        DonutChart(
-                                            modifier = Modifier
-//                                        .fillMaxWidth()
-                                                .height(150.dp)
-                                                .weight(1f)
-                                                .align(Alignment.CenterVertically),
-                                            data = state.equipmentUsage.map { it.second },
-                                            type = DonutChartType.Normal,
-                                            style = DonutChartStyle(sliceType = DonutSliceType.Rounded),
-                                        )
-                                        Spacer(Modifier.width(32.dp))
-                                        Column(Modifier.align(Alignment.CenterVertically)) {
-                                            for (nameDataPair in state.equipmentUsage) {
-                                                Row {
-                                                    Icon(
-                                                        Icons.Default.Circle,
-                                                        stringResource(
-                                                            R.string.circle_icon_colored,
-                                                            nameDataPair.second.color
-                                                        ),
-                                                        tint = nameDataPair.second.color
-                                                    )
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(
-                                                        "${stringResource(nameDataPair.first)}: ${nameDataPair.second.value.toInt()}",
-                                                    )
-                                                }
+                                            .height(150.dp)
+                                            .wrapContentWidth()
+                                            .weight(1f)
+                                            .padding(8.dp),
+                                        data = pieData
+                                    )
+                                    Spacer(Modifier.width(32.dp))
+                                    Column {
+                                        for (data in pieData) {
+                                            Row {
+                                                Icon(
+                                                    Icons.Default.Circle,
+                                                    stringResource(
+                                                        R.string.circle_icon_colored,
+                                                        data.color
+                                                    ),
+                                                    tint = data.color
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Text("${data.label}: ${data.value.toInt()}%")
                                             }
                                         }
                                     }
@@ -517,24 +332,200 @@ fun Statistics(
                             }
                         }
                     }
+                    if (state.topExercises.isNotEmpty()) {
+                        sections += 5 to @Composable {
+                            // NB: we don't use the lazy list version to avoid the groupedBy padding
+                            GroupedCard(
+                                colors = topExercisesCardColors,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            ) {
+                                state.topExercises.forEach { exercise ->
+                                    subCard(
+                                        onClick = {
+                                            navigator.navigate(ExerciseStatsDestination(exercise.exerciseId, ExerciseStatsPane.StatisticsDetail))
+                                        }
+                                    ) {
+                                        ExerciseStatItem(
+                                            exercise = exercise,
+                                            useImperial = state.useImperialSystem
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (state.recentPRs.isNotEmpty()) {
+                        sections += 6 to @Composable {
+                            // NB: we don't use the lazy list version to avoid the groupedBy padding
+                            GroupedCard(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                colors = recentPRsCardColors
+                            ) {
+                                state.recentPRs.forEach { pr ->
+                                    subCard(
+                                        onClick = {
+                                            navigator.navigate(ExerciseStatsDestination(pr.exerciseId, ExerciseStatsPane.StatisticsDetail))
+                                        }
+                                    ) {
+                                        PersonalRecordItem(
+                                            pr = pr,
+                                            useImperial = state.useImperialSystem
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (state.equipmentUsage.isNotEmpty()) {
+                        sections += 7 to @Composable {
+                                                            ElevatedCard(
+                                                                modifier = Modifier.padding(horizontal = 16.dp)
+                                                            ) {
+                                                                Row(
+                                                                    verticalAlignment = Alignment.CenterVertically,
+                                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                                    modifier = Modifier
+                                                                        .fillMaxWidth()
+                                                                        .padding(16.dp)
+                                                                ) {
+                                                                    DonutChart(
+                                                                        modifier = Modifier
+                            //                                        .fillMaxWidth()
+                                                                            .height(150.dp)
+                                                                            .weight(1f)
+                                                                            .align(Alignment.CenterVertically),
+                                                                        data = state.equipmentUsage.map { it.second },
+                                                                        type = DonutChartType.Normal,
+                                                                        style = DonutChartStyle(sliceType = DonutSliceType.Rounded),
+                                                                    )
+                                                                    Spacer(Modifier.width(32.dp))
+                                                                    Column(Modifier.align(Alignment.CenterVertically)) {
+                                                                        for (nameDataPair in state.equipmentUsage) {
+                                                                            Row {
+                                                                                Icon(
+                                                                                    Icons.Default.Circle,
+                                                                                    stringResource(
+                                                                                        R.string.circle_icon_colored,
+                                                                                        nameDataPair.second.color
+                                                                                    ),
+                                                                                    tint = nameDataPair.second.color
+                                                                                )
+                                                                                Spacer(Modifier.width(8.dp))
+                                                                                Text(
+                                                                                    "${stringResource(nameDataPair.first)}: ${nameDataPair.second.value.toInt()}",
+                                                                                )
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                        }
+                    }
                 }
-                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
-                    AnimatedVisibility(
-                        visible = state.isLoading && titleText != headers[0],
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
+                Box {
+                    if (wide) {
+                        LazyVerticalStaggeredGrid(
+                            columns = StaggeredGridCells.Adaptive(400.dp),
+                            state = gridState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 16.dp),
+                            verticalItemSpacing = 16.dp
                         ) {
-                            ContainedLoadingIndicator()
-                            Text(stringResource(state.progressTextRes))
+                            item(
+                                key = stickyHeaders2Id[headers[1]],
+                                span = StaggeredGridItemSpan.FullLine
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    StatisticsSectionHeader(headers[1])
+                                    OverviewCards(
+                                        totalWorkouts = state.totalWorkouts,
+                                        totalVolume = state.totalVolume,
+                                        avgDuration = state.avgWorkoutDuration,
+                                        totalCalories = state.totalCalories,
+                                        avgCalories = state.avgCalories,
+                                        currentStreak = state.currentStreak,
+                                        longestStreak = state.longestStreak,
+                                        useImperial = state.useImperialSystem,
+                                        volumeComparison = state.volumeComparison,
+                                        wide = true
+                                    )
+                                }
+                            }
+                            sections.forEach { (headerIndex, content) ->
+                                item(key = stickyHeaders2Id[headers[headerIndex]]) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        StatisticsSectionHeader(headers[headerIndex])
+                                        content()
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            // Overview Cards
+                            item(stickyHeaders2Id[headers[1]]) {
+                                StatisticsSectionHeader(headers[1])
+                            }
+                            item {
+                                OverviewCards(
+                                    totalWorkouts = state.totalWorkouts,
+                                    totalVolume = state.totalVolume,
+                                    avgDuration = state.avgWorkoutDuration,
+                                    totalCalories = state.totalCalories,
+                                    avgCalories = state.avgCalories,
+                                    currentStreak = state.currentStreak,
+                                    longestStreak = state.longestStreak,
+                                    useImperial = state.useImperialSystem,
+                                    volumeComparison = state.volumeComparison,
+                                    wide = false
+                                )
+                            }
+                            sections.forEach { (headerIndex, content) ->
+                                item(stickyHeaders2Id[headers[headerIndex]]) {
+                                    StatisticsSectionHeader(headers[headerIndex])
+                                }
+                                item { content() }
+                            }
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+                        AnimatedVisibility(
+                            visible = state.isLoading && !atTop,
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                ContainedLoadingIndicator()
+                                Text(stringResource(state.progressTextRes))
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun StatisticsSectionHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -543,37 +534,22 @@ private fun TimeFrameSelector(
     selectedTimeFrame: TimeFrame,
     onTimeFrameSelected: (TimeFrame) -> Unit
 ) {
-    // TODO: this feels like will be getting a wrapper in compose eventually...
-    Row(
-        Modifier.padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        TimeFrame.entries.forEachIndexed { index, timeFrame ->
-            val modifier = if (timeFrame == selectedTimeFrame)
-                Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio) // expanded
-            else Modifier.weight(1f)
-
-            ToggleButton(
-                checked = timeFrame == selectedTimeFrame,
-                onCheckedChange = { onTimeFrameSelected(timeFrame) },
-                modifier = modifier,
-                colors = ToggleButtonDefaults.toggleButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                ),
-                shapes =
-                    when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        TimeFrame.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-            ) {
-                Text(stringResource(timeFrame.displayResource), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    ConnectedToggleButtonGroup(
+        options = TimeFrame.entries,
+        selected = selectedTimeFrame,
+        onSelect = onTimeFrameSelected,
+        label = { stringResource(it.displayResource) },
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+        modifier = Modifier
+            .widthIn(max = ReadableContentMaxWidth)
+            .padding(horizontal = 8.dp),
+    )
 }
 
-private fun LazyListScope.overviewCards(
+@Composable
+private fun OverviewCards(
     totalWorkouts: Int,
     totalVolume: Double,
     avgDuration: Long,
@@ -582,107 +558,108 @@ private fun LazyListScope.overviewCards(
     currentStreak: Int,
     longestStreak: Int,
     useImperial: Boolean,
-    volumeComparison: VolumeComparison? = null
+    volumeComparison: VolumeComparison? = null,
+    wide: Boolean = false,
 ) {
-    item {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // TODO: add comparisons also to workout recap
-            val comparisonSubtitle = volumeComparison?.let {
-                val countStr = if (it.count % 1f < 0.05f) it.count.toInt().toString()
-                               else "%.1f".format(it.count)
-                "${stringResource(R.string.volume_comparison_text)} ≈ $countStr ${stringResource(it.nameResId)}"
+    // TODO: add comparisons also to workout recap
+    val comparisonSubtitle = volumeComparison?.let {
+        val countStr = if (it.count % 1f < 0.05f) it.count.toInt().toString()
+                       else "%.1f".format(it.count)
+        "${stringResource(R.string.volume_comparison_text)} ≈ $countStr ${stringResource(it.nameResId)}"
+    }
+    val volume: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.total_volume),
+            value = "${totalVolume.toInt()} ${if (useImperial) stringResource(R.string.lb) else stringResource(R.string.kg)}",
+            icon = Icons.Default.Scale,
+            iconColor = MaterialTheme.colorScheme.secondary,
+            containerColor = Color(0xFFD0E8FF), // pastel blue
+            modifier = Modifier.weight(if (wide) 2f else 1f),
+            subtitle = comparisonSubtitle,
+            subtitleIcon = volumeComparison?.icon
+        )
+    }
+    val workouts: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.total_workouts),
+            value = totalWorkouts.toString(),
+            icon = Icons.Default.FitnessCenter,
+            iconColor = MaterialTheme.colorScheme.primary,
+            containerColor = Color(0xFFD0F0C0), // pastel green
+            modifier = Modifier.weight(1f)
+        )
+    }
+    val duration: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.avg_duration),
+            value = "${avgDuration / 60}m",
+            icon = Icons.Default.Timer,
+            iconColor = MaterialTheme.colorScheme.tertiary,
+            containerColor = Color(0xFFEADCF8), // pastel purple
+            modifier = Modifier.weight(1f)
+        )
+    }
+    val avgCal: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.avg_calories),
+            value = "${avgCalories.toInt()}",
+            icon = Icons.Default.LocalFireDepartment,
+            iconColor = Color(0xFFFF6B35),
+            containerColor = Color(0xFFFFD6D6), // reuse pastel pink/red
+            modifier = Modifier.weight(1f)
+        )
+    }
+    val totalCal: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.calories),
+            value = "${totalCalories.toInt()} kcal",
+            icon = Icons.Default.LocalFireDepartment,
+            iconColor = Color(0xFFFF6B35),
+            containerColor = Color(0xFFFFD6D6), // pastel pink/red
+            modifier = Modifier.weight(1f)
+        )
+    }
+    val bestStreak: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.best_streak),
+            value = stringResource(R.string.streak_in_weeks, longestStreak),
+            icon = Icons.Default.EmojiEvents,
+            iconColor = Color(0xFFFFD700),
+            containerColor = Color(0xFFFFF5BA), // pastel yellow
+            modifier = Modifier.weight(1f)
+        )
+    }
+    val currentStreakCard: @Composable RowScope.() -> Unit = {
+        MetricCard(
+            title = stringResource(R.string.current_streak),
+            value = stringResource(R.string.streak_in_weeks, currentStreak),
+            icon = Icons.Default.Whatshot,
+            iconColor = Color(0xFFFF9500),
+            containerColor = Color(0xFFFFF5BA), // reuse pastel yellow
+            modifier = Modifier.weight(1f)
+        )
+    }
+    val rows = if (wide) listOf(
+        listOf(volume, workouts, duration),
+        listOf(avgCal, totalCal, bestStreak, currentStreakCard)
+    ) else listOf(
+        listOf(volume),
+        listOf(workouts, duration),
+        listOf(avgCal, totalCal),
+        listOf(bestStreak, currentStreakCard)
+    )
+    Column(
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.close_content_padding))
+    ) {
+        rows.forEach { cards ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding)),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                cards.forEach { it() }
             }
-            MetricCard(
-                title = stringResource(R.string.total_volume),
-                value = "${totalVolume.toInt()} ${if (useImperial) stringResource(R.string.lb) else stringResource(R.string.kg)}",
-                icon = Icons.Default.Scale,
-                iconColor = MaterialTheme.colorScheme.secondary,
-                containerColor = Color(0xFFD0E8FF), // pastel blue
-                modifier = Modifier.weight(1f),
-                subtitle = comparisonSubtitle,
-                subtitleIcon = volumeComparison?.icon
-            )
-        }
-        Spacer(Modifier.height(dimensionResource(R.dimen.close_content_padding)))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding)),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            MetricCard(
-                title = stringResource(R.string.total_workouts),
-                value = totalWorkouts.toString(),
-                icon = Icons.Default.FitnessCenter,
-                iconColor = MaterialTheme.colorScheme.primary,
-                containerColor = Color(0xFFD0F0C0), // pastel green
-                modifier = Modifier.weight(1f)
-
-            )
-            Spacer(Modifier.width(8.dp))
-            MetricCard(
-                title = stringResource(R.string.avg_duration),
-                value = "${avgDuration / 60}m",
-                icon = Icons.Default.Timer,
-                iconColor = MaterialTheme.colorScheme.tertiary,
-                containerColor = Color(0xFFEADCF8), // pastel purple
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Spacer(Modifier.height(dimensionResource(R.dimen.close_content_padding)))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            MetricCard(
-                title = stringResource(R.string.avg_calories),
-                value = "${avgCalories.toInt()}",
-                icon = Icons.Default.LocalFireDepartment,
-                iconColor = Color(0xFFFF6B35),
-                containerColor = Color(0xFFFFD6D6), // reuse pastel pink/red
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(8.dp))
-            MetricCard(
-                title = stringResource(R.string.calories),
-                value = "${totalCalories.toInt()} kcal",
-                icon = Icons.Default.LocalFireDepartment,
-                iconColor = Color(0xFFFF6B35),
-                containerColor = Color(0xFFFFD6D6), // pastel pink/red
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Spacer(Modifier.height(dimensionResource(R.dimen.close_content_padding)))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            MetricCard(
-                title = stringResource(R.string.best_streak),
-                value = stringResource(R.string.streak_in_weeks, longestStreak),
-                icon = Icons.Default.EmojiEvents,
-                iconColor = Color(0xFFFFD700),
-                containerColor = Color(0xFFFFF5BA), // pastel yellow
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(8.dp))
-            MetricCard(
-                title = stringResource(R.string.current_streak),
-                value = stringResource(R.string.streak_in_weeks, currentStreak),
-                icon = Icons.Default.Whatshot,
-                iconColor = Color(0xFFFF9500),
-                containerColor = Color(0xFFFFF5BA), // reuse pastel yellow
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }

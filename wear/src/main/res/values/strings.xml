@@ -128,4 +128,22 @@
     <string name="bpm_recovered">recovered</string>
     <string name="recovery_warning_title">Still recovering</string>
     <string name="recovery_target">Target ≤ %1$d bpm</string>
+    <string name="workout_notification_resting">Resting</string>
+    <plurals name="workout_notification_sets_done">
+        <item quantity="one">Done %1$d of %2$d set</item>
+        <item quantity="other">Done %1$d of %2$d sets</item>
+    </plurals>
+    <!-- One-handed gesture labels, read by accessibility services -->
+    <string name="gesture_complete_set">Complete set</string>
+    <string name="gesture_stop_timer">Stop timer</string>
+    <string name="gesture_play_pause">Play or pause</string>
+    <string name="gesture_confirm">Confirm</string>
+    <string name="gesture_go_back">Go back</string>
+    <string name="gesture_cancel">Cancel</string>
+    <string name="go_to_previous_exercise">Previous exercise</string>
+    <string name="go_to_next_exercise">Next exercise</string>
+    <string name="media_previous">Previous track</string>
+    <string name="media_next">Next track</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
 </resources>

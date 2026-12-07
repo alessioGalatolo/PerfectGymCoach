@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -39,56 +42,53 @@ class GroupedCardScope {
     }
 }
 
-/*
-A single card but split between items (similar to android's grouped notifications)
+/**
+ * A single card split between items (similar to android's grouped notifications), built on the
+ * material3 expressive [SegmentedListItem]: outer corners are large, inner ones small, and items
+ * morph their shape when pressed.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GroupedCard(
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.cardColors(),
     content: GroupedCardScope.() -> Unit
 ) {
-    val scope = remember(content) { GroupedCardScope().apply(content) }
+    // Not remembered: the builder may read state (e.g. via `by` delegates), and the lambda
+    // instance is memoized by Compose, so remember(content) would keep stale items forever.
+    val scope = GroupedCardScope().apply(content)
     val items = scope.items
+    val listItemColors = colors.toSegmentedListItemColors()
 
-    Column(modifier) {
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+    ) {
         items.forEachIndexed { index, (item, onClick) ->
-            val defaultShape: RoundedCornerShape = when (CardDefaults.shape) {
-                is RoundedCornerShape -> CardDefaults.shape as RoundedCornerShape
-                else -> RoundedCornerShape(16.dp)
-            }
-            val defaultOtherCorner: Dp = 4.dp
-            val currentItemShape = if (items.size == 1)
-                defaultShape
-            else when (index) {
-                0 -> defaultShape.copy(
-                    bottomStart = CornerSize(defaultOtherCorner),
-                    bottomEnd = CornerSize(defaultOtherCorner)
-                )
-                items.lastIndex -> defaultShape.copy(
-                    topStart = CornerSize(defaultOtherCorner),
-                    topEnd = CornerSize(defaultOtherCorner)
-                )
-                else -> RoundedCornerShape(defaultOtherCorner)
-            }
-
-            Card(
+            SegmentedListItem(
+                onClick = onClick,
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = items.size),
+                colors = listItemColors,
+                contentPadding = PaddingValues(GroupedCardPadding),
                 modifier = Modifier.fillMaxWidth(),
-                shape = currentItemShape,
-                colors = colors,
-                onClick = onClick
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    item()
-                }
-            }
-
-            if (index != items.lastIndex) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Column { item() }
             }
         }
     }
 }
+
+private val GroupedCardPadding = 16.dp
+
+/** Keeps the colors the call sites already pass for cards */
+@Composable
+private fun CardColors.toSegmentedListItemColors(): ListItemColors =
+    ListItemDefaults.segmentedColors(
+        containerColor = containerColor,
+        contentColor = contentColor,
+        disabledContainerColor = disabledContainerColor,
+        disabledContentColor = disabledContentColor,
+    )
 
 // ---- LazyList variant ----
 
@@ -136,10 +136,9 @@ class LazyGroupedCardScope {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun LazyListScope.lazyGroupedCard(
     colors: CardColors? = null,
-    innerCardPadding: Dp = 16.dp,
+    innerCardPadding: Dp = GroupedCardPadding,
     content: LazyGroupedCardScope.() -> Unit
 ) {
     val scope = LazyGroupedCardScope().apply(content)
@@ -149,24 +148,7 @@ fun LazyListScope.lazyGroupedCard(
     subcards.forEachIndexed { index, subcardDetails ->
         item(key = subcardDetails.key) {
             val haptics = LocalHapticFeedback.current
-            val defaultShape: RoundedCornerShape = when (CardDefaults.shape) {
-                is RoundedCornerShape -> CardDefaults.shape as RoundedCornerShape
-                else -> RoundedCornerShape(16.dp)
-            }
-            val defaultOtherCorner: Dp = 4.dp
-            val currentItemShape = if (subcards.size == 1)
-                defaultShape
-            else when (index) {
-                0 -> defaultShape.copy(
-                    bottomStart = CornerSize(defaultOtherCorner),
-                    bottomEnd = CornerSize(defaultOtherCorner)
-                )
-                lastIndex -> defaultShape.copy(
-                    topStart = CornerSize(defaultOtherCorner),
-                    topEnd = CornerSize(defaultOtherCorner)
-                )
-                else -> RoundedCornerShape(defaultOtherCorner)
-            }
+            val shapes = ListItemDefaults.segmentedShapes(index = index, count = subcards.size)
             if (subcardDetails.reorderableLazyListState != null && subcardDetails.key != null) {
                 val interactionSource = remember { MutableInteractionSource() }
                 ReorderableItem(
@@ -175,7 +157,7 @@ fun LazyListScope.lazyGroupedCard(
                 ) {
                     InnerCard(
                         subcardDetails = subcardDetails,
-                        currentItemShape = currentItemShape,
+                        shapes = shapes,
                         colors = colors,
                         innerCardPadding = innerCardPadding,
                         interactionSource = interactionSource,
@@ -193,62 +175,58 @@ fun LazyListScope.lazyGroupedCard(
             } else {
                 InnerCard(
                     subcardDetails = subcardDetails,
-                    currentItemShape = currentItemShape,
+                    shapes = shapes,
                     colors = colors,
                     innerCardPadding = innerCardPadding
                 )
             }
             if (index != lastIndex) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(ListItemDefaults.SegmentedGap))
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LazyItemScope.InnerCard(
     subcardDetails: LazyGroupedCardScope.SubcardDetails,
-    currentItemShape: RoundedCornerShape,
+    shapes: ListItemShapes,
     colors: CardColors?,
     innerCardPadding: Dp,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     modifier: Modifier = Modifier
 ) {
-    // if no onClick, we can use the normal card that allows clickable in modifier
+    val itemModifier = subcardDetails.modifier
+        .then(modifier)
+        .fillMaxWidth()
+        .animateItem(
+            fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+        )
+    val listItemColors = (colors ?: CardDefaults.cardColors()).toSegmentedListItemColors()
+    val padding = PaddingValues(innerCardPadding)
     if (subcardDetails.onClick != null) {
-        Card(
-            modifier = subcardDetails.modifier
-                .then(modifier)
-                .fillMaxWidth()
-                .animateItem(
-                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ),
-            shape = currentItemShape,
-            colors = colors ?: CardDefaults.cardColors(),
+        SegmentedListItem(
             onClick = subcardDetails.onClick,
-            interactionSource = interactionSource
+            shapes = shapes,
+            colors = listItemColors,
+            contentPadding = padding,
+            interactionSource = interactionSource,
+            modifier = itemModifier,
         ) {
-            Column(Modifier.padding(innerCardPadding)) {
-                subcardDetails.content()
-            }
+            Column { subcardDetails.content() }
         }
     } else {
-        Card(
-            modifier = subcardDetails.modifier
-                .fillMaxWidth()
-                .animateItem(
-                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-                ),
-            shape = currentItemShape,
-            colors = colors ?: CardDefaults.cardColors(),
+        // non-interactive variant, so the content can still use its own clickable modifiers
+        SegmentedListItem(
+            shapes = shapes,
+            colors = listItemColors,
+            contentPadding = padding,
+            modifier = itemModifier,
         ) {
-            Column(Modifier.padding(innerCardPadding)) {
-                subcardDetails.content()
-            }
+            Column { subcardDetails.content() }
         }
     }
 }

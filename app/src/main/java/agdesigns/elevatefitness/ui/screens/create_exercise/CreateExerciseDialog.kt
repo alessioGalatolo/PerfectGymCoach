@@ -1,13 +1,13 @@
 package agdesigns.elevatefitness.ui.screens.create_exercise
 
 import androidx.compose.foundation.layout.*
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment.Companion.CenterVertically
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -46,8 +46,14 @@ import androidx.compose.ui.unit.times
 import coil3.compose.AsyncImage
 import agdesigns.elevatefitness.shared.Equipment
 import kotlinx.coroutines.launch
+import agdesigns.elevatefitness.ui.common.readableContentPadding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class,
+@OptIn(ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
@@ -72,7 +78,6 @@ fun CreateExerciseDialog(
     scrollBehavior.state.contentOffset = scrollBehavior.state.heightOffsetLimit
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         snackbarHost = {
             SnackbarHost(
@@ -82,7 +87,6 @@ fun CreateExerciseDialog(
         },
         topBar = {
             TopAppBar(
-                windowInsets = WindowInsets.statusBars.only(WindowInsetsSides.Top),
                 title = {
                     Row {
                         Text(
@@ -91,7 +95,9 @@ fun CreateExerciseDialog(
                             maxLines = 1,
                             autoSize = TextAutoSize.StepBased(
                                 maxFontSize = MaterialTheme.typography.headlineSmall.fontSize
-                            )
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.width(16.dp))
                     }
@@ -136,113 +142,115 @@ fun CreateExerciseDialog(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            contentPadding = innerPadding + PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-        ) {
-            // Exercise Name Section
-            item {
-                ExerciseNameSection(
-                    name = exerciseState.name,
-                    onNameChange = { viewModel.onEvent(CreateExerciseEvent.UpdateName(it)) }
-                )
-            }
-
-            // Equipment Section
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    EquipmentSection(
-                        selectedEquipment = exerciseState.equipment,
-                        onEquipmentSelected = { equipment ->
-                            viewModel.onEvent(CreateExerciseEvent.UpdateEquipment(equipment))
-                        }
+        BoxWithConstraints {
+            LazyColumn(
+                contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+            ) {
+                // Exercise Name Section
+                item {
+                    ExerciseNameSection(
+                        name = exerciseState.name,
+                        onNameChange = { viewModel.onEvent(CreateExerciseEvent.UpdateName(it)) }
                     )
                 }
-            }
-            // Exercise type (isDurationBased)
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp),
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                )  {
-                    ExerciseTypeSection(
-                        isDurationBased = exerciseState.isDurationBased,
-                        changeIsDurationBased = { isDurationBased ->
-                            viewModel.onEvent(CreateExerciseEvent.UpdateDurationBased(isDurationBased))
-                        }
-                    )
-                }
-            }
 
-            // Difficulty Section
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp),
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                )  {
-                    DifficultySection(
-                        selectedDifficulty = exerciseState.difficulty,
-                        onDifficultySelected = { difficulty ->
-                            viewModel.onEvent(CreateExerciseEvent.UpdateDifficulty(difficulty))
-                        }
-                    )
+                // Equipment Section
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        EquipmentSection(
+                            selectedEquipment = exerciseState.equipment,
+                            onEquipmentSelected = { equipment ->
+                                viewModel.onEvent(CreateExerciseEvent.UpdateEquipment(equipment))
+                            }
+                        )
+                    }
                 }
-            }
-
-            // Primary Muscle Section
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp),
-                        bottomStart = CornerSize(4.dp),
-                        bottomEnd = CornerSize(4.dp)
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                )  {
-                    PrimaryMuscleSection(
-                        selectedMuscle = exerciseState.primaryMuscle,
-                        onMuscleSelected = { muscle ->
-                            viewModel.onEvent(CreateExerciseEvent.UpdatePrimaryMuscle(muscle))
-                        }
-                    )
+                // Exercise type (isDurationBased)
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp),
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    )  {
+                        ExerciseTypeSection(
+                            isDurationBased = exerciseState.isDurationBased,
+                            changeIsDurationBased = { isDurationBased ->
+                                viewModel.onEvent(CreateExerciseEvent.UpdateDurationBased(isDurationBased))
+                            }
+                        )
+                    }
                 }
-            }
 
-            // Secondary Muscles Section
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large.copy(
-                        topStart = CornerSize(4.dp),
-                        topEnd = CornerSize(4.dp),
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    SecondaryMusclesSection(
-                        selectedMuscles = exerciseState.secondaryMuscles,
-                        onMuscleToggled = { index ->
-                            viewModel.onEvent(CreateExerciseEvent.ToggleSecondaryMuscle(index))
-                        }
-                    )
+                // Difficulty Section
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp),
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    )  {
+                        DifficultySection(
+                            selectedDifficulty = exerciseState.difficulty,
+                            onDifficultySelected = { difficulty ->
+                                viewModel.onEvent(CreateExerciseEvent.UpdateDifficulty(difficulty))
+                            }
+                        )
+                    }
+                }
+
+                // Primary Muscle Section
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp),
+                            bottomStart = CornerSize(4.dp),
+                            bottomEnd = CornerSize(4.dp)
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    )  {
+                        PrimaryMuscleSection(
+                            selectedMuscle = exerciseState.primaryMuscle,
+                            onMuscleSelected = { muscle ->
+                                viewModel.onEvent(CreateExerciseEvent.UpdatePrimaryMuscle(muscle))
+                            }
+                        )
+                    }
+                }
+
+                // Secondary Muscles Section
+                item {
+                    Card(
+                        shape = MaterialTheme.shapes.large.copy(
+                            topStart = CornerSize(4.dp),
+                            topEnd = CornerSize(4.dp),
+                        ),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        SecondaryMusclesSection(
+                            selectedMuscles = exerciseState.secondaryMuscles,
+                            onMuscleToggled = { index ->
+                                viewModel.onEvent(CreateExerciseEvent.ToggleSecondaryMuscle(index))
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -314,44 +322,13 @@ private fun ExerciseTypeSection(
         )
         Spacer(Modifier.height(8.dp))
 
-        Row(
-            Modifier
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            ToggleButton(
-                checked = isDurationBased,
-                onCheckedChange = {
-                    changeIsDurationBased(true)
-                },
-                modifier = if (isDurationBased)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                else Modifier.weight(1f),
-                shapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-            ) {
-                Text(
-                    stringResource(R.string.exercise_type_hold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            ToggleButton(
-                checked = !isDurationBased,
-                onCheckedChange = {
-                    changeIsDurationBased(false)
-                },
-                modifier = if (!isDurationBased)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio)
-                else Modifier.weight(1f),
-                shapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-            ) {
-                Text(
-                    stringResource(R.string.reps),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        ConnectedToggleButtonGroup(
+            options = listOf(true, false),
+            selected = isDurationBased,
+            onSelect = changeIsDurationBased,
+            label = { stringResource(if (it) R.string.exercise_type_hold else R.string.reps) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -368,46 +345,14 @@ private fun DifficultySection(
         )
         Spacer(Modifier.height(8.dp))
 
-        Row(
-            Modifier
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            Exercise.ExerciseDifficulty.entries.forEachIndexed { index, difficulty ->
-                val modifier = if (difficulty == selectedDifficulty)
-                    Modifier.weight(1f + ButtonGroupDefaults.ExpandedRatio) // expanded
-                else Modifier.weight(1f)
-
-                var textAlign = when (index) {
-                    0 -> TextAlign.End
-                    Exercise.ExerciseDifficulty.entries.lastIndex -> TextAlign.Start
-                    else -> TextAlign.Center
-                }
-                if (difficulty == selectedDifficulty) {
-                    textAlign = TextAlign.Center
-                }
-                ToggleButton(
-                    checked = difficulty == selectedDifficulty,
-                    onCheckedChange = {
-                        onDifficultySelected(difficulty)
-                    },
-                    modifier = modifier,
-                    shapes =
-                        when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            Exercise.ExerciseDifficulty.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                ) {
-                    Text(
-                        stringResource(difficulty.difficultyResource),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = textAlign,
-                    )
-                }
-            }
-        }
+        ConnectedToggleButtonGroup(
+            options = Exercise.ExerciseDifficulty.entries,
+            selected = selectedDifficulty,
+            onSelect = onDifficultySelected,
+            label = { stringResource(it.difficultyResource) },
+            edgeAlignedText = true,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -445,6 +390,8 @@ private fun PrimaryMuscleSection(
     }
 }
 
+private val MinSecondaryMuscleCardWidth = 160.dp
+
 @Composable
 private fun SecondaryMusclesSection(
     selectedMuscles: List<Boolean>,
@@ -457,22 +404,29 @@ private fun SecondaryMusclesSection(
         )
         Spacer(Modifier.height(8.dp))
 
-        // need a fixed height because of nested lazy lists
-        val columnHeight = Exercise.Muscle.entries.drop(1).size / 2 * 80.dp +
-                8.dp * (Exercise.Muscle.entries.drop(1).size / 2 - 1)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(columnHeight).padding(horizontal = 16.dp)
-        ) {
-            itemsIndexed(Exercise.Muscle.entries.drop(1)) { index, muscle ->
-                SecondaryMuscleCard(
-                    muscle = muscle,
-                    isSelected = selectedMuscles.getOrElse(index) { false },
-                    onClick = { onMuscleToggled(index) },
-                    height = 80.dp
-                )
+        // plain rows rather than a lazy grid, as this is already inside a lazy list
+        BoxWithConstraints(Modifier.padding(horizontal = 16.dp)) {
+            val spacing = 8.dp
+            val columns = ((maxWidth + spacing) / (MinSecondaryMuscleCardWidth + spacing))
+                .toInt()
+                .coerceAtLeast(2)
+            Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+                Exercise.Muscle.entries.drop(1).withIndex().chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                        row.forEach { (index, muscle) ->
+                            Box(Modifier.weight(1f)) {
+                                SecondaryMuscleCard(
+                                    muscle = muscle,
+                                    isSelected = selectedMuscles.getOrElse(index) { false },
+                                    onClick = { onMuscleToggled(index) },
+                                    height = 80.dp
+                                )
+                            }
+                        }
+                        // keep the cards of the last row as wide as the others
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
         Spacer(Modifier.height(16.dp))
