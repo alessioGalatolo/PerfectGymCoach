@@ -44,8 +44,8 @@ android {
         minSdk = 26
         // wait on targeting sdk 37 as it will break volume change from watch when workout not in foreground
         targetSdk = 36
-        versionCode = 39
-        versionName = "0.1.4"
+        versionCode = 41
+        versionName = "0.1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
