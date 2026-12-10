@@ -352,6 +352,14 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.smartRestMinDropFromPeak] = newValue.minDropFromPeak
     }
 
+    fun getOnDeviceAi(): Flow<Boolean> = dataStore.data.map {
+        it[PrefKeys.onDeviceAi] ?: false
+    }
+
+    suspend fun setOnDeviceAi(newValue: Boolean) = dataStore.edit {
+        it[PrefKeys.onDeviceAi] = newValue
+    }
+
     fun getWearKeepScreenOn(): Flow<Boolean> = dataStore.data.map {
         it[PrefKeys.wearKeepScreenOn] ?: false
     }
@@ -448,6 +456,7 @@ internal object PrefKeys {
     val developerMode = booleanPreferencesKey("Developer mode")
     val recordSensorData = booleanPreferencesKey("Record sensor data")
     val wearKeepScreenOn = booleanPreferencesKey("Wear keep screen on")
+    val onDeviceAi = booleanPreferencesKey("On device AI")
     val reviewedModificationsWorkouts = stringPreferencesKey("Reviewed modifications workouts")
 }
 

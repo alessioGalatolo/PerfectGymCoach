@@ -974,7 +974,24 @@
     <!-- Smart features -->
     <string name="smart_features_title">Funzionalità smart</string>
     <string name="suggest_reps_weight">Suggerisci ripetizioni e peso negli allenamenti</string>
-    <string name="suggest_workout_modifications">Suggeriscie modifiche all\'allenamento in base alle sessioni precedenti</string>
+    <string name="suggest_workout_modifications">Suggerisci modifiche all\'allenamento in base alle sessioni precedenti</string>
+    <string name="on_device_ai">Allenatore IA (Gemini Nano)</string>
+    <string name="on_device_ai_info">Scrive un riepilogo e delle linee guida per i nuovi piani generati. Funziona interamente sul tuo dispositivo, nulla viene inviato online</string>
+    <string name="on_device_ai_info_download">Scrive un riepilogo e delle linee guida per i nuovi piani generati, interamente sul tuo dispositivo. Richiede Gemini Nano 4, che deve prima essere scaricato: un download pesante che può richiedere molto tempo e consumare parecchi dati</string>
+    <string name="on_device_ai_unavailable">Gemini Nano non è disponibile su questo dispositivo</string>
+    <string name="on_device_ai_downloading">Download del modello di IA in corso… Può richiedere molto tempo, nel frattempo puoi continuare a usare l\'app</string>
+    <string name="on_device_ai_downloading_progress">Download del modello di IA in corso (%1$s finora)… Può richiedere molto tempo, nel frattempo puoi continuare a usare l\'app</string>
+    <string name="on_device_ai_needs_download">Il modello di IA deve ancora essere scaricato, verrà riprovato automaticamente. I piani generati prima di allora non avranno un riepilogo</string>
+    <string name="on_device_ai_unsupported_version">Questo dispositivo ha una versione precedente di Gemini Nano (%1$s). Per ora è supportato solo Gemini Nano 4, le versioni precedenti potrebbero essere supportate in un aggiornamento futuro</string>
+    <string name="on_device_ai_download_title">Scaricare il modello di IA?</string>
+    <string name="on_device_ai_download_info">Gemini Nano funziona sul tuo dispositivo, quindi il modello deve prima essere scaricato. È un download pesante (può superare un gigabyte): può richiedere molto tempo e consumare parecchi dati, per questo è consigliato connettersi al Wi-Fi.\n\nIl download continua in background e puoi continuare a usare l\'app. I piani generati prima che finisca non avranno un riepilogo.</string>
+    <string name="on_device_ai_download_confirm">Scarica</string>
+    <string name="plan_ai_summary_title">Guida al piano</string>
+    <string name="plan_ai_summary_generating">Sto scrivendo un riepilogo del tuo piano…</string>
+    <string name="plan_ai_summary_guidelines">Linee guida</string>
+    <string name="plan_ai_summary_show_guidelines">Mostra linee guida</string>
+    <string name="plan_ai_summary_hide_guidelines">Nascondi linee guida</string>
+    <string name="plan_ai_summary_disclaimer">Generato sul tuo dispositivo da Gemini Nano, può commettere errori</string>
     <string name="in_rest_hints_wear">Guida tra le serie per cambiare peso, ripetizioni, ecc.</string>
     <string name="developer_options_title">Opzioni sviluppatore</string>
     <string name="developer_mode">Modalità sviluppatore</string>

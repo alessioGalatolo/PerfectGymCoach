@@ -2,7 +2,10 @@ package agdesigns.elevatefitness.ui.screens.programs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.data.PlanAiSummary
 import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.data.parsePlanAiSummary
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanUpdateProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
@@ -24,6 +27,8 @@ import javax.inject.Inject
 data class ProgramsState(
     val programs: List<WorkoutProgram> = emptyList(),
     val planName: String = "",
+    val aiSummary: PlanAiSummary? = null,
+    val isGeneratingAiSummary: Boolean = false,
     val exercisesAndInfo: Map<Long, List<ProgramExerciseAndInfo>> = emptyMap(),
     val openAddProgramDialog: Boolean = false,
     val openChangeNameDialog: Boolean = false,
@@ -50,18 +55,34 @@ sealed class ProgramsEvent{
 }
 
 @HiltViewModel
-class ProgramsViewModel @Inject constructor(private val repository: Repository): ViewModel() {
+class ProgramsViewModel @Inject constructor(
+    private val repository: Repository,
+    private val onDeviceAi: OnDeviceAiRepository
+): ViewModel() {
     private val _state = MutableStateFlow(ProgramsState())
     val state: StateFlow<ProgramsState> = _state.asStateFlow()
 
     private var getProgramsJob: Job? = null
     private var getProgramExercisesJob: Job? = null
+    private var getAiSummaryJob: Job? = null
 
     val reorderCompleted = Channel<Boolean>()
 
     fun onEvent(event: ProgramsEvent){
         when (event) {
             is ProgramsEvent.InitProgramView -> {
+                getAiSummaryJob?.cancel()
+                getAiSummaryJob = viewModelScope.launch {
+                    combine(
+                        repository.getPlan(event.planId),
+                        onDeviceAi.generatingPlanIds
+                    ) { plan, generatingIds ->
+                        _state.update { it.copy(
+                            aiSummary = plan?.aiSummary?.let { summary -> parsePlanAiSummary(summary) },
+                            isGeneratingAiSummary = event.planId in generatingIds
+                        ) }
+                    }.collect()
+                }
                 getProgramsJob?.cancel()
                 getProgramsJob = viewModelScope.launch {
                     combine(

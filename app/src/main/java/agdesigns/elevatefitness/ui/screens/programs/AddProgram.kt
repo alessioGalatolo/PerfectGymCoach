@@ -51,6 +51,13 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import agdesigns.elevatefitness.data.PlanAiSummary
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
@@ -162,6 +169,8 @@ fun SharedTransitionScope.AddProgram(
                 var isDragging by remember { mutableStateOf(false) }
                 val listState = rememberLazyListState()
                 val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+                    // only programs can be reordered (e.g. not the AI summary card)
+                    if (from.key !is Long || to.key !is Long) return@rememberReorderableLazyListState
                     val toIndex = state.programs.find { it.programId == to.key }!!.orderInWorkoutPlan
                     val fromIndex = state.programs.find { it.programId == from.key }!!.orderInWorkoutPlan
                     while (viewModel.reorderCompleted.tryReceive().isSuccess);
@@ -192,6 +201,17 @@ fun SharedTransitionScope.AddProgram(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = readableContentPadding(maxWidth, innerPadding)
                     ) {
+                        if (state.aiSummary != null || state.isGeneratingAiSummary) {
+                            item(key = "ai_summary") {
+                                PlanAiSummaryCard(
+                                    summary = state.aiSummary,
+                                    isGenerating = state.isGeneratingAiSummary,
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
                         itemsIndexed(items = state.programs, key = { _, it -> it.programId }) { index, programEntry ->
                             Row(
                                 Modifier
@@ -364,3 +384,91 @@ fun SharedTransitionScope.AddProgram(
         })
 }
 
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlanAiSummaryCard(
+    summary: PlanAiSummary?,
+    isGenerating: Boolean,
+    modifier: Modifier = Modifier
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val canExpand = summary != null && summary.guidelines.isNotEmpty()
+    Card(
+        onClick = { if (canExpand) expanded = !expanded },
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.plan_ai_summary_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                if (canExpand) {
+                    Icon(
+                        if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = stringResource(
+                            if (expanded) R.string.plan_ai_summary_hide_guidelines
+                            else R.string.plan_ai_summary_show_guidelines
+                        )
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (summary == null) {
+                // still generating
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LoadingIndicator(Modifier.size(32.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.plan_ai_summary_generating),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            } else {
+                if (summary.summary.isNotBlank()) {
+                    Text(summary.summary, style = MaterialTheme.typography.bodyMedium)
+                }
+                AnimatedVisibility(
+                    expanded && canExpand,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
+                ) {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            stringResource(R.string.plan_ai_summary_guidelines),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        summary.guidelines.forEach { guideline ->
+                            Row(Modifier.padding(vertical = 2.dp)) {
+                                Text("•", style = MaterialTheme.typography.bodyMedium)
+                                Spacer(Modifier.width(8.dp))
+                                Text(guideline, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.plan_ai_summary_disclaimer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
+}

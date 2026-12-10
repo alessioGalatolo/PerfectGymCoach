@@ -40,6 +40,7 @@ horologist = "0.8.3-alpha"
 palette = "1.0.0"
 android_shapes = "1.1.0"
 health_connect = "1.2.0-alpha04"
+mlkit_genai_prompt = "1.0.0"  # Gemini Nano on-device (ML Kit Prompt API)
 # plots
 graphs = "1.2.5"
 vico = "3.0.3"  # v3.1.0 contains pie charts, todo migrate
@@ -153,6 +154,7 @@ kotlin-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kot
 health-services = { group = "androidx.health", name = "health-services-client", version.ref = "health" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 health-connect = { group = "androidx.health.connect", name = "connect-client", version.ref = "health_connect" }
+mlkit-genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version.ref = "mlkit_genai_prompt" }
 # plots
 vico-compose = { group = "com.patrykandpatrick.vico", name = "compose", version.ref = "vico" }
 # For Material 3 theming in Jetpack Compose.

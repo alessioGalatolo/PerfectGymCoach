@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,7 +43,8 @@ sealed class GeneratePlanEvent{
 @HiltViewModel
 class GeneratePlanViewModel @Inject constructor(
     private val repository: Repository,
-    private val preferences: PreferenceRepository
+    private val preferences: PreferenceRepository,
+    private val onDeviceAi: OnDeviceAiRepository
 ): ViewModel() {
     private val _state = MutableStateFlow(GeneratePlanState())
     val state: StateFlow<GeneratePlanState> = _state.asStateFlow()
@@ -94,6 +96,12 @@ class GeneratePlanViewModel @Inject constructor(
                             event.customMuscleDays
                         )
                         preferences.setCurrentPlanIfNone(planId, true)
+                        // runs in the background (if enabled), the plan screen shows it when ready
+                        onDeviceAi.generatePlanSummary(
+                            planId,
+                            event.goalChoice,
+                            event.expertiseLevel
+                        )
 
                         _state.update { it.copy(
                             generatedPlan = repository.getPlan(planId).first()

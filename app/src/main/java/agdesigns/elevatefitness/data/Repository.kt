@@ -84,6 +84,9 @@ class Repository @Inject constructor(
     suspend fun renamePlan(workoutPlanRename: WorkoutPlanRename) =
         db.workoutPlanDao.updateName(workoutPlanRename)
 
+    suspend fun updatePlanAiSummary(planId: Long, aiSummary: String?) =
+        db.workoutPlanDao.updateAiSummary(planId, aiSummary)
+
     suspend fun duplicatePlan(planId: Long) {
         // this is a deep copy: copy plan, programs in plan and program exercise in program
         val plan = getPlan(planId).first() ?: return

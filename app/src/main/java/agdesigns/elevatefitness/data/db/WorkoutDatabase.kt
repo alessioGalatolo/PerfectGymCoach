@@ -54,7 +54,7 @@ import java.util.Locale
         Exercise::class,
         WorkoutAchievement::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -112,7 +112,8 @@ abstract class WorkoutDatabase: RoomDatabase() {
                     MIGRATION_12_13,
                     MIGRATION_13_14,
                     MIGRATION_14_15,
-                    MIGRATION_15_16
+                    MIGRATION_15_16,
+                    MIGRATION_16_17
                 )
                     .build()
                     .also { instance = it }
@@ -330,6 +331,13 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_WorkoutAchievement_extWorkoutId` ON `WorkoutAchievement` (`extWorkoutId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_WorkoutAchievement_extExerciseId` ON `WorkoutAchievement` (`extExerciseId`)")
+    }
+}
+
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // on-device AI summary of generated plans
+        db.execSQL("ALTER TABLE `plan` ADD COLUMN `aiSummary` TEXT")
     }
 }
 

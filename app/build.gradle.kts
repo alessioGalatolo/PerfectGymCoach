@@ -124,6 +124,7 @@ dependencies {
     implementation(libs.firebase.crashlytics)
 
     implementation(libs.health.connect)
+    implementation(libs.mlkit.genai.prompt)
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)
     implementation(project(":shared"))

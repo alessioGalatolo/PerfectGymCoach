@@ -38,4 +38,7 @@ interface WorkoutPlanDao {
 
     @Update(entity = WorkoutPlan::class)
     suspend fun updateName(workoutPlanRename: WorkoutPlanRename)
+
+    @Query("UPDATE `plan` SET aiSummary = :aiSummary WHERE planId = :planId")
+    suspend fun updateAiSummary(planId: Long, aiSummary: String?)
 }

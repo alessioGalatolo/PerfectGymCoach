@@ -4,6 +4,8 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.BackupRepository
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.SensorRecordingsRepository
 import agdesigns.elevatefitness.shared.SmartRestParams
@@ -65,6 +67,10 @@ data class ProfileState(
     val wearKeepScreenOn: Boolean = false,
     val hasConnectedWatch: Boolean = false,
     val wearSupportsTempoRom: Boolean? = null,
+    val onDeviceAi: Boolean = false,
+    val onDeviceAiStatus: OnDeviceAiStatus = OnDeviceAiStatus.UNKNOWN,
+    val onDeviceAiDownloadedBytes: Long? = null,
+    val onDeviceAiModelName: String? = null,
 )
 
 data class HealthConnectBackfillProgress(val done: Int, val total: Int)
@@ -146,6 +152,8 @@ sealed class ProfileEvent{
     data object DeleteSensorRecordings: ProfileEvent()
 
     data class ToggleWearKeepScreenOn(val newValue: Boolean): ProfileEvent()
+
+    data class ToggleOnDeviceAi(val newValue: Boolean): ProfileEvent()
 }
 
 @OptIn(ExperimentalHorologistApi::class)
@@ -158,11 +166,36 @@ class ProfileViewModel @Inject constructor(
     private val sensorRecordingsRepository: SensorRecordingsRepository,
     private val phoneDataLayerAppHelper: PhoneDataLayerAppHelper,
     private val wearInfoService: WearInfoServiceGrpcKt.WearInfoServiceCoroutineStub,
+    private val onDeviceAi: OnDeviceAiRepository,
 ): ViewModel() {
     private val _state = MutableStateFlow(ProfileState())
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            combine(
+                preferences.getOnDeviceAi(),
+                onDeviceAi.status,
+                onDeviceAi.downloadedBytes,
+                onDeviceAi.modelName
+            ) { enabled, status, downloadedBytes, modelName ->
+                _state.update {
+                    it.copy(
+                        onDeviceAi = enabled,
+                        onDeviceAiStatus = status,
+                        onDeviceAiDownloadedBytes = downloadedBytes,
+                        onDeviceAiModelName = modelName
+                    )
+                }
+            }.collect()
+        }
+        viewModelScope.launch {
+            val aiStatus = onDeviceAi.refreshStatus()
+            // e.g. a previous download failed or was interrupted
+            if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
+                onDeviceAi.downloadModel()
+            }
+        }
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -441,6 +474,15 @@ class ProfileViewModel @Inject constructor(
                                 }
                             }
                     Log.d("ProfileViewModel", "ImportPreferences: $r")
+                }
+            }
+            is ProfileEvent.ToggleOnDeviceAi -> {
+                viewModelScope.launch {
+                    preferences.setOnDeviceAi(event.newValue)
+                    if (event.newValue) {
+                        // fetch the model now, so it's ready when the next plan is generated
+                        onDeviceAi.downloadModel()
+                    }
                 }
             }
             is ProfileEvent.ToggleSuggestRepsWeight -> {

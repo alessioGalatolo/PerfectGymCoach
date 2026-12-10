@@ -25,6 +25,8 @@ data class WorkoutPlan(
     val creationDate: ZonedDateTime, // in millis; should be used to e.g. suggest to create new plan
     val currentProgram: Int = 0, // The index of the upcoming program after ordering
     val archived: Boolean = false,  // instead of deleting the plan
+    // summary and guidelines written by the on-device model (Gemini Nano) for generated plans
+    val aiSummary: String? = null,
 ): Parcelable
 
 @Parcelize
