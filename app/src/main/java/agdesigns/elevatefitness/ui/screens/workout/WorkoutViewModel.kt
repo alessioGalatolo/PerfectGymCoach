@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.ui.screens.workout
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecord
@@ -282,7 +283,8 @@ class WorkoutViewModel @Inject constructor(
     private val preferences: PreferenceRepository,
     private val notificationService: NotificationService,
     private val phoneWorkoutRepository: PhoneWorkoutRepository,
-    private val phoneToWatchService: WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineStub
+    private val phoneToWatchService: WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineStub,
+    private val onDeviceAi: OnDeviceAiRepository
 ): ViewModel() {
     // when resuming workout, we want to scroll to latest exercise completed.
     // set this flag to do it
@@ -2450,6 +2452,8 @@ class WorkoutViewModel @Inject constructor(
             // achievements are a nice-to-have, never prevent the workout from being finished
             Log.e("WorkoutViewModel", "Failed to compute workout achievements", e)
         }
+        // written in the background (if on-device AI is on), shown in the recap when ready
+        onDeviceAi.generateWorkoutSummary(workoutState.value.workoutId)
         val planPrograms = repository.getPlanMapPrograms().first().entries.find {
             it.value.find { it1 -> it1.programId == workoutState.value.programId } != null
         }

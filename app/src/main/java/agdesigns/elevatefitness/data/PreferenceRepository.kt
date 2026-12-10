@@ -360,6 +360,15 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.onDeviceAi] = newValue
     }
 
+    /** Tone of the AI coach, from 0 (very encouraging) to [AI_PERSONALITY_MAX] (very critical). */
+    fun getOnDeviceAiPersonality(): Flow<Int> = dataStore.data.map {
+        (it[PrefKeys.onDeviceAiPersonality] ?: AI_PERSONALITY_DEFAULT).coerceIn(0, AI_PERSONALITY_MAX)
+    }
+
+    suspend fun setOnDeviceAiPersonality(newValue: Int) = dataStore.edit {
+        it[PrefKeys.onDeviceAiPersonality] = newValue.coerceIn(0, AI_PERSONALITY_MAX)
+    }
+
     fun getWearKeepScreenOn(): Flow<Boolean> = dataStore.data.map {
         it[PrefKeys.wearKeepScreenOn] ?: false
     }
@@ -457,6 +466,7 @@ internal object PrefKeys {
     val recordSensorData = booleanPreferencesKey("Record sensor data")
     val wearKeepScreenOn = booleanPreferencesKey("Wear keep screen on")
     val onDeviceAi = booleanPreferencesKey("On device AI")
+    val onDeviceAiPersonality = intPreferencesKey("On device AI personality")
     val reviewedModificationsWorkouts = stringPreferencesKey("Reviewed modifications workouts")
 }
 
@@ -556,3 +566,7 @@ class V2PrefsMigration(
 
     override suspend fun cleanUp() { /* no-op */ }
 }
+
+/** Levels of the AI coach personality slider: 0 very encouraging, 2 balanced, 4 very critical. */
+const val AI_PERSONALITY_MAX = 4
+const val AI_PERSONALITY_DEFAULT = 2

@@ -4,6 +4,7 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.BackupRepository
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
+import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.Repository
@@ -68,6 +69,7 @@ data class ProfileState(
     val hasConnectedWatch: Boolean = false,
     val wearSupportsTempoRom: Boolean? = null,
     val onDeviceAi: Boolean = false,
+    val onDeviceAiPersonality: Int = AI_PERSONALITY_DEFAULT,
     val onDeviceAiStatus: OnDeviceAiStatus = OnDeviceAiStatus.UNKNOWN,
     val onDeviceAiDownloadedBytes: Long? = null,
     val onDeviceAiModelName: String? = null,
@@ -154,6 +156,7 @@ sealed class ProfileEvent{
     data class ToggleWearKeepScreenOn(val newValue: Boolean): ProfileEvent()
 
     data class ToggleOnDeviceAi(val newValue: Boolean): ProfileEvent()
+    data class SetOnDeviceAiPersonality(val newValue: Int): ProfileEvent()
 }
 
 @OptIn(ExperimentalHorologistApi::class)
@@ -175,13 +178,15 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 preferences.getOnDeviceAi(),
+                preferences.getOnDeviceAiPersonality(),
                 onDeviceAi.status,
                 onDeviceAi.downloadedBytes,
                 onDeviceAi.modelName
-            ) { enabled, status, downloadedBytes, modelName ->
+            ) { enabled, personality, status, downloadedBytes, modelName ->
                 _state.update {
                     it.copy(
                         onDeviceAi = enabled,
+                        onDeviceAiPersonality = personality,
                         onDeviceAiStatus = status,
                         onDeviceAiDownloadedBytes = downloadedBytes,
                         onDeviceAiModelName = modelName
@@ -192,7 +197,9 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             val aiStatus = onDeviceAi.refreshStatus()
             // e.g. a previous download failed or was interrupted
-            if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
+            if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first() &&
+                preferences.getDeveloperMode().first()
+            ) {
                 onDeviceAi.downloadModel()
             }
         }
@@ -483,6 +490,11 @@ class ProfileViewModel @Inject constructor(
                         // fetch the model now, so it's ready when the next plan is generated
                         onDeviceAi.downloadModel()
                     }
+                }
+            }
+            is ProfileEvent.SetOnDeviceAiPersonality -> {
+                viewModelScope.launch {
+                    preferences.setOnDeviceAiPersonality(event.newValue)
                 }
             }
             is ProfileEvent.ToggleSuggestRepsWeight -> {

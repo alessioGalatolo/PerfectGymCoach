@@ -40,6 +40,8 @@ data class WorkoutRecord(
     val minHeartRate: Int? = null,
     val heartRates: List<Int>? = null,
     val watchOffsetSeconds: Long? = null, // offset between workout start and watch data start, in seconds
+    // recap written by the on-device model (Gemini Nano) when the workout is finished
+    val aiSummary: String? = null,
 ) : Parcelable {
     enum class WorkoutIntensity(val descriptionResKey: String, val metValue: Float) {
         HIGH_INTENSITY("intensities_high", 6f),

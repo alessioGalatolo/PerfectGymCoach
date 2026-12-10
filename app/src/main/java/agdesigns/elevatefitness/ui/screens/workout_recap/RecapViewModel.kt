@@ -1,6 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
 import agdesigns.elevatefitness.data.HealthConnectRepository
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.data.cleanWorkoutAiSummary
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -68,6 +70,9 @@ data class RecapState(
     val hasHealthConnectPermissions: Boolean = false,
     val healthConnectExportStatus: HealthConnectExportStatus = HealthConnectExportStatus.NOT_EXPORTED,
     val healthConnectExportError: String? = null,
+    // recap written by the on-device model, null if there is none (yet)
+    val aiSummary: String? = null,
+    val isGeneratingAiSummary: Boolean = false,
 )
 
 sealed class RecapEvent{
@@ -80,7 +85,8 @@ sealed class RecapEvent{
 class RecapViewModel @Inject constructor(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
-    private val healthConnectRepository: HealthConnectRepository
+    private val healthConnectRepository: HealthConnectRepository,
+    private val onDeviceAi: OnDeviceAiRepository
 ): ViewModel() {
     private val _state = MutableStateFlow(RecapState())
     val state: StateFlow<RecapState> = _state.asStateFlow()
@@ -88,6 +94,7 @@ class RecapViewModel @Inject constructor(
     private var retrieveWorkoutRecordJob: Job? = null
     private var retrieveInfoJob: Job? = null
     private var retrieveAchievementsJob: Job? = null
+    private var retrieveAiSummaryJob: Job? = null
 
 
     init {
@@ -144,6 +151,20 @@ class RecapViewModel @Inject constructor(
                             _state.update { it.copy(achievements = achievements) }
                         }
                     }
+                    retrieveAiSummaryJob?.cancel()
+                    retrieveAiSummaryJob = viewModelScope.launch {
+                        combine(
+                            repository.getWorkoutRecord(event.workoutId)
+                                .map { it?.aiSummary }
+                                .distinctUntilChanged(),
+                            onDeviceAi.generatingWorkoutIds
+                        ) { aiSummary, generatingIds ->
+                            _state.update { it.copy(
+                                aiSummary = aiSummary?.let(::cleanWorkoutAiSummary),
+                                isGeneratingAiSummary = event.workoutId in generatingIds
+                            ) }
+                        }.collect()
+                    }
                     retrieveWorkoutRecordJob?.cancel()
                     retrieveWorkoutRecordJob = viewModelScope.launch {
                         repository.getWorkoutRecord(event.workoutId).filterNotNull().collect{ workoutRecord ->
@@ -178,7 +199,7 @@ class RecapViewModel @Inject constructor(
                                                 sortedRecords.indices.toList(),
                                                 sortedRecords.map { it.volume })
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.volume)
                                             )
                                         }
@@ -193,7 +214,7 @@ class RecapViewModel @Inject constructor(
                                                 sortedRecords.map { it.intensityPercent }
                                             )
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.intensityPercent)
                                             )
                                         }
@@ -209,7 +230,7 @@ class RecapViewModel @Inject constructor(
                                         }
                                         extras {
                                             it[CurrentColumnKey] =
-                                                sortedRecords.indexOf(workoutRecord)
+                                                sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }
                                             it[highlightSeriesKey] =
                                                 listOf(1)  // doesn't make sense but is used to compute legend
                                         }
@@ -223,11 +244,11 @@ class RecapViewModel @Inject constructor(
                                                 sortedRecords.indices.toList(),
                                                 sortedRecords.map { it.activeTimeSeconds / 60.0})
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.durationSeconds / 60.0)
                                             )
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.activeTimeSeconds / 60.0)
                                             )
                                         }
@@ -306,7 +327,7 @@ class RecapViewModel @Inject constructor(
                                         repository.getProgram(workoutRecord.extProgramId)
                                             .first().name
                                     }.getOrDefault("")
-                                    val currentIndex = sortedRecords.indexOf(workoutRecord)
+                                    val currentIndex = sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }
                                     // only set previous record workout if current is the last one
                                     // (i.e., the screen is the result of finishing a workout, not coming from history)
 

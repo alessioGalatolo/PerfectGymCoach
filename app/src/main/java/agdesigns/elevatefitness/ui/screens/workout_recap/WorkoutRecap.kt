@@ -107,6 +107,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.animation.animateContentSize
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -237,6 +238,22 @@ fun WorkoutRecap(
                                     useImperialSystem = state.imperialSystem,
                                     animate = !achievementsCelebrated.value,
                                     onAnimationStarted = { achievementsCelebrated.value = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                        .padding(bottom = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (state.aiSummary != null || state.isGeneratingAiSummary) {
+                        item(key = "ai_summary") {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                WorkoutAiSummaryCard(
+                                    summary = state.aiSummary,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
@@ -1307,4 +1324,51 @@ class FilteredHorizontalAxisItemPlacer(
         tickThickness: Float,
         maxLabelWidth: Float,
     ): Float = 0f
+}
+
+/** Recap written by Gemini Nano, or a loading indicator while it is being written. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WorkoutAiSummaryCard(
+    summary: String?,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.workout_ai_summary_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            if (summary == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LoadingIndicator(Modifier.size(32.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.workout_ai_summary_generating),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            } else {
+                Text(summary, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.plan_ai_summary_disclaimer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
 }

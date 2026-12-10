@@ -545,6 +545,9 @@ class Repository @Inject constructor(
     suspend fun computeWorkoutAchievements(workoutId: Long, currentPlanId: Long?) =
         db.computeWorkoutAchievements(workoutId, currentPlanId)
 
+    suspend fun updateWorkoutRecordAiSummary(workoutId: Long, aiSummary: String?) =
+        db.workoutRecordDao.updateAiSummary(workoutId, aiSummary)
+
     suspend fun updateWorkoutRecordHealthId(workoutId: Long, healthRecordId: String) =
         db.workoutRecordDao.updateHealthId(
             WorkoutRecordHealthId(
