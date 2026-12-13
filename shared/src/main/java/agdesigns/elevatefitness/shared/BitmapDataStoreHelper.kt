@@ -113,7 +113,7 @@ class WearBitmapArrayStore(
 
             if (newBitmaps.isEmpty() && oldBitmaps.isNotEmpty()) {
                 // Delete if clearing all bitmaps
-                dataClient.deleteDataItems(nodeId.fullPath)
+                deleteBitmaps(nodeId)
             } else if (newBitmaps != oldBitmaps) {
                 writeBitmaps(nodeId, newBitmaps)
             }
@@ -122,18 +122,39 @@ class WearBitmapArrayStore(
         }
 
     /**
-     * Set bitmaps directly without transform
+     * Set bitmaps directly, without reading (and decoding) the current ones first.
      */
-    suspend fun setBitmaps(bitmaps: List<Bitmap>) = updateData { bitmaps }
+    suspend fun setBitmaps(bitmaps: List<Bitmap>) = mutex.withLock {
+        val nodeId = nodeIdFlow.first()
+        if (bitmaps.isEmpty()) deleteBitmaps(nodeId) else writeBitmaps(nodeId, bitmaps)
+    }
 
     /**
      * Clear all bitmaps
      */
-    suspend fun clear() = updateData { emptyList() }
+    suspend fun clear() = setBitmaps(emptyList())
+
+    // compressed bytes of the last write, to skip writing the same images again (every write is a
+    // new data item that the other device has to fetch and decode again)
+    private var lastWritten: List<ByteArray>? = null
+
+    private suspend fun deleteBitmaps(nodeId: NodeIdAndPath) {
+        try {
+            dataClient.deleteDataItems(nodeId.fullPath).await()
+            lastWritten = emptyList()
+        } catch (e: Exception) {
+            Log.w("WearBitmapArrayStore", "Failed to delete bitmaps", e)
+        }
+    }
 
     private suspend fun writeBitmaps(nodeId: NodeIdAndPath, bitmaps: List<Bitmap>) {
-        val assets = bitmaps.mapIndexed { index, bitmap ->
-            val bytes = compression.compress(bitmap)
+        val compressed = bitmaps.map { compression.compress(it) }
+        val previous = lastWritten
+        if (previous != null && previous.size == compressed.size &&
+            previous.zip(compressed).all { (old, new) -> old.contentEquals(new) }
+        ) return
+
+        val assets = compressed.mapIndexed { index, bytes ->
             "bitmap_$index" to Asset.createFromBytes(bytes)
         }.toMap()
 
@@ -148,7 +169,12 @@ class WearBitmapArrayStore(
             setUrgent() // Prioritize image transfer
         }
 
-        dataClient.putDataItem(request)
+        try {
+            dataClient.putDataItem(request).await()
+            lastWritten = compressed
+        } catch (e: Exception) {
+            Log.w("WearBitmapArrayStore", "Failed to write bitmaps", e)
+        }
     }
 
     private suspend fun readExistingValue(nodeId: NodeIdAndPath): List<Bitmap> {
@@ -219,7 +245,9 @@ private fun DataClient.bitmapArrayFlow(
             if (event.type == DataEvent.TYPE_CHANGED) {
                 val dataItem = event.dataItem
                 if (dataItem.uri.path == path) {
-                    trySend(dataItem)
+                    // the event buffer is released when this callback returns, and the item is
+                    // parsed later: freeze it, or parsing may fail and all images disappear
+                    trySend(dataItem.freeze())
                 }
             } else if (event.type == DataEvent.TYPE_DELETED) {
                 trySend(null)

@@ -42,6 +42,7 @@ import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -60,6 +61,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 // duration of the "get ready" countdown shown before a duration-based exercise's hold timer starts
 private const val EXERCISE_TIMER_PREP_SECS = 3L
@@ -67,6 +69,7 @@ private const val EXERCISE_TIMER_PREP_SECS = 3L
 private const val DEFAULT_NEW_SET_REPS = 8
 private const val DEFAULT_NEW_SET_REST = 90
 private const val WATCH_HEALTH_DATA_TIMEOUT_MILLIS = 5_000L
+private const val IMAGES_SYNC_DEBOUNCE_MS = 500L
 
 // elements that change frequently e.g., current exercise, reps, timer, etc.
 data class CurrentExerciseState(
@@ -277,7 +280,7 @@ sealed class WorkoutEvent{
     data class UpdateUserWeight(val weight: Float): WorkoutEvent()
 }
 
-@OptIn(InternalProperty::class, OutOfSyncProperty::class, ExperimentalHorologistApi::class)
+@OptIn(InternalProperty::class, OutOfSyncProperty::class, ExperimentalHorologistApi::class, FlowPreview::class)
 @HiltViewModel
 class WorkoutViewModel @Inject constructor(
     private val repository: Repository,
@@ -2150,14 +2153,18 @@ class WorkoutViewModel @Inject constructor(
             }.collect()
         }
         viewModelScope.launch {
-            pagesContent.map { it.exercises }.map { it.map{ it.image } }.distinctUntilChanged().collect {
+            pagesContent.map { it.exercises }.map { it.map{ it.image } }
+                // replacing or reordering an exercise is a burst of DB updates (insert, delete,
+                // reorder): only send the images once the list settles
+                .debounce(IMAGES_SYNC_DEBOUNCE_MS.milliseconds)
+                .distinctUntilChanged().collect {
                 images ->
                     try {
-                        phoneWorkoutRepository.wearWorkoutStores()?.images?.updateData {
+                        phoneWorkoutRepository.wearWorkoutStores()?.images?.setBitmaps(
                             withContext(Dispatchers.IO) {
                                 images.map { repository.getBitmapFromResId(it) }
                             }
-                        }
+                        )
                     } catch (e: Exception) {
                         Log.e("WorkoutViewModel", "Failed to sync images to wear", e)
                     }
