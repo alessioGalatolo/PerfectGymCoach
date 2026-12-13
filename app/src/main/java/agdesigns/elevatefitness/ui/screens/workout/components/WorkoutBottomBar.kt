@@ -27,7 +27,6 @@ import agdesigns.elevatefitness.shared.Equipment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutBottomBar(
     workoutState: WorkoutState,
@@ -52,7 +51,6 @@ fun WorkoutBottomBar(
     val timerStarted = currentExerciseState.exerciseTimerSecs != null
     val timerRunning = (currentExerciseState.exerciseTimerSecs ?: 0L) > 0L
     val stopwatchActive = currentExerciseState.exerciseStopwatchSecs != null
-    val imeVisible = WindowInsets.isImeVisible
     Column(
         Modifier
             .background(containerColor)
@@ -180,19 +178,12 @@ fun WorkoutBottomBar(
                 }
             }
 
-            /*
-             FIXME: bottom padding if ime is needed otherwise button will be below keyboard
-             but it's bad to hardcode the padding. There are also still some bugs with keyboard and
-             this bottom bar.
-             */
             if (!hideMainAction) {
                 Row(Modifier.fillMaxWidth()) {
                     Button(
                         enabled = currentExerciseState.repsIsValid && currentExerciseState.weightIsValid,
                         onClick = completeSet,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = if (imeVisible) 48.dp else 0.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.complete_set))
                     }
