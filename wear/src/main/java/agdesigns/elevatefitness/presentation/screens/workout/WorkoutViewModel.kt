@@ -225,6 +225,12 @@ sealed class WorkoutEffect {
     data object HeartRateRecovered: WorkoutEffect()
 }
 
+/**
+ * A set needs at least one rep (or second, for duration-based exercises), as the phone discards
+ * the others. Negative weights are allowed, as on the phone (e.g. assisted bodyweight exercises).
+ */
+fun isValidSet(reps: Int, weight: Float): Boolean = reps > 0 && weight.isFinite()
+
 @OptIn(ExperimentalHorologistApi::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class WorkoutViewModel
@@ -540,7 +546,7 @@ class WorkoutViewModel
                 }
             }
             is WorkoutEvent.ChangeReps -> {
-                _state.update { it.copy(currentReps = state.value.currentReps + event.change) }
+                _state.update { it.copy(currentReps = (it.currentReps + event.change).coerceAtLeast(0)) }
             }
             is WorkoutEvent.CancelSetValues -> {
                 _state.update {
@@ -573,13 +579,22 @@ class WorkoutViewModel
                     else -> 1f
                 }
                 val deincrement = increment * event.change.toFloat()
-                _state.update { it.copy(currentWeight = state.value.currentWeight + deincrement) }
+                _state.update { it.copy(currentWeight = it.currentWeight + deincrement) }
             }
             is WorkoutEvent.FineGrainedChangeWeight -> {
                 val deincrement = event.change.toFloat() * 0.5f
-                _state.update { it.copy(currentWeight = state.value.currentWeight + deincrement) }
+                _state.update { it.copy(currentWeight = it.currentWeight + deincrement) }
             }
             is WorkoutEvent.CompleteSet -> {
+                // the UI does not allow these, but never record (or crash on) an invalid set:
+                // the phone discards sets without reps, which would leave the watch out of sync
+                if (!isValidSet(state.value.currentReps, state.value.currentWeight)) {
+                    Log.w(
+                        "WorkoutViewModel",
+                        "Ignoring set with invalid values: reps=${state.value.currentReps}, weight=${state.value.currentWeight}"
+                    )
+                    return
+                }
                 val completedExerciseIndex = state.value.currentExerciseIndex
                 val currentExercise = exercisesState.value.exercises.getOrNull(
                     completedExerciseIndex

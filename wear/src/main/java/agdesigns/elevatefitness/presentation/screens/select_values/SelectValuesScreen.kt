@@ -10,6 +10,7 @@ import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarque
 import agdesigns.elevatefitness.presentation.screens.common.VignetteImage
 import agdesigns.elevatefitness.presentation.screens.workout.WorkoutEvent
 import agdesigns.elevatefitness.presentation.screens.workout.WorkoutViewModel
+import agdesigns.elevatefitness.presentation.screens.workout.isValidSet
 import agdesigns.elevatefitness.shared.BarbellType
 import agdesigns.elevatefitness.shared.Equipment
 import android.os.Build
@@ -192,6 +193,7 @@ fun SelectValuesScreen(
                         nextButtonText = stringResource(R.string.complete_set_next),
                         ambientMode = ambientMode,
                         gesturesEnabled = animatedPage == page,
+                        nextEnabled = state.currentReps > 0,
                         onNext = { page = 1 },
                     )
 
@@ -216,6 +218,7 @@ fun SelectValuesScreen(
                         useArrowButtons = false,
                         ambientMode = ambientMode,
                         gesturesEnabled = animatedPage == page,
+                        nextEnabled = isValidSet(state.currentReps, state.currentWeight),
                         onNext = {
                             if (totalValuePages == 2) {
                                 valuesCompleted = true
@@ -253,6 +256,7 @@ fun SelectValuesScreen(
                             useArrowButtons = true,
                             ambientMode = ambientMode,
                             gesturesEnabled = animatedPage == page,
+                            nextEnabled = isValidSet(state.currentReps, state.currentWeight),
                             changeValue = {
                                 viewModel.onEvent(WorkoutEvent.ChangeTare(it))
                             }
@@ -291,6 +295,7 @@ fun SelectSingleValue(
     changeValue: (Int) -> Unit,
     fineGrainedChangeValue: (Int) -> Unit = changeValue,  // mainly used for weight
     gesturesEnabled: Boolean = true,
+    nextEnabled: Boolean = true,
     onNext: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -462,6 +467,7 @@ fun SelectSingleValue(
             val nextInteractionSource = remember { MutableInteractionSource() }
             EdgeButton(
                 onClick = onNext,
+                enabled = nextEnabled,
                 interactionSource = nextInteractionSource,
                 colors = if (ambientMode is AmbientMode.Interactive)
                     ButtonDefaults.filledVariantButtonColors()
@@ -476,7 +482,7 @@ fun SelectSingleValue(
                     .oneHandedAction(
                         nextAction,
                         label = nextButtonText,
-                        enabled = gesturesEnabled,
+                        enabled = gesturesEnabled && nextEnabled,
                         interactionSource = nextInteractionSource,
                         onGesture = onNext
                     )

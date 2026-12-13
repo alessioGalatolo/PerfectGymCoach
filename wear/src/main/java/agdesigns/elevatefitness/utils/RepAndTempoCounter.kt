@@ -661,7 +661,8 @@ class RepAndTempoCounter(
         val reported = reportedReps
         val selected: List<Candidate> = when {
             reported == null -> candidates.toList()
-            reported == 0 -> emptyList()
+            // negative counts must never reach take(), which throws on them
+            reported <= 0 -> emptyList()
             candidates.size > reported ->
                 candidates.sortedByDescending { it.rankingScore(params.signatureWeight) }
                     .take(reported)
