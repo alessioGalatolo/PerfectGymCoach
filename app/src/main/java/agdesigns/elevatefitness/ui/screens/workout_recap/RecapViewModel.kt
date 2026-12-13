@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.cleanWorkoutAiSummary
@@ -73,12 +74,16 @@ data class RecapState(
     // recap written by the on-device model, null if there is none (yet)
     val aiSummary: String? = null,
     val isGeneratingAiSummary: Boolean = false,
+    val aiPersonality: Int = AI_PERSONALITY_DEFAULT,
 )
 
 sealed class RecapEvent{
     data class SetWorkoutId(val workoutId: Long): RecapEvent()
     data object ExportToHealthConnect : RecapEvent()
     data object RefreshHealthConnectPermissions : RecapEvent()
+    data object RegenerateAiSummary : RecapEvent()
+    data class SetAiPersonality(val personality: Int) : RecapEvent()
+    data object DisableAi : RecapEvent()
 }
 
 @HiltViewModel
@@ -157,11 +162,15 @@ class RecapViewModel @Inject constructor(
                             repository.getWorkoutRecord(event.workoutId)
                                 .map { it?.aiSummary }
                                 .distinctUntilChanged(),
-                            onDeviceAi.generatingWorkoutIds
-                        ) { aiSummary, generatingIds ->
+                            onDeviceAi.generatingWorkoutIds,
+                            onDeviceAi.enabled,
+                            onDeviceAi.personality
+                        ) { aiSummary, generatingIds, aiEnabled, personality ->
+                            // hidden once the user turns the feature off
                             _state.update { it.copy(
-                                aiSummary = aiSummary?.let(::cleanWorkoutAiSummary),
-                                isGeneratingAiSummary = event.workoutId in generatingIds
+                                aiSummary = aiSummary?.takeIf { aiEnabled }?.let(::cleanWorkoutAiSummary),
+                                isGeneratingAiSummary = aiEnabled && event.workoutId in generatingIds,
+                                aiPersonality = personality
                             ) }
                         }.collect()
                     }
@@ -379,6 +388,15 @@ class RecapViewModel @Inject constructor(
                         it.copy(hasHealthConnectPermissions = healthConnectRepository.hasAllPermissions())
                     }
                 }
+            }
+            is RecapEvent.RegenerateAiSummary -> {
+                onDeviceAi.generateWorkoutSummary(state.value.workoutId, regenerate = true)
+            }
+            is RecapEvent.SetAiPersonality -> {
+                viewModelScope.launch { onDeviceAi.setPersonality(event.personality) }
+            }
+            is RecapEvent.DisableAi -> {
+                viewModelScope.launch { onDeviceAi.disable() }
             }
         }
     }

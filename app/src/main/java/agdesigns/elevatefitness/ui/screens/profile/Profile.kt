@@ -31,7 +31,7 @@ import agdesigns.elevatefitness.utils.getLangPreferenceDropdownEntries
 import agdesigns.elevatefitness.utils.plus
 import android.os.Build
 import android.text.format.Formatter
-import agdesigns.elevatefitness.data.AI_PERSONALITY_MAX
+import agdesigns.elevatefitness.ui.common.OnDeviceAiPersonalitySlider
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
@@ -1809,63 +1809,6 @@ fun WearableContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun OnDeviceAiPersonalitySlider(
-    personality: Int,
-    onPersonalityChange: (Int) -> Unit,
-) {
-    // local value so dragging is smooth, saved once the user lets go
-    var sliderValue by remember(personality) { mutableFloatStateOf(personality.toFloat()) }
-    val shownLevel = sliderValue.roundToInt()
-    Column(Modifier.padding(top = 16.dp)) {
-        Text(
-            stringResource(
-                R.string.on_device_ai_personality,
-                stringResource(
-                    when (shownLevel) {
-                        0 -> R.string.on_device_ai_personality_very_encouraging
-                        1 -> R.string.on_device_ai_personality_encouraging
-                        3 -> R.string.on_device_ai_personality_critical
-                        4 -> R.string.on_device_ai_personality_very_critical
-                        else -> R.string.on_device_ai_personality_balanced
-                    }
-                )
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Slider(
-            value = sliderValue,
-            onValueChange = { sliderValue = it },
-            onValueChangeFinished = {
-                if (sliderValue.roundToInt() != personality) onPersonalityChange(sliderValue.roundToInt())
-            },
-            valueRange = 0f..AI_PERSONALITY_MAX.toFloat(),
-            steps = AI_PERSONALITY_MAX - 1,
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.on_device_ai_personality_positive_end),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                stringResource(R.string.on_device_ai_personality_critical_end),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text(
-            stringResource(R.string.on_device_ai_personality_info),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-    }
-}
-
 @Composable
 fun DeveloperOptionsContent(
     profileState: ProfileState,
@@ -2023,7 +1966,8 @@ fun DeveloperOptionsContent(
             ) {
                 OnDeviceAiPersonalitySlider(
                     personality = profileState.onDeviceAiPersonality,
-                    onPersonalityChange = { viewModel.onEvent(ProfileEvent.SetOnDeviceAiPersonality(it)) }
+                    onPersonalityChange = { viewModel.onEvent(ProfileEvent.SetOnDeviceAiPersonality(it)) },
+                    modifier = Modifier.padding(top = 16.dp)
                 )
             }
         }

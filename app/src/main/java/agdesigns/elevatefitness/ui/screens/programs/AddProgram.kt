@@ -52,6 +52,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import agdesigns.elevatefitness.data.PlanAiSummary
+import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -206,6 +207,10 @@ fun SharedTransitionScope.AddProgram(
                                 PlanAiSummaryCard(
                                     summary = state.aiSummary,
                                     isGenerating = state.isGeneratingAiSummary,
+                                    personality = state.aiPersonality,
+                                    onRegenerate = { viewModel.onEvent(ProgramsEvent.RegenerateAiSummary) },
+                                    onPersonalityChange = { viewModel.onEvent(ProgramsEvent.SetAiPersonality(it)) },
+                                    onDisable = { viewModel.onEvent(ProgramsEvent.DisableAi) },
                                     modifier = Modifier
                                         .animateItem()
                                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -390,10 +395,14 @@ fun SharedTransitionScope.AddProgram(
 private fun PlanAiSummaryCard(
     summary: PlanAiSummary?,
     isGenerating: Boolean,
+    personality: Int,
+    onRegenerate: () -> Unit,
+    onPersonalityChange: (Int) -> Unit,
+    onDisable: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val canExpand = summary != null && summary.guidelines.isNotEmpty()
+    val canExpand = !isGenerating && summary != null && summary.guidelines.isNotEmpty()
     Card(
         onClick = { if (canExpand) expanded = !expanded },
         colors = CardDefaults.cardColors(
@@ -425,8 +434,8 @@ private fun PlanAiSummaryCard(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            if (summary == null) {
-                // still generating
+            if (isGenerating || summary == null) {
+                // still generating (or generating again)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LoadingIndicator(Modifier.size(32.dp))
                     Spacer(Modifier.width(8.dp))
@@ -463,10 +472,11 @@ private fun PlanAiSummaryCard(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.plan_ai_summary_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+                OnDeviceAiFeedback(
+                    personality = personality,
+                    onRegenerate = onRegenerate,
+                    onPersonalityChange = onPersonalityChange,
+                    onDisable = onDisable
                 )
             }
         }

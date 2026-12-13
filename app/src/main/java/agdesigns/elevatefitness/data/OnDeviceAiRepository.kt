@@ -7,6 +7,7 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanDifficulty
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanGoal
+import agdesigns.elevatefitness.data.db.entity.getPlanGoal
 import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
@@ -30,9 +31,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -98,6 +101,19 @@ class OnDeviceAiRepository @Inject constructor(
     // base model reported by AICore (e.g. "nano-v4-fast"), null if unknown
     private val _modelName = MutableStateFlow<String?>(null)
     val modelName: StateFlow<String?> = _modelName.asStateFlow()
+
+    /** Whether summaries are written and shown: the feature is on and developer mode is too. */
+    val enabled: Flow<Boolean> = combine(
+        preferences.getOnDeviceAi(),
+        preferences.getDeveloperMode()
+    ) { onDeviceAi, developerMode -> onDeviceAi && developerMode }
+
+    val personality: Flow<Int> = preferences.getOnDeviceAiPersonality()
+
+    suspend fun setPersonality(newValue: Int) = preferences.setOnDeviceAiPersonality(newValue)
+
+    /** Turns the feature off, e.g. when the user reports it does not work well on their device. */
+    suspend fun disable() = preferences.setOnDeviceAi(false)
 
     private var downloadJob: Job? = null
 
@@ -174,18 +190,19 @@ class OnDeviceAiRepository @Inject constructor(
      */
     fun generatePlanSummary(
         planId: Long,
-        goal: WorkoutPlanGoal,
-        expertiseLevel: WorkoutPlanDifficulty
+        goal: WorkoutPlanGoal?,
+        expertiseLevel: WorkoutPlanDifficulty?,
+        regenerate: Boolean = false
     ) {
         appScope.launch {
-            if (!isReady("plan summary")) return@launch
-            _generatingPlanIds.update { it + planId }
+            if (!_generatingPlanIds.tryAdd(planId)) return@launch
             try {
+                if (!isReady("plan summary")) return@launch
                 val answerLocale = answerLocale()
                 val language = answerLocale.getDisplayLanguage(Locale.ENGLISH).ifBlank { "English" }
                 val prompt = buildPlanPrompt(planId, goal, expertiseLevel, answerLocale, language)
                     ?: return@launch
-                val text = generate(language, prompt, maxOutputTokens = 512)
+                val text = generate(language, prompt, maxOutputTokens = 512, regenerate = regenerate)
                 if (text.isNotBlank()) {
                     repository.updatePlanAiSummary(planId, text)
                 }
@@ -200,21 +217,40 @@ class OnDeviceAiRepository @Inject constructor(
     }
 
     /**
+     * Writes the summary of a plan again, more creatively than the first time, with the goal and
+     * experience level the plan was generated with. Plans generated before those were stored
+     * only have the goal in their name (if not renamed): whatever is missing is left out of
+     * the prompt.
+     */
+    fun regeneratePlanSummary(planId: Long) {
+        appScope.launch {
+            val plan = repository.getPlan(planId).first() ?: return@launch
+            generatePlanSummary(
+                planId,
+                plan.generatedGoal ?: getPlanGoal(plan.name),
+                plan.generatedDifficulty,
+                regenerate = true
+            )
+        }
+    }
+
+    /**
      * Writes a recap of a just finished workout (records, trend in its program, overall
      * consistency) and stores it in the workout record. Written only once: does nothing if the
-     * workout already has one. Call it after the achievements of the workout are computed.
+     * workout already has one, unless [regenerate] is set: then it is written again, more
+     * creatively. Call it after the achievements of the workout are computed.
      */
-    fun generateWorkoutSummary(workoutId: Long) {
+    fun generateWorkoutSummary(workoutId: Long, regenerate: Boolean = false) {
         appScope.launch {
             val record = repository.getWorkoutRecord(workoutId).first() ?: return@launch
-            if (record.aiSummary != null || record.durationSeconds <= 0L) return@launch
-            if (!isReady("workout summary")) return@launch
-            _generatingWorkoutIds.update { it + workoutId }
+            if ((record.aiSummary != null && !regenerate) || record.durationSeconds <= 0L) return@launch
+            if (!_generatingWorkoutIds.tryAdd(workoutId)) return@launch
             try {
+                if (!isReady("workout summary")) return@launch
                 val answerLocale = answerLocale()
                 val language = answerLocale.getDisplayLanguage(Locale.ENGLISH).ifBlank { "English" }
                 val prompt = buildWorkoutPrompt(record, answerLocale, language) ?: return@launch
-                val text = generate(language, prompt, maxOutputTokens = 320)
+                val text = generate(language, prompt, maxOutputTokens = 320, regenerate = regenerate)
                 if (text.isNotBlank()) {
                     repository.updateWorkoutRecordAiSummary(workoutId, text)
                 }
@@ -226,6 +262,16 @@ class OnDeviceAiRepository @Inject constructor(
                 _generatingWorkoutIds.update { it - workoutId }
             }
         }
+    }
+
+    /** Adds [id] to the set, false if it was already there (that summary is being written). */
+    private fun MutableStateFlow<Set<Long>>.tryAdd(id: Long): Boolean {
+        var added: Boolean
+        do {
+            val current = value
+            added = id !in current
+        } while (added && !compareAndSet(current, current + id))
+        return added
     }
 
     /** Whether the feature is on and the model ready; starts the download if it is missing. */
@@ -242,7 +288,16 @@ class OnDeviceAiRepository @Inject constructor(
         return true
     }
 
-    private suspend fun generate(language: String, prompt: String, maxOutputTokens: Int): String {
+    /**
+     * [regenerate]: the user asked for a new version, use a higher temperature (and a wider top K)
+     * so it actually differs from the previous one.
+     */
+    private suspend fun generate(
+        language: String,
+        prompt: String,
+        maxOutputTokens: Int,
+        regenerate: Boolean
+    ): String {
         val personality = preferences.getOnDeviceAiPersonality().first()
         val response = model.generateContent(
             generateContentRequest(
@@ -254,8 +309,8 @@ class OnDeviceAiRepository @Inject constructor(
                 ),
                 TextPart(prompt)
             ) {
-                temperature = 0.3f
-                topK = 16
+                temperature = if (regenerate) 0.8f else 0.3f
+                topK = if (regenerate) 40 else 16
                 this.maxOutputTokens = maxOutputTokens
             }
         )
@@ -282,8 +337,8 @@ class OnDeviceAiRepository @Inject constructor(
     /** English prompt describing the plan, with names in [answerLocale] (shown as [language]). */
     private suspend fun buildPlanPrompt(
         planId: Long,
-        goal: WorkoutPlanGoal,
-        expertiseLevel: WorkoutPlanDifficulty,
+        goal: WorkoutPlanGoal?,
+        expertiseLevel: WorkoutPlanDifficulty?,
         answerLocale: Locale,
         language: String
     ): String? {
@@ -303,9 +358,10 @@ class OnDeviceAiRepository @Inject constructor(
             WorkoutPlanGoal.STRENGTH -> "strength"
             WorkoutPlanGoal.ENDURANCE -> "muscular endurance"
             WorkoutPlanGoal.CARDIO -> "cardio"
+            null -> "not specified"
         }
         val levelText = when (expertiseLevel) {
-            WorkoutPlanDifficulty.AUTO -> "not specified"
+            WorkoutPlanDifficulty.AUTO, null -> "not specified"
             WorkoutPlanDifficulty.BEGINNER -> "beginner"
             WorkoutPlanDifficulty.INTERMEDIATE -> "intermediate"
             WorkoutPlanDifficulty.ADVANCED -> "advanced"

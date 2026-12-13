@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -254,6 +255,11 @@ fun WorkoutRecap(
                             ) {
                                 WorkoutAiSummaryCard(
                                     summary = state.aiSummary,
+                                    isGenerating = state.isGeneratingAiSummary,
+                                    personality = state.aiPersonality,
+                                    onRegenerate = { viewModel.onEvent(RecapEvent.RegenerateAiSummary) },
+                                    onPersonalityChange = { viewModel.onEvent(RecapEvent.SetAiPersonality(it)) },
+                                    onDisable = { viewModel.onEvent(RecapEvent.DisableAi) },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
@@ -1331,6 +1337,11 @@ class FilteredHorizontalAxisItemPlacer(
 @Composable
 private fun WorkoutAiSummaryCard(
     summary: String?,
+    isGenerating: Boolean,
+    personality: Int,
+    onRegenerate: () -> Unit,
+    onPersonalityChange: (Int) -> Unit,
+    onDisable: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -1351,7 +1362,7 @@ private fun WorkoutAiSummaryCard(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            if (summary == null) {
+            if (isGenerating || summary == null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LoadingIndicator(Modifier.size(32.dp))
                     Spacer(Modifier.width(8.dp))
@@ -1363,10 +1374,11 @@ private fun WorkoutAiSummaryCard(
             } else {
                 Text(summary, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.plan_ai_summary_disclaimer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+                OnDeviceAiFeedback(
+                    personality = personality,
+                    onRegenerate = onRegenerate,
+                    onPersonalityChange = onPersonalityChange,
+                    onDisable = onDisable
                 )
             }
         }

@@ -258,7 +258,9 @@ suspend fun generatePlan(
     val planId = repository.addPlan(
         WorkoutPlan(
             name = getGeneratedPlanName(goalChoice, now),
-            creationDate = now
+            creationDate = now,
+            generatedGoal = goalChoice,
+            generatedDifficulty = expertiseLevel
         )
     )
 

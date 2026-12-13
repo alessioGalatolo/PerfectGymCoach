@@ -54,7 +54,7 @@ import java.util.Locale
         Exercise::class,
         WorkoutAchievement::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -114,7 +114,8 @@ abstract class WorkoutDatabase: RoomDatabase() {
                     MIGRATION_14_15,
                     MIGRATION_15_16,
                     MIGRATION_16_17,
-                    MIGRATION_17_18
+                    MIGRATION_17_18,
+                    MIGRATION_18_19
                 )
                     .build()
                     .also { instance = it }
@@ -346,6 +347,14 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
     override fun migrate(db: SupportSQLiteDatabase) {
         // on-device AI recap of finished workouts
         db.execSQL("ALTER TABLE `WorkoutRecord` ADD COLUMN `aiSummary` TEXT")
+    }
+}
+
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // goal and experience level a plan was generated with, used to regenerate its AI summary
+        db.execSQL("ALTER TABLE `plan` ADD COLUMN `generatedGoal` TEXT")
+        db.execSQL("ALTER TABLE `plan` ADD COLUMN `generatedDifficulty` TEXT")
     }
 }
 

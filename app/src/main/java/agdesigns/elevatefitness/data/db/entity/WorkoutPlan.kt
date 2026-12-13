@@ -27,6 +27,9 @@ data class WorkoutPlan(
     val archived: Boolean = false,  // instead of deleting the plan
     // summary and guidelines written by the on-device model (Gemini Nano) for generated plans
     val aiSummary: String? = null,
+    // choices the plan was generated with, null for plans not generated (or generated before v19)
+    val generatedGoal: WorkoutPlanGoal? = null,
+    val generatedDifficulty: WorkoutPlanDifficulty? = null,
 ): Parcelable
 
 @Parcelize
