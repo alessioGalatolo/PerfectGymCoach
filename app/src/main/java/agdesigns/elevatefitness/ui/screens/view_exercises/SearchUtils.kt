@@ -3,16 +3,21 @@ package agdesigns.elevatefitness.ui.screens.view_exercises
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import java.text.Normalizer
 
+// compiled once: these are used on every exercise for every typed character
+private val DIACRITICS = "\\p{Mn}+".toRegex()
+private val WHITESPACE = "\\s+".toRegex()
+private val TOKEN_SEPARATOR = "[^\\p{L}\\p{Nd}]+".toRegex()
+
 private fun normalizeForSearch(input: String): String =
     Normalizer.normalize(input, Normalizer.Form.NFD)
-        .replace("\\p{Mn}+".toRegex(), "")    // strip diacritics
+        .replace(DIACRITICS, "")    // strip diacritics
         .lowercase()
-        .replace("\\s+".toRegex(), " ")
+        .replace(WHITESPACE, " ")
         .trim()
 
 private fun tokenize(query: String): List<String> =
     normalizeForSearch(query)
-        .split("[^\\p{L}\\p{Nd}]+".toRegex())
+        .split(TOKEN_SEPARATOR)
         .filter { it.isNotBlank() }
 
 /** Very small Levenshtein for fuzzy <=1 edits on short tokens */
@@ -180,6 +185,8 @@ fun matchExercise(ex: Exercise, rawQuery: String): ExerciseSearchResult? {
         reasonLabels += label
     }
 
+    val nameWords = f.name.split(WHITESPACE).map(::normalizeForSearch)
+
     // Token-by-token scoring
     for (tok in tokens) {
         // Name
@@ -194,7 +201,6 @@ fun matchExercise(ex: Exercise, rawQuery: String): ExerciseSearchResult? {
 
         // Light fuzzy bonus on name words (distance ≤ 1)
         if (tok.length >= 3) {
-            val nameWords = f.name.split("\\s+".toRegex()).map(::normalizeForSearch)
             if (nameWords.any { editDistance(it, tok) == 1 }) {
                 score += 6
                 reasonLabels += "Name ≈"

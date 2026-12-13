@@ -440,22 +440,15 @@ fun SharedTransitionScope.ViewExercises(
                     enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
                     exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
                 ) {
-                    Image(painterResource(id = longPressImage.intValue),
-                        stringResource(R.string.bigger_exercise_image),
-                        Modifier
+                    // decoded in the background: this gets composed on every press of an exercise
+                    AsyncImage(
+                        model = longPressImage.intValue,
+                        contentDescription = stringResource(R.string.bigger_exercise_image),
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp)))
-//                    AsyncImage(
-//                        model = ImageRequest.Builder(LocalContext.current)
-//                            .data(longPressImage)
-//                            .crossfade(true)
-//                            .build(),
-//                        contentScale = ContentScale.FillWidth,
-//                        contentDescription = null,
-//                        modifier = Modifier
-//                            .fillMaxWidth()
-//                            .clip(RoundedCornerShape(12.dp))
-//                    )
+                            .clip(RoundedCornerShape(12.dp))
+                    )
                 }
             }
         })

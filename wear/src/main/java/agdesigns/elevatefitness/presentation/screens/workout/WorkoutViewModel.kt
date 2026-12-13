@@ -133,7 +133,6 @@ data class WorkoutState(
     val currentExercise: Workout.Exercise? = null,
     val restTimestamp: ZonedDateTime? = null,
     val currentExerciseRest: Long? = null,
-    val currentTime: ZonedDateTime = ZonedDateTime.now(),
     val ongoingRestSecs: Long? = null,
     val ongoingRestProgression: Float? = null,
     // 3, 2, 1 countdown for timer for "hold" exercises e.g., plank
@@ -1264,7 +1263,6 @@ class WorkoutViewModel
                     )
                 } else it.recovery
                 resolveRecovery(it.copy(
-                    currentTime = currentTime,
                     ongoingRestSecs = ongoingRestSecs,
                     ongoingRestProgression = ongoingRestProgression,
                     exercisePrepTimestamp = newExercisePrepTimestamp,

@@ -12,7 +12,7 @@ interface ExerciseDao {
 
     @Query(
         "SELECT * FROM exercise " +
-                "WHERE primaryMuscle LIKE :muscle")
+                "WHERE primaryMuscle = :muscle")
     fun getExercises(muscle: Exercise.Muscle): Flow<List<Exercise>>
 
     @Update
@@ -20,7 +20,7 @@ interface ExerciseDao {
 
     @Query(
         "SELECT * FROM exercise " +
-        "WHERE exerciseId LIKE :exerciseId")
+        "WHERE exerciseId = :exerciseId")
     fun getExercise(exerciseId: Long): Flow<Exercise>
 
     @Query("SELECT * FROM exercise WHERE nameResKey = :nameResKey LIMIT 1")

@@ -16,11 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import java.util.concurrent.CancellationException
 import javax.inject.Inject
 
 data class HomeState(
@@ -30,7 +26,6 @@ data class HomeState(
     val exercisesAndInfo: Map<Long, List<ProgramExerciseAndInfo>> = emptyMap(),
     val openAddProgramDialogue: Boolean = false,
     val currentWorkout: Long? = null,
-    val animationTick: Int = 0,
     val planCycleCount: Int = 0,
     val showPlanChangeReminder: Boolean = false,
     val resumedWorkoutExercises: List<ExerciseRecordAndInfo> = emptyList()
@@ -54,7 +49,6 @@ class HomeViewModel @Inject constructor(
     private var collectProgramsJob: Job? = null
     private var collectCurrentProgram: Job? = null
     private var getProgramExercisesJob: Job? = null
-    private var animateJob: Job? = null
     private var retrieveResumeWorkoutJob: Job? = null
 
 
@@ -147,15 +141,6 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
-        animateJob?.cancel(CancellationException("Duplicate call"))
-        animateJob = flow {
-            var counter = 0
-            while (true) {
-                emit(counter++)
-                delay(2000)
-            }
-        }.onEach {_state.update { it.copy(animationTick = it.animationTick+1)} }
-            .launchIn(viewModelScope)
     }
 
     fun onEvent(event: HomeEvent){

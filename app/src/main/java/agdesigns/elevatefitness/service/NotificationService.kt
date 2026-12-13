@@ -27,6 +27,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.NumberFormat
 import java.util.logging.Level
 import java.util.logging.Logger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -175,6 +177,12 @@ class NotificationService @Inject constructor(
             )
     }
 
+    /** Decodes the image in the background, so that updateNotification finds it already cached. */
+    suspend fun preloadExerciseImage(imageRes: Int) = withContext(Dispatchers.IO) {
+        getExerciseImage(imageRes)
+    }
+
+    @Synchronized
     private fun getExerciseImage(imageRes: Int): Bitmap? {
         if (imageRes == cachedImageRes)
             return cachedImage

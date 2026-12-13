@@ -65,7 +65,8 @@ suspend fun WorkoutDatabase.computeWorkoutAchievements(workoutId: Long, currentP
     }
     val previousWorkoutIds = previousWorkouts.map { it.workoutId }.toSet()
     val records = exerciseRecordDao.getRecordsWithEquipment(
-        exerciseRecordDao.getByWorkout(workoutId).first().map { it.extExerciseId }.distinct()
+        exerciseRecordDao.getByWorkout(workoutId).first().map { it.extExerciseId }.distinct(),
+        trackingWorkoutId = workoutId
     ).first()
     storeAchievements(
         workout = workout,

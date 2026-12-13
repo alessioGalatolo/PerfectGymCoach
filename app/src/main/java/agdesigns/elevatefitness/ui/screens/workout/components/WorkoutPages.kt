@@ -66,7 +66,9 @@ import agdesigns.elevatefitness.ui.common.UpdateWeightDialog
 import agdesigns.elevatefitness.ui.common.columnProviderWithHighlight
 import agdesigns.elevatefitness.ui.screens.workout.ModificationSuggestion
 import agdesigns.elevatefitness.ui.screens.workout.SetDisplayRow
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -110,6 +112,7 @@ import java.time.temporal.ChronoUnit
 import kotlin.collections.forEachIndexed
 import kotlin.collections.isNotEmpty
 import kotlin.math.min
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -306,7 +309,7 @@ fun SharedTransitionScope.ExercisePages(
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 } else if (restTimeSecs == 1L) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    delay(1000)
+                    delay(1000.milliseconds)
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -340,7 +343,15 @@ fun SharedTransitionScope.ExercisePages(
                     Modifier.align(CenterHorizontally),
                     horizontalAlignment = CenterHorizontally
                 ) {
-                    if (exerciseTimerCounterProgress > 0f) {
+                    // progress is updated every 500ms: keep showing the timer until the animation
+                    // to 0 ends. The derived state avoids recomposing at every frame
+                    val visibleProgress = animateFloatAsState(
+                        targetValue = exerciseTimerCounterProgress,
+                        animationSpec = tween(500, easing = LinearEasing),
+                        label = "hold_timer_visibility"
+                    )
+                    val showHoldTimer by remember { derivedStateOf { visibleProgress.value > 0f } }
+                    if (showHoldTimer) {
                         Text(
                             stringResource(R.string.exercise_hold),
                             style = MaterialTheme.typography.titleMedium,
@@ -1712,6 +1723,8 @@ private fun SetTrackingChart(
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
     LaunchedEffect(result) {
+        // no reps were detected: the chart throws if a series is empty
+        if (result.repMetrics.isEmpty()) return@LaunchedEffect
         val romValues = result.repMetrics.map { it.rangeOfMotionM * 100.0 }
         val durationValues = result.repMetrics.map { (it.concentricMs + it.eccentricMs) }
         modelProducer.runTransaction {

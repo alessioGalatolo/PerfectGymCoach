@@ -131,6 +131,11 @@ data class ExerciseRecordAndInfo(
 
 }
 
+data class RepsAndMuscle(
+    val reps: List<Int>,
+    val primaryMuscle: Exercise.Muscle
+)
+
 @Serializable
 @Parcelize
 data class RepMetric(

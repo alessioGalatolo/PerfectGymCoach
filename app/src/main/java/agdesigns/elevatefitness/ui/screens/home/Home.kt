@@ -2,6 +2,7 @@ package agdesigns.elevatefitness.ui.screens.home
 
 import agdesigns.elevatefitness.BuildConfig
 
+import android.os.SystemClock
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -80,7 +82,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
+import kotlin.time.Duration.Companion.milliseconds
 
+// how long each exercise image of the other programs is shown for
+private const val IMAGE_FLIP_MILLIS = 2_000L
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -484,10 +489,13 @@ fun SharedTransitionScope.Home(
                                     ) {
                                         // Exercise image pager
                                         if (exs.isNotEmpty()) {
+                                            // the list may keep rows composed while they are off screen
+                                            var imageVisible by remember { mutableStateOf(false) }
                                             HorizontalPager(
                                                 state = pagerState,
                                                 userScrollEnabled = false,
                                                 modifier = Modifier
+                                                    .onVisibilityChanged { imageVisible = it }
                                                     .sharedBounds(
                                                         sharedContentState = rememberSharedContentState(
                                                             workoutKey(SharedElementType.Image, program.programId)
@@ -515,11 +523,15 @@ fun SharedTransitionScope.Home(
                                                 )
                                             }
 
-                                            LaunchedEffect(state.animationTick) {
-                                                if (!animatedVisibilityScope.transition.isRunning) {
-                                                    pagerState.animateScrollToPage(
-                                                        (pagerState.currentPage + 1) % exs.size
-                                                    )
+                                            LaunchedEffect(pagerState, exs.size, imageVisible) {
+                                                while (imageVisible) {
+                                                    // aligned to the clock, so that all the rows flip together
+                                                    delay((IMAGE_FLIP_MILLIS - SystemClock.uptimeMillis() % IMAGE_FLIP_MILLIS).milliseconds)
+                                                    if (!animatedVisibilityScope.transition.isRunning) {
+                                                        pagerState.animateScrollToPage(
+                                                            (pagerState.currentPage + 1) % exs.size
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }

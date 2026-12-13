@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.data.db.dao
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecord
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndEquipment
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
+import agdesigns.elevatefitness.data.db.entity.RepsAndMuscle
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseRecordSetTypes
 import androidx.room.Dao
 import androidx.room.Insert
@@ -11,6 +12,15 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import java.time.ZonedDateTime
+
+// every column of ExerciseRecordAndEquipment but trackingResults, which is a (possibly large) JSON
+private const val RECORD_AND_EQUIPMENT_COLUMNS =
+    "exerciserecord.recordId, exerciserecord.extExerciseId, exerciserecord.extWorkoutId, " +
+    "exerciserecord.extWorkoutExerciseId, exerciserecord.exerciseInWorkout, exerciserecord.date, " +
+    "exerciserecord.reps, exerciserecord.weights, exerciserecord.tare, " +
+    "exerciserecord.barbellTypeResKey, exerciserecord.variation, exerciserecord.variationResKey, " +
+    "exerciserecord.rest, exerciserecord.overriddenDurationBased, exerciserecord.setTypes, " +
+    "exercise.equipment"
 
 @Dao
 interface ExerciseRecordDao {
@@ -23,29 +33,40 @@ interface ExerciseRecordDao {
 
     @Query(
         "SELECT * FROM exerciserecord " +
-                "WHERE extWorkoutId LIKE :workoutId")
+                "WHERE extWorkoutId = :workoutId")
     fun getByWorkout(workoutId: Long): Flow<List<ExerciseRecord>>
 
     @Query(
         "SELECT exerciserecord.*, exercise.name, exercise.nameResKey, exercise.image, exercise.imageResKey, exercise.equipment, exercise.userDefined, exercise.healthExerciseSegmentType, exercise.primaryMuscle " +
         "FROM exerciserecord " +
         "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
-        "WHERE exerciserecord.extWorkoutId LIKE :workoutId")
+        "WHERE exerciserecord.extWorkoutId = :workoutId")
     fun getByWorkoutWithInfo(workoutId: Long): Flow<List<ExerciseRecordAndInfo>>
 
     @Query(
-        "DELETE FROM exerciserecord WHERE exerciserecord.extWorkoutId LIKE :workoutId"
+        "SELECT exerciserecord.reps, exercise.primaryMuscle " +
+        "FROM exerciserecord " +
+        "INNER JOIN workoutrecord ON exerciserecord.extWorkoutId = workoutrecord.workoutId " +
+        "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
+        "WHERE workoutrecord.extProgramId = :programId")
+    suspend fun getRepsAndMuscleByProgram(programId: Long): List<RepsAndMuscle>
+
+    @Query("SELECT DISTINCT extExerciseId FROM exerciserecord")
+    suspend fun getPerformedExerciseIds(): List<Long>
+
+    @Query(
+        "DELETE FROM exerciserecord WHERE exerciserecord.extWorkoutId = :workoutId"
     )
     suspend fun deleteByWorkout(workoutId: Long)
 
     @Query(
-        "DELETE FROM exerciserecord WHERE exerciserecord.recordId LIKE :recordId"
+        "DELETE FROM exerciserecord WHERE exerciserecord.recordId = :recordId"
     )
     suspend fun delete(recordId: Long)
 
     @Query(
         "SELECT * FROM exerciserecord " +
-        "WHERE extExerciseId LIKE :exerciseId")
+        "WHERE extExerciseId = :exerciseId")
     fun getRecords(exerciseId: Long): Flow<List<ExerciseRecord>>
 
     @Query(
@@ -53,23 +74,34 @@ interface ExerciseRecordDao {
         "WHERE extExerciseId IN (:exerciseIds)")
     fun getRecords(exerciseIds: List<Long>): Flow<List<ExerciseRecord>>
 
+    /**
+     * trackingResults are only loaded for the records of [trackingWorkoutId], they are empty for
+     * any other workout: do not write those records back to the db.
+     */
     @Query(
-        "SELECT exerciserecord.*, exercise.equipment " +
+        "SELECT $RECORD_AND_EQUIPMENT_COLUMNS, " +
+                "CASE WHEN exerciserecord.extWorkoutId = :trackingWorkoutId " +
+                "THEN exerciserecord.trackingResults ELSE '' END AS trackingResults " +
                 "FROM exerciserecord " +
                 "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
                 "WHERE exerciserecord.extExerciseId IN (:exerciseIds)")
-    fun getRecordsWithEquipment(exerciseIds: List<Long>): Flow<List<ExerciseRecordAndEquipment>>
+    fun getRecordsWithEquipment(
+        exerciseIds: List<Long>,
+        trackingWorkoutId: Long
+    ): Flow<List<ExerciseRecordAndEquipment>>
 
+    /** trackingResults are not loaded (always empty): do not write these records back to the db. */
     @Query(
-        "SELECT exerciserecord.*, exercise.equipment " +
+        "SELECT $RECORD_AND_EQUIPMENT_COLUMNS, '' AS trackingResults " +
                 "FROM exerciserecord " +
                 "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
-                "WHERE exerciserecord.extExerciseId LIKE :exerciseId")
+                "WHERE exerciserecord.extExerciseId = :exerciseId")
     fun getRecordsWithEquipment(exerciseId: Long): Flow<List<ExerciseRecordAndEquipment>>
 
 
+    /** trackingResults are not loaded (always empty): do not write these records back to the db. */
     @Query(
-        "SELECT exerciserecord.*, exercise.equipment " +
+        "SELECT $RECORD_AND_EQUIPMENT_COLUMNS, '' AS trackingResults " +
         "FROM exerciserecord " +
         "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId ")
     fun getAllRecordsWithEquipment(): Flow<List<ExerciseRecordAndEquipment>>

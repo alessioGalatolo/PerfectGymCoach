@@ -24,10 +24,10 @@ interface ProgramExerciseDao {
 
     @Query(
         "SELECT * FROM programexercise " +
-                "WHERE extProgramId LIKE :programId")
+                "WHERE extProgramId = :programId")
     fun getExercises(programId: Long): Flow<List<ProgramExercise>>
 
-    @Query("SELECT * FROM programexercise WHERE programExerciseId LIKE :programExerciseId")
+    @Query("SELECT * FROM programexercise WHERE programExerciseId = :programExerciseId")
     fun getProgramExercise(programExerciseId: Long): Flow<ProgramExercise>
 
     @Query("SELECT programexercise.*, exercise.image, exercise.imageResKey, exercise.equipment, exercise.name, exercise.nameResKey, exercise.description, exercise.descriptionResKey, exercise.userDefined, exercise.wearRepTrackable, exercise.firstPhase " +

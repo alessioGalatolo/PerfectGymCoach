@@ -224,6 +224,7 @@ suspend fun generatePlan(
     // Build map muscle -> mutable list of exercises
     val muscle2Exercises = mutableMapOf<Muscle, MutableList<Exercise>>()
     val allMuscles = Muscle.entries.toMutableList().minus(Muscle.EVERYTHING)
+    val performedExerciseIds = repository.getPerformedExerciseIds().toSet()
     for (m in allMuscles) {
         val pool = repository.getExercises(m).first().toMutableList()
         // Filter by difficulty
@@ -232,7 +233,7 @@ suspend fun generatePlan(
             else -> pool
         }.filter {
             it.exerciseId !in excludedExerciseIds &&
-            (!it.suggestOnlyIfPerformed || repository.getExerciseRecords(it.exerciseId).first().isNotEmpty())
+            (!it.suggestOnlyIfPerformed || it.exerciseId in performedExerciseIds)
         }
          .toMutableList()
         muscle2Exercises[m] = filtered
@@ -275,16 +276,10 @@ suspend fun generatePlan(
         repository.getPrograms(currentPlan).first()
             .forEach {
                 val totalMuscleToSets = mutableMapOf<Muscle, Int>()
-                var size = 0
-                repository.getWorkoutRecordsByProgram(it.programId).first().map { workoutRecord ->
-                    repository.getWorkoutExerciseRecordsAndInfo(workoutRecord.workoutId).first().forEach {
-                        if (it.primaryMuscle in totalMuscleToSets) {
-                            totalMuscleToSets[it.primaryMuscle] = totalMuscleToSets[it.primaryMuscle]!! + it.reps.size
-                        } else {
-                            totalMuscleToSets[it.primaryMuscle] = it.reps.size
-                        }
-                    }
-                    size++
+                val size = repository.countWorkoutsByProgram(it.programId)
+                repository.getRepsAndMuscleByProgram(it.programId).forEach { record ->
+                    totalMuscleToSets[record.primaryMuscle] =
+                        (totalMuscleToSets[record.primaryMuscle] ?: 0) + record.reps.size
                 }
                 if (size > 0) {
                     programToMuscleToSets[it.programId] =

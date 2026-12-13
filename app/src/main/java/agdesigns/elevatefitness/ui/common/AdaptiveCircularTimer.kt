@@ -2,7 +2,9 @@ package agdesigns.elevatefitness.ui.common
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -85,8 +87,8 @@ fun AdaptiveCircularTimer(
             MotionScheme.expressive().defaultSpatialSpec<Float>()
 //            tween(durationMillis = 300, easing = FastOutSlowInEasing)
         } else {
-            MotionScheme.expressive().fastSpatialSpec<Float>()
-//            tween(durationMillis = 100)
+            // progress is expected to be updated every 500ms, slowly advance in the meantime
+            tween(durationMillis = 500, easing = LinearEasing)
         },
         finishedListener = { if (showCompletion) progressAnimationFinished = true },
         label = "progress_animation"

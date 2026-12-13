@@ -196,8 +196,10 @@ fun History(
                                         modifier = Modifier.weight(1f)
                                     )
 
-                                    val formatter = DateTimeFormatter.ofPattern("EEE, MMM d, HH:mm")
-                                    val date = listItem.workout.startDate?.format(formatter) ?: ""
+                                    val date = remember(listItem.workout.startDate) {
+                                        listItem.workout.startDate
+                                            ?.format(DateTimeFormatter.ofPattern("EEE, MMM d, HH:mm")) ?: ""
+                                    }
                                     Text(
                                         text = date,
                                         style = MaterialTheme.typography.bodySmall,

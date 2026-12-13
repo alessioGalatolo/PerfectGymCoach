@@ -41,8 +41,10 @@ import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import com.google.android.gms.wearable.Asset
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.io.ByteArrayOutputStream
 import java.time.ZonedDateTime
@@ -55,6 +57,13 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
         listOf(V1PrefsMigration(ctx))
     }
 )
+
+/**
+ * Maps on a background thread: resolving the string resources of hundreds of rows would otherwise
+ * run on the thread that collects the flow, i.e., the main one for view models.
+ */
+private fun <T, R> Flow<T>.mapInBackground(transform: suspend (T) -> R): Flow<R> =
+    map(transform).flowOn(Dispatchers.Default)
 
 @Singleton
 class Repository @Inject constructor(
@@ -137,7 +146,7 @@ class Repository @Inject constructor(
      * WORKOUT PROGRAM
      */
     fun getProgramsMapExercises(planId: Long): Flow<Map<WorkoutProgram, List<ProgramExercise>>> =
-        db.workoutProgramDao.getProgramsMapExercises(planId).map {
+        db.workoutProgramDao.getProgramsMapExercises(planId).mapInBackground {
             it.mapValues {
                 it.value.map {
                     resolveResources(it)
@@ -146,7 +155,7 @@ class Repository @Inject constructor(
         }
 
     fun getProgramMapExercises(programId: Long): Flow<Map<WorkoutProgram, List<ProgramExercise>>> =
-        db.workoutProgramDao.getProgramMapExercises(programId).map {
+        db.workoutProgramDao.getProgramMapExercises(programId).mapInBackground {
             it.mapValues {
                 it.value.map {
                     resolveResources(it)
@@ -194,28 +203,28 @@ class Repository @Inject constructor(
     )
 
     fun getProgramExercisesAndInfo(programId: Long): Flow<List<ProgramExerciseAndInfo>> =
-        db.programExerciseDao.getExercisesAndInfo(programId).map {
+        db.programExerciseDao.getExercisesAndInfo(programId).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
     fun getProgramExercisesWithExercise(programId: Long): Flow<List<Pair<ProgramExercise, Exercise?>>> =
-        db.programExerciseDao.getProgramExercisesWithExercise(programId).map {
+        db.programExerciseDao.getProgramExercisesWithExercise(programId).mapInBackground {
             it.map{
                 resolveResources(it.programExercise) to
                         it.exercise?.let { resolveResources(it) }
             }
         }
     fun getProgramExercisesAndInfo(programIds: List<Long>): Flow<List<ProgramExerciseAndInfo>> =
-        db.programExerciseDao.getExercisesAndInfo(programIds).map {
+        db.programExerciseDao.getExercisesAndInfo(programIds).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
-    fun getProgramExercises(programId: Long) = db.programExerciseDao.getExercises(programId).map {
+    fun getProgramExercises(programId: Long) = db.programExerciseDao.getExercises(programId).mapInBackground {
         it.map { exercise -> resolveResources(exercise) }
     }
 
     fun getProgramExercise(programExerciseId: Long) =
-        db.programExerciseDao.getProgramExercise(programExerciseId).map {
+        db.programExerciseDao.getProgramExercise(programExerciseId).mapInBackground {
             resolveResources(it)
         }
 
@@ -309,12 +318,12 @@ class Repository @Inject constructor(
         db.workoutExerciseDao.insert(workoutExercises)
 
     fun getWorkoutExercise(workoutExerciseId: Long) =
-        db.workoutExerciseDao.getWorkoutExercise(workoutExerciseId).map {
+        db.workoutExerciseDao.getWorkoutExercise(workoutExerciseId).mapInBackground {
             it?.let { workoutExercise -> resolveResources(workoutExercise) }
         }
 
     fun getWorkoutExercises(workoutId: Long) =
-        db.workoutExerciseDao.getWorkoutExercises(workoutId).map {
+        db.workoutExerciseDao.getWorkoutExercises(workoutId).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
@@ -405,36 +414,43 @@ class Repository @Inject constructor(
     /*
      * EXERCISE RECORD
      */
-    fun getExerciseRecords(exerciseId: Long) = db.exerciseRecordDao.getRecords(exerciseId).map {
+    fun getExerciseRecords(exerciseId: Long) = db.exerciseRecordDao.getRecords(exerciseId).mapInBackground {
         it.map { exercise -> resolveResources(exercise) }
     }
 
-    fun getExerciseRecords(exerciseIds: List<Long>) = db.exerciseRecordDao.getRecords(exerciseIds).map {
+    fun getExerciseRecords(exerciseIds: List<Long>) = db.exerciseRecordDao.getRecords(exerciseIds).mapInBackground {
         it.map { exercise -> resolveResources(exercise) }
     }
+
+    /** Reps and muscle of every record of every workout done for a program. */
+    suspend fun getRepsAndMuscleByProgram(programId: Long) =
+        db.exerciseRecordDao.getRepsAndMuscleByProgram(programId)
+
+    suspend fun getPerformedExerciseIds() = db.exerciseRecordDao.getPerformedExerciseIds()
 
     fun getExerciseRecordsInRange(startDate: ZonedDateTime, endDate: ZonedDateTime) =
-        db.exerciseRecordDao.getRecordsInRange(startDate, endDate).map {
+        db.exerciseRecordDao.getRecordsInRange(startDate, endDate).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
-    fun getExerciseRecordsAndEquipment(exerciseIds: List<Long>) =
-        db.exerciseRecordDao.getRecordsWithEquipment(exerciseIds).map {
+    /** trackingResults are only loaded for the records of [trackingWorkoutId], if given. */
+    fun getExerciseRecordsAndEquipment(exerciseIds: List<Long>, trackingWorkoutId: Long = 0L) =
+        db.exerciseRecordDao.getRecordsWithEquipment(exerciseIds, trackingWorkoutId).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
     fun getExerciseRecordsAndEquipment(exerciseId: Long) =
-        db.exerciseRecordDao.getRecordsWithEquipment(exerciseId).map {
+        db.exerciseRecordDao.getRecordsWithEquipment(exerciseId).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
     fun getAllExerciseRecordsAndEquipment() =
-        db.exerciseRecordDao.getAllRecordsWithEquipment().map {
+        db.exerciseRecordDao.getAllRecordsWithEquipment().mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
     fun getWorkoutExerciseRecords(workoutId: Long) =
-        db.exerciseRecordDao.getByWorkout(workoutId).map {
+        db.exerciseRecordDao.getByWorkout(workoutId).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
@@ -443,7 +459,7 @@ class Repository @Inject constructor(
     suspend fun deleteExerciseRecord(recordId: Long) = db.exerciseRecordDao.delete(recordId)
 
     fun getWorkoutExerciseRecordsAndInfo(workoutId: Long) =
-        db.exerciseRecordDao.getByWorkoutWithInfo(workoutId).map {
+        db.exerciseRecordDao.getByWorkoutWithInfo(workoutId).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
 
@@ -506,6 +522,8 @@ class Repository @Inject constructor(
 
     fun getWorkoutRecordsByProgram(programId: Long) = db.workoutRecordDao.getRecordsByProgram(programId)
 
+    suspend fun countWorkoutsByProgram(programId: Long) = db.workoutRecordDao.countByProgram(programId)
+
     fun getWorkoutHistory() = db.workoutRecordDao.getRecords()
 
     fun getWorkoutHistoryAndName() = db.workoutRecordDao.getRecordsAndName()
@@ -523,12 +541,12 @@ class Repository @Inject constructor(
      * WORKOUT ACHIEVEMENT
      */
     fun getWorkoutAchievements(workoutId: Long) =
-        db.workoutAchievementDao.getByWorkoutWithInfo(workoutId).map {
+        db.workoutAchievementDao.getByWorkoutWithInfo(workoutId).mapInBackground {
             it.map { achievement -> resolveResources(achievement) }
         }
 
     fun getAllWorkoutAchievements() =
-        db.workoutAchievementDao.getAllWithInfo().map {
+        db.workoutAchievementDao.getAllWithInfo().mapInBackground {
             it.map { achievement -> resolveResources(achievement) }
         }
 
@@ -562,38 +580,23 @@ class Repository @Inject constructor(
      * Returns the maximum completion count across all programs.
      * Note: we should take the minimum instead but what if user skips leg day?
      */
-    suspend fun getPlanCycleCount(planId: Long): Int {
-        val programs = getPrograms(planId).first()
-        if (programs.isEmpty()) return 0
-
-        val completionCounts = programs.map { program ->
-            getWorkoutRecordsByProgram(program.programId).first()
-                .count { it.startDate != null && it.durationSeconds > 60L * 5L }
-        }
-
-        return completionCounts.maxOrNull() ?: 0
-    }
+    suspend fun getPlanCycleCount(planId: Long): Int =
+        db.workoutRecordDao.getMaxProgramCompletions(planId, MIN_WORKOUT_DURATION_SECONDS)
 
     /**
      * Check if the plan is showing diminishing returns.
      * Returns true if average volume has decreased or plateaued over recent workouts.
      */
     suspend fun isPlanShowingDiminishingReturns(planId: Long): Boolean {
-        val programs = getPrograms(planId).first()
-        if (programs.isEmpty()) return false
-
-        // Get all workout records for this plan's programs
-        val allRecords = programs.flatMap { program ->
-            getWorkoutRecordsByProgram(program.programId).first()
-        }.filter { it.startDate != null && it.durationSeconds > 60L * 5L }
-            .sortedByDescending { it.startDate }
+        // most recent first
+        val volumes = db.workoutRecordDao.getLatestVolumes(planId, MIN_WORKOUT_DURATION_SECONDS, 12)
 
         // Need at least 12 workouts to detect a trend
-        if (allRecords.size < 12) return false
+        if (volumes.size < 12) return false
 
         // Compare average volume of last 6 workouts vs previous 6 workouts
-        val recentVolume = allRecords.take(6).map { it.volume }.average()
-        val previousVolume = allRecords.drop(6).take(6).map { it.volume }.average()
+        val recentVolume = volumes.take(6).average()
+        val previousVolume = volumes.drop(6).average()
 
         // If recent volume is less than 95% of previous volume, consider it diminishing returns
         return recentVolume < previousVolume * 0.95
@@ -607,7 +610,7 @@ class Repository @Inject constructor(
             db.exerciseDao.getAllExercises()
         } else {
             db.exerciseDao.getExercises(muscle)
-        }).map {
+        }).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
     }
@@ -641,7 +644,7 @@ class Repository @Inject constructor(
     }
 
     fun getExercise(exerciseId: Long) =
-        db.exerciseDao.getExercise(exerciseId).map { resolveResources(it) }
+        db.exerciseDao.getExercise(exerciseId).mapInBackground { resolveResources(it) }
 
     suspend fun addExercise(exercise: Exercise) = db.exerciseDao.insert(exercise)
 
@@ -812,6 +815,8 @@ class Repository @Inject constructor(
     }
 
     companion object {
+        // shorter workouts are considered abandoned and don't count towards plan progress
+        private const val MIN_WORKOUT_DURATION_SECONDS = 60L * 5L
 
         // For Singleton instantiation
         @Volatile private var instance: Repository? = null

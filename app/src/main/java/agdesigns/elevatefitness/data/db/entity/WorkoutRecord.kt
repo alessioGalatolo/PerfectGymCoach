@@ -38,6 +38,7 @@ data class WorkoutRecord(
     val maxHeartRate: Int? = null,
     val avgHeartRate: Int? = null,
     val minHeartRate: Int? = null,
+    // one sample per second, only loaded when fetching a single record
     val heartRates: List<Int>? = null,
     val watchOffsetSeconds: Long? = null, // offset between workout start and watch data start, in seconds
     // recap written by the on-device model (Gemini Nano) when the workout is finished
@@ -149,7 +150,6 @@ data class WorkoutRecordAndName(
     val maxHeartRate: Int? = null,
     val avgHeartRate: Int? = null,
     val minHeartRate: Int? = null,
-    val heartRates: List<Int>? = null,
     // plan the program belonged to; null for unbound workouts or programs removed from a plan
     val extPlanId: Long? = null,
     val planName: String? = null,

@@ -1,16 +1,20 @@
 package agdesigns.elevatefitness.ui.screens.history
 
 import agdesigns.elevatefitness.data.PreferenceRepository
+import agdesigns.elevatefitness.utils.collectWhileObserved
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecordAndName
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -101,85 +105,108 @@ class HistoryViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            repository.getAllWorkoutAchievements().collect { achievements ->
-                _state.update { it.copy(achievements = achievements.groupBy { a -> a.extWorkoutId }) }
-            }
+            repository.getAllWorkoutAchievements()
+                .map { achievements -> achievements.groupBy { a -> a.extWorkoutId } }
+                .flowOn(Dispatchers.Default)
+                .collectWhileObserved(_state) { achievements ->
+                    _state.update { it.copy(achievements = achievements) }
+                }
         }
         viewModelScope.launch {
-            repository.getWorkoutHistoryAndName().collect { records ->
-                val filteredRecords = records
-                    .filter { it.durationSeconds > 0 }
-                // BUG: some old records may have a null start date; try to infer it from the exercise records
-                val recordDates = filteredRecords.associate { record ->
-                    record.workoutId to (record.startDate ?: repository.getWorkoutExerciseRecords(record.workoutId)
-                        .first()
-                        .firstOrNull()?.date)
+            repository.getWorkoutHistoryAndName()
+                .map(::buildHistory)
+                .flowOn(Dispatchers.Default)
+                .collectWhileObserved(_state) { history ->
+                    _state.update { it.copy(
+                        mainList = history.mainList,
+                        heatmap = history.heatmap,
+                        maxWeeklyWorkouts = history.maxWeeklyWorkouts,
+                        weekWorkouts = history.weekWorkouts
+                    ) }
                 }
-                // a workout marks a plan change when its plan differs from the one of the previous
-                // plan-bound workout; unbound workouts are ignored
-                val planChanges = mutableMapOf<Long, PlanChange>()
-                var previous: WorkoutRecordAndName? = null
-                filteredRecords.sortedBy { recordDates[it.workoutId] }.forEach { record ->
-                    val planId = record.extPlanId ?: return@forEach
-                    val previousPlanId = previous?.extPlanId
-                    if (previousPlanId != null && planId != previousPlanId)
-                        planChanges[record.workoutId] = PlanChange(
-                            fromPlanId = previousPlanId,
-                            fromPlanName = previous?.planName ?: "",
-                            toPlanId = planId,
-                            toPlanName = record.planName ?: ""
-                        )
-                    previous = record
-                }
-
-                // create the main history list of records, most recent first; workouts with an
-                // unknown date go at the end, without headers
-                val sortedRecords = filteredRecords.sortedWith(
-                    compareByDescending(nullsFirst()) { recordDates[it.workoutId] }
-                )
-                val monthSummaries = sortedRecords
-                    .groupBy { recordDates[it.workoutId]?.let(YearMonth::from) }
-                    .mapNotNull { (month, records) ->
-                        month?.let { MonthSummary(it, records.size, records.sumOf { r -> r.volume.toDouble() }.toFloat()) }
-                    }
-                    .associateBy { it.month }
-                val currentYear = LocalDate.now().year
-                val mainList = sortedRecords.mapIndexed { i, record ->
-                    val date = recordDates[record.workoutId]?.toLocalDate()
-                    val newer = sortedRecords.getOrNull(i - 1)?.let { recordDates[it.workoutId]?.toLocalDate() }
-                    val older = sortedRecords.getOrNull(i + 1)?.let { recordDates[it.workoutId]?.toLocalDate() }
-                    val month = date?.let(YearMonth::from)
-                    val newMonth = month != null && month != newer?.let(YearMonth::from)
-                    val newYear = date != null && date.year != (newer?.year ?: currentYear)
-                    HistoryScreenListItem(
-                        workout = record,
-                        yearHeader = if (newYear) date.year else null,
-                        monthHeader = if (newMonth) monthSummaries[month] else null,
-                        weekStart = date?.let(::weekStartOf),
-                        planChange = planChanges[record.workoutId],
-                        breakDays = if (date != null && older != null)
-                            (ChronoUnit.DAYS.between(older, date) - 1).takeIf { it >= MIN_BREAK_DAYS }
-                        else null
-                    )
-                }
-
-                val weekWorkouts = filteredRecords
-                    .mapNotNull { record ->
-                        recordDates[record.workoutId]?.let { date ->
-                            HeatmapWorkout(record.workoutId, record.name, date, record.durationSeconds)
-                        }
-                    }
-                    .sortedBy { it.date }
-                    .groupBy { weekStartOf(it.date.toLocalDate()) }
-                val weeklyCounts = weekWorkouts.mapValues { it.value.size }
-                _state.update { it.copy(
-                    mainList = mainList,
-                    heatmap = buildHeatmap(weeklyCounts),
-                    maxWeeklyWorkouts = weeklyCounts.values.maxOrNull() ?: 0,
-                    weekWorkouts = weekWorkouts
-                ) }
-            }
         }
+    }
+
+    // the part of the state that is computed from the workout records
+    private class HistoryData(
+        val mainList: List<HistoryScreenListItem>,
+        val heatmap: List<HeatmapYear>,
+        val maxWeeklyWorkouts: Int,
+        val weekWorkouts: Map<LocalDate, List<HeatmapWorkout>>
+    )
+
+    private suspend fun buildHistory(records: List<WorkoutRecordAndName>): HistoryData {
+        val filteredRecords = records
+            .filter { it.durationSeconds > 0 }
+        // BUG: some old records may have a null start date; try to infer it from the exercise records
+        val recordDates = filteredRecords.associate { record ->
+            record.workoutId to (record.startDate ?: repository.getWorkoutExerciseRecords(record.workoutId)
+                .first()
+                .firstOrNull()?.date)
+        }
+        // a workout marks a plan change when its plan differs from the one of the previous
+        // plan-bound workout; unbound workouts are ignored
+        val planChanges = mutableMapOf<Long, PlanChange>()
+        var previous: WorkoutRecordAndName? = null
+        filteredRecords.sortedBy { recordDates[it.workoutId] }.forEach { record ->
+            val planId = record.extPlanId ?: return@forEach
+            val previousPlanId = previous?.extPlanId
+            if (previousPlanId != null && planId != previousPlanId)
+                planChanges[record.workoutId] = PlanChange(
+                    fromPlanId = previousPlanId,
+                    fromPlanName = previous?.planName ?: "",
+                    toPlanId = planId,
+                    toPlanName = record.planName ?: ""
+                )
+            previous = record
+        }
+
+        // create the main history list of records, most recent first; workouts with an
+        // unknown date go at the end, without headers
+        val sortedRecords = filteredRecords.sortedWith(
+            compareByDescending(nullsFirst()) { recordDates[it.workoutId] }
+        )
+        val monthSummaries = sortedRecords
+            .groupBy { recordDates[it.workoutId]?.let(YearMonth::from) }
+            .mapNotNull { (month, records) ->
+                month?.let { MonthSummary(it, records.size, records.sumOf { r -> r.volume.toDouble() }.toFloat()) }
+            }
+            .associateBy { it.month }
+        val currentYear = LocalDate.now().year
+        val mainList = sortedRecords.mapIndexed { i, record ->
+            val date = recordDates[record.workoutId]?.toLocalDate()
+            val newer = sortedRecords.getOrNull(i - 1)?.let { recordDates[it.workoutId]?.toLocalDate() }
+            val older = sortedRecords.getOrNull(i + 1)?.let { recordDates[it.workoutId]?.toLocalDate() }
+            val month = date?.let(YearMonth::from)
+            val newMonth = month != null && month != newer?.let(YearMonth::from)
+            val newYear = date != null && date.year != (newer?.year ?: currentYear)
+            HistoryScreenListItem(
+                workout = record,
+                yearHeader = if (newYear) date.year else null,
+                monthHeader = if (newMonth) monthSummaries[month] else null,
+                weekStart = date?.let(::weekStartOf),
+                planChange = planChanges[record.workoutId],
+                breakDays = if (date != null && older != null)
+                    (ChronoUnit.DAYS.between(older, date) - 1).takeIf { it >= MIN_BREAK_DAYS }
+                else null
+            )
+        }
+
+        val weekWorkouts = filteredRecords
+            .mapNotNull { record ->
+                recordDates[record.workoutId]?.let { date ->
+                    HeatmapWorkout(record.workoutId, record.name, date, record.durationSeconds)
+                }
+            }
+            .sortedBy { it.date }
+            .groupBy { weekStartOf(it.date.toLocalDate()) }
+        val weeklyCounts = weekWorkouts.mapValues { it.value.size }
+        return HistoryData(
+            mainList = mainList,
+            heatmap = buildHeatmap(weeklyCounts),
+            maxWeeklyWorkouts = weeklyCounts.values.maxOrNull() ?: 0,
+            weekWorkouts = weekWorkouts
+        )
     }
 
     private fun weekStartOf(date: LocalDate): LocalDate =

@@ -41,6 +41,7 @@ import agdesigns.elevatefitness.shared.toZonedDateTime
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZonedDateTime
 import java.util.*
@@ -86,7 +88,6 @@ data class CurrentExerciseState(
     val exerciseTimerSecs: Long? = null,
     val exerciseTimerProgress: Float = 0f,
     val exerciseStopwatchSecs: Long? = null, // seconds counted up once the hold timer reaches 0, in case user wants to hold longer
-    val currentTime: ZonedDateTime = ZonedDateTime.now(),
     val currentExerciseOngoingRecord: ExerciseRecordAndEquipment? = null,
     val currentExercise: WorkoutExercise? = null,
     val setsDone: Int = 0 // sets done in current exercise
@@ -721,6 +722,7 @@ class WorkoutViewModel @Inject constructor(
                 )
             }.collect {
                 if (it.workoutStarted) {
+                    it.currentExerciseImage?.let { image -> notificationService.preloadExerciseImage(image) }
                     notificationService.updateNotification(it)
                 }
             }
@@ -1785,7 +1787,8 @@ class WorkoutViewModel @Inject constructor(
                 retrieveExercisesRecords?.cancel()
                 retrieveExercisesRecords = this.launch {
                     repository.getExerciseRecordsAndEquipment(
-                        sortedExs.map { it.extExerciseId }
+                        sortedExs.map { it.extExerciseId },
+                        trackingWorkoutId = workoutState.value.workoutId
                     ).collect { records ->
                         val allRecords = records.groupBy { it.extExerciseId }
                         // fetch what was planned for the latest records (i.e., up to the most
@@ -2151,7 +2154,9 @@ class WorkoutViewModel @Inject constructor(
                 images ->
                     try {
                         phoneWorkoutRepository.wearWorkoutStores()?.images?.updateData {
-                            images.map { repository.getBitmapFromResId(it) }
+                            withContext(Dispatchers.IO) {
+                                images.map { repository.getBitmapFromResId(it) }
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e("WorkoutViewModel", "Failed to sync images to wear", e)
@@ -2397,7 +2402,7 @@ class WorkoutViewModel @Inject constructor(
                 )
             }
         )
-        val workoutTimeMillis = currentExerciseState.value.currentTime.toInstant().toEpochMilli() - workoutState.value.startDate!!.toInstant().toEpochMilli()
+        val workoutTimeMillis = System.currentTimeMillis() - workoutState.value.startDate!!.toInstant().toEpochMilli()
         val workoutTimeSeconds = workoutTimeMillis / 1000
         // intensity is 0-100, need to convert within reasonable met values
         val intensityMet = getMetFromIntensity(intensity)
@@ -2530,104 +2535,61 @@ class WorkoutViewModel @Inject constructor(
                 delay(500)
             }
         }.onEach {
-            _currentExerciseState.update { it.copy(currentTime = ZonedDateTime.now()) }
-            if (workoutState.value.startDate != null) {
-                val workoutTimeMillis = currentExerciseState.value.currentTime.toInstant().toEpochMilli() -
-                        workoutState.value.startDate!!.toInstant().toEpochMilli()
-                _currentExerciseState.update {
-                    it.copy(
-                        workoutTimeFormatted = DateUtils.formatElapsedTime(workoutTimeMillis / 1000)
-                    )
-                }
-                if (
-                    currentExerciseState.value.currentExercise != null
-                    && currentExerciseState.value.restTimestamp != null
-                ) {
-                    val restTimeMillis = max(
-                        0L,
-                        currentExerciseState.value.restTimestamp?.toInstant()?.toEpochMilli()
-                            ?.minus(
-                                currentExerciseState.value.currentTime.toInstant()
-                                    .toEpochMilli()
-                            ) ?: 0L
-                    )
-                    val restTimeSecs = restTimeMillis / 1000  // convert from millis to secs
-                    _currentExerciseState.update {
-                        var rest = it.currentExerciseRest?.times(1000L)?.toFloat() ?: 1f
-                        if (rest == 0f)
-                            rest = 1f
-                        it.copy(
-                            restTimeSecs = restTimeSecs,
-                            restProgress = restTimeMillis.toFloat().div(rest)
-                        )
-                    }
-                } else {
-                    _currentExerciseState.update {
-                        it.copy(
-                            restTimeSecs = null,
-                            restProgress = 0f
-                        )
-                    }
-                }
-                if (currentExerciseState.value.exercisePrepTimestamp != null) {
-                    val exercisePrepMillis = max(
-                        0L,
-                        currentExerciseState.value.exercisePrepTimestamp?.toInstant()?.toEpochMilli()
-                            ?.minus(
-                                currentExerciseState.value.currentTime.toInstant()
-                                    .toEpochMilli()
-                            ) ?: 0L
-                    )
-                    if (exercisePrepMillis <= 0L) {
-                        // prep finished, start the actual hold timer
-                        val durationSecs = currentExerciseState.value.exerciseTimerTotalSecs ?: 0L
-                        _currentExerciseState.update {
-                            it.copy(
-                                exercisePrepTimestamp = null,
-                                exercisePrepSecs = null,
-                                exerciseTimerTimestamp = ZonedDateTime.now().plusSeconds(durationSecs)
-                            )
-                        }
-                    } else {
-                        _currentExerciseState.update {
-                            it.copy(
-                                // ceiling so the countdown reads 3, 2, 1 and never touches 0
-                                exercisePrepSecs = (exercisePrepMillis + 999) / 1000,
-                            )
-                        }
-                    }
-                } else if (currentExerciseState.value.exerciseTimerTimestamp != null) {
-                    val exerciseTimerDiffMillis =
-                        currentExerciseState.value.exerciseTimerTimestamp?.toInstant()?.toEpochMilli()
-                            ?.minus(
-                                currentExerciseState.value.currentTime.toInstant()
-                                    .toEpochMilli()
-                            ) ?: 0L
-                    val exerciseTimerMillis = max(0L, exerciseTimerDiffMillis)
-                    val exerciseTimerSecs = exerciseTimerMillis / 1000
-                    // once the hold timer reaches 0, keep counting up (stopwatch) instead of stopping
-                    val exerciseStopwatchSecs = max(0L, -exerciseTimerDiffMillis) / 1000
-                    _currentExerciseState.update {
-                        var total = it.exerciseTimerTotalSecs?.times(1000L)?.toFloat() ?: 1f
-                        if (total == 0f)
-                            total = 1f
-                        it.copy(
-                            exerciseTimerSecs = exerciseTimerSecs,
-                            exerciseTimerProgress = exerciseTimerMillis.toFloat().div(total),
-                            exerciseStopwatchSecs = if (exerciseTimerDiffMillis <= 0L) exerciseStopwatchSecs else null
-                        )
-                    }
-                } else {
-                    _currentExerciseState.update {
-                        it.copy(
-                            exercisePrepSecs = null,
-                            exerciseTimerSecs = null,
-                            exerciseTimerProgress = 0f,
-                            exerciseStopwatchSecs = null
-                        )
-                    }
-                }
-            }
+            val startDate = workoutState.value.startDate ?: return@onEach
+            val now = ZonedDateTime.now()
+            // a single update, as the whole screen observes this state
+            _currentExerciseState.update { it.tick(now, startDate) }
         }.launchIn(viewModelScope)
     }
+
+    /** Updates all the timers to [now]. */
+    private fun CurrentExerciseState.tick(now: ZonedDateTime, startDate: ZonedDateTime): CurrentExerciseState {
+        val nowMillis = now.toInstant().toEpochMilli()
+        fun millisUntil(timestamp: ZonedDateTime) = timestamp.toInstant().toEpochMilli() - nowMillis
+
+        val restMillis = restTimestamp
+            ?.takeIf { currentExercise != null }
+            ?.let { max(0L, millisUntil(it)) }
+        val ticked = copy(
+            workoutTimeFormatted = DateUtils.formatElapsedTime(-millisUntil(startDate) / 1000),
+            restTimeSecs = restMillis?.div(1000),
+            restProgress = restMillis?.toFloat()?.div(secsToDivisor(currentExerciseRest?.toLong())) ?: 0f
+        )
+        return when {
+            exercisePrepTimestamp != null -> {
+                val prepMillis = millisUntil(exercisePrepTimestamp)
+                if (prepMillis <= 0L) {
+                    // prep finished, start the actual hold timer
+                    ticked.copy(
+                        exercisePrepTimestamp = null,
+                        exercisePrepSecs = null,
+                        exerciseTimerTimestamp = now.plusSeconds(exerciseTimerTotalSecs ?: 0L)
+                    )
+                } else {
+                    // ceiling so the countdown reads 3, 2, 1 and never touches 0
+                    ticked.copy(exercisePrepSecs = (prepMillis + 999) / 1000)
+                }
+            }
+            exerciseTimerTimestamp != null -> {
+                val timerDiffMillis = millisUntil(exerciseTimerTimestamp)
+                val timerMillis = max(0L, timerDiffMillis)
+                ticked.copy(
+                    exerciseTimerSecs = timerMillis / 1000,
+                    exerciseTimerProgress = timerMillis.toFloat() / secsToDivisor(exerciseTimerTotalSecs),
+                    // once the hold timer reaches 0, keep counting up (stopwatch) instead of stopping
+                    exerciseStopwatchSecs = if (timerDiffMillis <= 0L) -timerDiffMillis / 1000 else null
+                )
+            }
+            else -> ticked.copy(
+                exercisePrepSecs = null,
+                exerciseTimerSecs = null,
+                exerciseTimerProgress = 0f,
+                exerciseStopwatchSecs = null
+            )
+        }
+    }
+
+    // total duration in millis, never 0 as progress gets divided by it
+    private fun secsToDivisor(secs: Long?): Float =
+        secs?.times(1000L)?.toFloat()?.takeIf { it != 0f } ?: 1f
 }

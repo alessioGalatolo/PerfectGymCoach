@@ -21,9 +21,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -316,21 +313,6 @@ fun SharedTransitionScope.SinglePaneWorkout(
         darkTheme = useDarkTheme,
         scrollState = scrollState,
     ) { currentBottomPadding ->
-        val progressAnim = animateFloatAsState(
-            targetValue = currentExerciseState.restProgress,
-            animationSpec = tween(
-                500, // rest progress gets updated every 500 millis, slowly progress
-                easing = LinearEasing
-            ),
-        )
-        val exerciseTimerProgressAnim = animateFloatAsState(
-            targetValue = currentExerciseState.exerciseTimerProgress,
-            animationSpec = tween(
-                500, // exercise timer progress gets updated every 500 millis, slowly progress
-                easing = LinearEasing
-            ),
-        )
-
         /*
         Bottom padding can become 0.dp when scrolling pager as it makes bottomBar disappear
         This would cause some content to shift abruptly and that is not desirable
@@ -357,8 +339,8 @@ fun SharedTransitionScope.SinglePaneWorkout(
             workoutState = workoutState,
             bottomPadding = bottomPadding,
             fabHeight = fabHeight,
-            restCounterProgress = progressAnim.value,
-            exerciseTimerCounterProgress = exerciseTimerProgressAnim.value,
+            restCounterProgress = currentExerciseState.restProgress,
+            exerciseTimerCounterProgress = currentExerciseState.exerciseTimerProgress,
             showTitle = true,
             title = title,
             addSet = { viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise) },

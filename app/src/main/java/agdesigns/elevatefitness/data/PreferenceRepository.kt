@@ -22,6 +22,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -37,10 +38,15 @@ class PreferenceRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     @param:ApplicationContext private val context: Context
 ) {
+    // dataStore.data emits on every edit of any preference: only notify collectors of this one if
+    // its value actually changed
+    private fun <T> preferenceFlow(read: (Preferences) -> T): Flow<T> =
+        dataStore.data.map { read(it) }.distinctUntilChanged()
+
     /*
      * DATA STORE (SETTINGS)
      */
-    fun getCurrentPlan(): Flow<Long?> = dataStore.data.map{ it[PrefKeys.currentPlan] }
+    fun getCurrentPlan(): Flow<Long?> = preferenceFlow { it[PrefKeys.currentPlan] }
 
     suspend fun setCurrentPlanIfNone(planId: Long, overrideValue: Boolean){
         dataStore.edit {
@@ -52,7 +58,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getUserWeight(): Flow<Float> = dataStore.data.map{
+    fun getUserWeight(): Flow<Float> = preferenceFlow {
         it[PrefKeys.userWeight] ?: 60f
     }
 
@@ -63,7 +69,7 @@ class PreferenceRepository @Inject constructor(
         }
     }
 
-    fun getWeightRecordDate(): Flow<ZonedDateTime> = dataStore.data.map{
+    fun getWeightRecordDate(): Flow<ZonedDateTime> = preferenceFlow {
         it[PrefKeys.userWeightRecord]?.let {
             ZonedDateTime.ofInstant(
                 Instant.ofEpochSecond(it),
@@ -86,7 +92,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getUserHeight(): Flow<Float> = dataStore.data.map{
+    fun getUserHeight(): Flow<Float> = preferenceFlow {
         it[PrefKeys.userHeight] ?: 170f
     }
 
@@ -96,7 +102,7 @@ class PreferenceRepository @Inject constructor(
 
 
     @Deprecated("Use getUserBirthday instead")
-    fun getUserYear(): Flow<Int> = dataStore.data.map{
+    fun getUserYear(): Flow<Int> = preferenceFlow {
         it[PrefKeys.userAgeYear] ?: 2000
     }
 
@@ -105,7 +111,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.userAgeYear] = newYear
     }
 
-    fun getUserBirthday(): Flow<ZonedDateTime> = dataStore.data.map{
+    fun getUserBirthday(): Flow<ZonedDateTime> = preferenceFlow {
         it[PrefKeys.userBirthday]?.let {
             ZonedDateTime.ofInstant(
                 Instant.ofEpochSecond(it),
@@ -128,7 +134,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getUserSex(): Flow<Sex> = dataStore.data.map{
+    fun getUserSex(): Flow<Sex> = preferenceFlow {
         Sex.fromResKey(it[PrefKeys.userSex])
     }
 
@@ -136,7 +142,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.userSex] = newSex.nameResKey
     }
 
-    fun getTheme(): Flow<Theme> = dataStore.data.map{
+    fun getTheme(): Flow<Theme> = preferenceFlow {
         Theme.fromResKey(it[PrefKeys.theme])
     }
 
@@ -145,7 +151,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getUserName(): Flow<String> = dataStore.data.map{
+    fun getUserName(): Flow<String> = preferenceFlow {
         it[PrefKeys.userName] ?: ""
     }
 
@@ -154,7 +160,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getDontWantNotificationAccess(): Flow<Boolean> = dataStore.data.map{
+    fun getDontWantNotificationAccess(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.dontWantNotificationAccess] ?: false
     }
 
@@ -164,7 +170,7 @@ class PreferenceRepository @Inject constructor(
 
 
 
-    fun getDontWantOngoingWorkoutNotification(): Flow<Boolean> = dataStore.data.map{
+    fun getDontWantOngoingWorkoutNotification(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.dontWantOngoingWorkoutNotification] ?: false
     }
 
@@ -173,7 +179,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getImperialSystem(): Flow<Boolean> = dataStore.data.map{
+    fun getImperialSystem(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.imperialSystem] ?: false
     }
 
@@ -182,7 +188,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getBodyweightIncrement(): Flow<Float> = dataStore.data.map{
+    fun getBodyweightIncrement(): Flow<Float> = preferenceFlow {
         it[PrefKeys.incrementBodyweight] ?: 2.5f
     }
 
@@ -191,7 +197,7 @@ class PreferenceRepository @Inject constructor(
     }
 
 
-    fun getBarbellIncrement(): Flow<Float> = dataStore.data.map{
+    fun getBarbellIncrement(): Flow<Float> = preferenceFlow {
         it[PrefKeys.incrementBarbell] ?: 2.5f
     }
 
@@ -201,20 +207,20 @@ class PreferenceRepository @Inject constructor(
 
 
 
-    fun getDumbbellIncrement(): Flow<Float> = dataStore.data.map{ it[PrefKeys.incrementDumbbell] ?: 2f }
+    fun getDumbbellIncrement(): Flow<Float> = preferenceFlow { it[PrefKeys.incrementDumbbell] ?: 2f }
 
     suspend fun setDumbbellIncrement(newValue: Float) = dataStore.edit { it[PrefKeys.incrementDumbbell] = newValue }
 
-    fun getMachineIncrement(): Flow<Float> = dataStore.data.map{ it[PrefKeys.incrementMachine] ?: 5f }
+    fun getMachineIncrement(): Flow<Float> = preferenceFlow { it[PrefKeys.incrementMachine] ?: 5f }
 
     suspend fun setMachineIncrement(newValue: Float) = dataStore.edit { it[PrefKeys.incrementMachine] = newValue }
 
-    fun getCableIncrement(): Flow<Float> = dataStore.data.map{ it[PrefKeys.incrementCable] ?: 2.5f }
+    fun getCableIncrement(): Flow<Float> = preferenceFlow { it[PrefKeys.incrementCable] ?: 2.5f }
 
     suspend fun setCableIncrement(newValue: Float) = dataStore.edit { it[PrefKeys.incrementCable] = newValue }
 
 
-    fun getCurrentWorkout(): Flow<Long?> = dataStore.data.map{ it[PrefKeys.currentWorkout] }
+    fun getCurrentWorkout(): Flow<Long?> = preferenceFlow { it[PrefKeys.currentWorkout] }
 
     suspend fun setCurrentWorkout(newValue: Long?) = dataStore.edit {
         if (newValue == null)
@@ -225,7 +231,7 @@ class PreferenceRepository @Inject constructor(
 
 
 
-    fun getLanguage(): Flow<String?> = dataStore.data.map{ it[PrefKeys.language] }
+    fun getLanguage(): Flow<String?> = preferenceFlow { it[PrefKeys.language] }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     suspend fun setLanguage(newValue: String) {
@@ -241,7 +247,7 @@ class PreferenceRepository @Inject constructor(
         dataStore.edit { it.remove(PrefKeys.language) }
     }
 
-    fun getLockHorizontalScroll(): Flow<Boolean> = dataStore.data.map{
+    fun getLockHorizontalScroll(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.lockHorizontalScroll] ?: false
     }
 
@@ -249,7 +255,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.lockHorizontalScroll] = newValue
     }
 
-    fun getAutoOpenWear(): Flow<Boolean> = dataStore.data.map{
+    fun getAutoOpenWear(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.autoOpenWear] ?: true
     }
 
@@ -257,7 +263,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.autoOpenWear] = newValue
     }
 
-    fun getCrashReporting(): Flow<Boolean> = dataStore.data.map {
+    fun getCrashReporting(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.crashReporting] ?: true
     }
 
@@ -265,7 +271,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.crashReporting] = newValue
     }
 
-    fun getHealthConnectBackfillOffered(): Flow<Boolean> = dataStore.data.map {
+    fun getHealthConnectBackfillOffered(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.healthConnectBackfillOffered] ?: false
     }
 
@@ -273,7 +279,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.healthConnectBackfillOffered] = newValue
     }
 
-    fun getSuggestRepsWeight(): Flow<Boolean> = dataStore.data.map {
+    fun getSuggestRepsWeight(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.suggestRepsWeight] ?: true
     }
 
@@ -281,7 +287,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.suggestRepsWeight] = newValue
     }
 
-    fun getSuggestWorkoutModifications(): Flow<Boolean> = dataStore.data.map {
+    fun getSuggestWorkoutModifications(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.suggestWorkoutModifications] ?: true
     }
 
@@ -289,7 +295,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.suggestWorkoutModifications] = newValue
     }
 
-    fun getInRestHints(): Flow<Boolean> = dataStore.data.map {
+    fun getInRestHints(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.inRestHints] ?: true
     }
 
@@ -297,7 +303,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.inRestHints] = newValue
     }
 
-    fun getTempoRomTracking(): Flow<Boolean> = dataStore.data.map {
+    fun getTempoRomTracking(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.tempoRomTracking] ?: false
     }
 
@@ -305,7 +311,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.tempoRomTracking] = newValue
     }
 
-    fun getDeveloperMode(): Flow<Boolean> = dataStore.data.map {
+    fun getDeveloperMode(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.developerMode] ?: false
     }
 
@@ -313,7 +319,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.developerMode] = newValue
     }
 
-    fun getRecordSensorData(): Flow<Boolean> = dataStore.data.map {
+    fun getRecordSensorData(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.recordSensorData] ?: false
     }
 
@@ -321,7 +327,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.recordSensorData] = newValue
     }
 
-    fun getSmartRest(): Flow<Boolean> = dataStore.data.map {
+    fun getSmartRest(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.smartRest] ?: false
     }
 
@@ -329,7 +335,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.smartRest] = newValue
     }
 
-    fun getSmartRestParams(): Flow<SmartRestParams> = dataStore.data.map {
+    fun getSmartRestParams(): Flow<SmartRestParams> = preferenceFlow {
         val defaults = SmartRestParams()
         SmartRestParams(
             peakLookbackSecs = it[PrefKeys.smartRestPeakLookbackSecs] ?: defaults.peakLookbackSecs,
@@ -352,7 +358,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.smartRestMinDropFromPeak] = newValue.minDropFromPeak
     }
 
-    fun getOnDeviceAi(): Flow<Boolean> = dataStore.data.map {
+    fun getOnDeviceAi(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.onDeviceAi] ?: false
     }
 
@@ -361,7 +367,7 @@ class PreferenceRepository @Inject constructor(
     }
 
     /** Tone of the AI coach, from 0 (very encouraging) to [AI_PERSONALITY_MAX] (very critical). */
-    fun getOnDeviceAiPersonality(): Flow<Int> = dataStore.data.map {
+    fun getOnDeviceAiPersonality(): Flow<Int> = preferenceFlow {
         (it[PrefKeys.onDeviceAiPersonality] ?: AI_PERSONALITY_DEFAULT).coerceIn(0, AI_PERSONALITY_MAX)
     }
 
@@ -369,7 +375,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.onDeviceAiPersonality] = newValue.coerceIn(0, AI_PERSONALITY_MAX)
     }
 
-    fun getWearKeepScreenOn(): Flow<Boolean> = dataStore.data.map {
+    fun getWearKeepScreenOn(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.wearKeepScreenOn] ?: false
     }
 
@@ -377,7 +383,7 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.wearKeepScreenOn] = newValue
     }
 
-    fun getExcludedPlanExercises(): Flow<Set<Long>> = dataStore.data.map {
+    fun getExcludedPlanExercises(): Flow<Set<Long>> = preferenceFlow {
         val raw = it[PrefKeys.excludedPlanExercises] ?: ""
         raw.split(",").mapNotNull { s -> s.toLongOrNull() }.toSet()
     }
@@ -392,7 +398,7 @@ class PreferenceRepository @Inject constructor(
         ids.add(id.toString())
     }
 
-    fun isDismissedPlanChangeReminder(planId: Long): Flow<Boolean> = dataStore.data.map{
+    fun isDismissedPlanChangeReminder(planId: Long): Flow<Boolean> = preferenceFlow {
         val dismissedPlans = it[PrefKeys.dismissedPlanChangeReminders] ?: ""
         dismissedPlans.split(",").contains(planId.toString())
     }
@@ -405,7 +411,7 @@ class PreferenceRepository @Inject constructor(
     }
 
     // last workout (per program) whose recurring modifications were already proposed as permanent
-    fun getReviewedModificationsWorkout(programId: Long): Flow<Long?> = dataStore.data.map {
+    fun getReviewedModificationsWorkout(programId: Long): Flow<Long?> = preferenceFlow {
         val reviewed = it[PrefKeys.reviewedModificationsWorkouts] ?: ""
         reviewed.split(",")
             .map { entry -> entry.split(":") }
