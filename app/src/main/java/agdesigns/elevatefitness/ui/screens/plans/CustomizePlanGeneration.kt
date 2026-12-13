@@ -1,12 +1,13 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.shared.Equipment
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import agdesigns.elevatefitness.ui.common.SelectableCard
 import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesEvent
 import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesViewModel
@@ -14,11 +15,6 @@ import agdesigns.elevatefitness.utils.plus
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,14 +49,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
@@ -155,7 +145,7 @@ fun CustomizePlanGeneration(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            painter = painterResource(sharedR.drawable.ic_close),
                             contentDescription = stringResource(R.string.close_icon)
                         )
                     }
@@ -183,7 +173,7 @@ fun CustomizePlanGeneration(
                         enabled = customSplitIsValid || workoutSplit.value != WorkoutPlanSplit.CUSTOM
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Done,
+                            painter = painterResource(sharedR.drawable.ic_check),
                             contentDescription = stringResource(R.string.done_icon)
                         )
                     }
@@ -349,7 +339,7 @@ private fun DifficultySection(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.AutoAwesome,
+                    painter = painterResource(sharedR.drawable.ic_auto_awesome),
                     contentDescription = null,
 //                        modifier = Modifier.size(16.dp)
                 )
@@ -399,7 +389,7 @@ private fun SplitSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.WarningAmber,
+                    painter = painterResource(sharedR.drawable.ic_warning),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(start = 16.dp)
@@ -429,8 +419,8 @@ private fun SplitSection(
                         }
                     },
                     customIcon = when (split) {
-                        WorkoutPlanSplit.CUSTOM -> Icons.Default.Create
-                        WorkoutPlanSplit.AUTO -> Icons.Default.AutoAwesome
+                        WorkoutPlanSplit.CUSTOM -> sharedR.drawable.ic_edit
+                        WorkoutPlanSplit.AUTO -> sharedR.drawable.ic_auto_awesome
                         else -> null
                     }
                 )
@@ -471,7 +461,7 @@ private fun PlanChoiceCard(
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
-    customIcon: ImageVector? = null
+    @DrawableRes customIcon: Int? = null
 ) {
     SelectableCard(
         selected = isSelected,
@@ -501,7 +491,7 @@ private fun PlanChoiceCard(
                 color = MaterialTheme.colorScheme.surfaceBright
             ) {
                 Icon(
-                    imageVector = customIcon,
+                    painter = painterResource(customIcon),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -586,7 +576,7 @@ private fun ExcludeExercisesSection(
                 )
 
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    painter = painterResource(sharedR.drawable.ic_arrow_forward),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -655,7 +645,7 @@ fun ExcludeExercisesScreen(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = null
                         )
                     }
@@ -686,11 +676,11 @@ fun ExcludeExercisesScreen(
                     .padding(horizontal = 16.dp)
                     .padding(vertical = 8.dp),
                 placeholder = { Text(stringResource(R.string.search_exercises_to_exclude)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                leadingIcon = { Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (searchQuery.isNotEmpty()) {
                     {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = null)
+                            Icon(painterResource(sharedR.drawable.ic_close), contentDescription = null)
                         }
                     }
                 } else null,
@@ -705,7 +695,7 @@ fun ExcludeExercisesScreen(
                     modifier = Modifier.padding(horizontal = 8.dp)
                 ) {
                     Icon(
-                        Icons.Default.FitnessCenter,
+                        painterResource(sharedR.drawable.ic_fitness_center),
                         null,
                         modifier = Modifier
                             .size(30.dp)
@@ -736,7 +726,7 @@ fun ExcludeExercisesScreen(
                             leadingIcon = if (equipment == exercisesState.equipToFiler) {
                                 {
                                     Icon(
-                                        Icons.Default.Done,
+                                        painterResource(sharedR.drawable.ic_check),
                                         contentDescription = null,
                                         modifier = Modifier.size(FilterChipDefaults.IconSize)
                                     )
@@ -791,7 +781,7 @@ fun ExcludeExercisesScreen(
                                 leadingIcon = if (muscle == selectedMuscle) {
                                     {
                                         Icon(
-                                            Icons.Default.Done,
+                                            painterResource(sharedR.drawable.ic_check),
                                             contentDescription = null,
                                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                                         )
@@ -920,7 +910,7 @@ fun CustomSplitEditorScreen(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            painter = painterResource(sharedR.drawable.ic_close),
                             contentDescription = stringResource(R.string.close_icon)
                         )
                     }
@@ -937,7 +927,7 @@ fun CustomSplitEditorScreen(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Done,
+                            painter = painterResource(sharedR.drawable.ic_check),
                             contentDescription = stringResource(R.string.done_icon)
                         )
                     }
@@ -992,7 +982,7 @@ fun CustomSplitEditorScreen(
                                         shapes = IconButtonDefaults.shapes()
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Delete,
+                                            painter = painterResource(sharedR.drawable.ic_delete),
                                             contentDescription = null,
     //                                        tint = MaterialTheme.colorScheme.error
                                         )
@@ -1016,7 +1006,7 @@ fun CustomSplitEditorScreen(
                                         leadingIcon = if (isSelected) {
                                             {
                                                 Icon(
-                                                    Icons.Default.Done,
+                                                    painterResource(sharedR.drawable.ic_check),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(FilterChipDefaults.IconSize)
                                                 )
@@ -1040,7 +1030,7 @@ fun CustomSplitEditorScreen(
                                     .padding(horizontal = 8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Add,
+                                    painter = painterResource(sharedR.drawable.ic_add),
                                     contentDescription = null,
                                     modifier = Modifier.size(ButtonDefaults.IconSize)
                                 )

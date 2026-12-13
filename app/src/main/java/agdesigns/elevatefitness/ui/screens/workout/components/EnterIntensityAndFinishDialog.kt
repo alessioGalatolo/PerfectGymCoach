@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -146,7 +146,7 @@ fun SliderWithIndicator(
             if (indicatorPosition != null) {
                 // The pointing icon (e.g., a downward arrow) sitting above the slider
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown, // points down at the slider
+                    painter = painterResource(sharedR.drawable.ic_expand_more), // points down at the slider
                     contentDescription = null,
                     modifier = Modifier
                         .size(indicatorSize)

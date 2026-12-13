@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.ui.common.MeanLineKey
@@ -46,16 +49,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -97,7 +90,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
@@ -196,7 +188,7 @@ fun ExerciseStats(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                painter = painterResource(sharedR.drawable.ic_arrow_back),
                                 contentDescription = stringResource(R.string.go_back_icon)
                             )
                         }
@@ -333,19 +325,19 @@ private fun OverviewTiles(state: ExerciseStatsState, unit: String, wide: Boolean
     val colors = MaterialTheme.colorScheme
     val tiles = listOf(
         StatTile(
-            Icons.Default.CalendarMonth, stringResource(R.string.es_sessions),
+            sharedR.drawable.ic_calendar_month, stringResource(R.string.es_sessions),
             state.totalSessions.toString(), colors.secondaryContainer, colors.onSecondaryContainer
         ),
         StatTile(
-            Icons.Default.EmojiEvents, stringResource(R.string.es_personal_best),
+            sharedR.drawable.ic_trophy, stringResource(R.string.es_personal_best),
             "%.1f %s".format(state.personalBestWeight, unit), colors.tertiaryContainer, colors.onTertiaryContainer
         ),
         StatTile(
-            Icons.Default.Scale, stringResource(R.string.es_total_volume),
+            sharedR.drawable.ic_weight, stringResource(R.string.es_total_volume),
             "%,.0f %s".format(state.totalVolume, unit), colors.surfaceContainerHighest, colors.onSurface
         ),
         StatTile(
-            Icons.Default.FitnessCenter, stringResource(R.string.es_best_1rm),
+            sharedR.drawable.ic_trending_up, stringResource(R.string.es_best_1rm),
             "%.1f %s".format(state.bestOneRepMax, unit), colors.primaryContainer, colors.onPrimaryContainer
         ),
     )
@@ -359,7 +351,7 @@ private fun OverviewTiles(state: ExerciseStatsState, unit: String, wide: Boolean
 }
 
 private class StatTile(
-    val icon: ImageVector,
+    @DrawableRes val icon: Int,
     val label: String,
     val value: String,
     val containerColor: Color,
@@ -381,7 +373,7 @@ private fun ExerciseStatCard(tile: StatTile, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(tile.icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(painterResource(tile.icon), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     tile.label,
@@ -458,12 +450,12 @@ private fun ProgressCard(
                 if (values.size > 1) {
                     val delta = latest - values.first()
                     val (icon, color) = when {
-                        abs(delta) < 0.05f -> Icons.AutoMirrored.Filled.TrendingFlat to MaterialTheme.colorScheme.onSurfaceVariant
-                        delta > 0 -> Icons.AutoMirrored.Filled.TrendingUp to MaterialTheme.colorScheme.primary
-                        else -> Icons.AutoMirrored.Filled.TrendingDown to MaterialTheme.colorScheme.error
+                        abs(delta) < 0.05f -> sharedR.drawable.ic_trending_flat to MaterialTheme.colorScheme.onSurfaceVariant
+                        delta > 0 -> sharedR.drawable.ic_trending_up to MaterialTheme.colorScheme.primary
+                        else -> sharedR.drawable.ic_trending_down to MaterialTheme.colorScheme.error
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+                        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
                             stringResource(
@@ -565,7 +557,7 @@ private fun OneRepMaxFormulaSelector(
                             onSelect(option)
                         },
                         trailingContent = if (selected == option) {
-                            { Icon(Icons.Default.CheckCircle, null) }
+                            { Icon(painterResource(sharedR.drawable.ic_check_circle_filled), null) }
                         } else null,
                         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                         selected = selected == option,

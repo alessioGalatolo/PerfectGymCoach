@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.select_values
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
 import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
 import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
@@ -31,11 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -373,10 +370,10 @@ fun SelectSingleValue(
                         },
                     ) {
                         Icon(
-                            if (useArrowButtons)
-                                Icons.AutoMirrored.Filled.ArrowBack
+                            painterResource(if (useArrowButtons)
+                                sharedR.drawable.ic_arrow_back
                             else
-                                Icons.Default.Remove,
+                                sharedR.drawable.ic_remove),
                             // FIXME: contentDescription
                             contentDescription = stringResource(R.string.remove_icon_minus_reps)
                         )
@@ -450,10 +447,10 @@ fun SelectSingleValue(
                         }
                     ) {
                         Icon(
-                            if (useArrowButtons)
-                                Icons.AutoMirrored.Filled.ArrowForward
+                            painterResource(if (useArrowButtons)
+                                sharedR.drawable.ic_arrow_forward
                             else
-                                Icons.Default.Add,
+                                sharedR.drawable.ic_add),
                             // FIXME: contentDescription
                             contentDescription = stringResource(R.string.add_icon_plus_reps)
                         )

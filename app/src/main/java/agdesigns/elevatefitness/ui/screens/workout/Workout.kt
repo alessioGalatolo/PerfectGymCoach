@@ -1,9 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.workout
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,7 +19,6 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.BarbellType
 import agdesigns.elevatefitness.shared.maybeLbToKg
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExercisesByMuscleDestination
@@ -42,8 +42,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -372,7 +370,7 @@ fun SharedTransitionScope.Workout(
                     navigationIcon = {
                         IconButton(onClick = { navigator.navigateUp() }) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                painter = painterResource(sharedR.drawable.ic_arrow_back),
                                 contentDescription = stringResource(R.string.go_back_icon)
                             )
                         }
@@ -384,7 +382,7 @@ fun SharedTransitionScope.Workout(
                 val items =
                     listOf(
                         FabItemData(
-                            Icons.Default.Add,
+                            sharedR.drawable.ic_add,
                             R.string.empty_workout_add_text,
                         ) {
                             navigator.navigate(
@@ -395,7 +393,7 @@ fun SharedTransitionScope.Workout(
                             )
                         },
                         FabItemData(
-                            Icons.Default.Edit,
+                            sharedR.drawable.ic_edit,
                             R.string.empty_workout_edit_text,
                         ) {
                             navigator.navigate(
@@ -436,13 +434,13 @@ fun SharedTransitionScope.Workout(
                                 checked = fabMenuExpanded,
                                 onCheckedChange = { fabMenuExpanded = !fabMenuExpanded },
                             ) {
-                                val imageVector by remember {
+                                val iconRes by remember {
                                     derivedStateOf {
-                                        if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.Add
+                                        if (checkedProgress > 0.5f) sharedR.drawable.ic_close else sharedR.drawable.ic_add
                                     }
                                 }
                                 Icon(
-                                    painter = rememberVectorPainter(imageVector),
+                                    painter = painterResource(iconRes),
                                     contentDescription = null,
                                     tint = if (fabMenuExpanded)
                                         MaterialTheme.colorScheme.onPrimary
@@ -458,7 +456,7 @@ fun SharedTransitionScope.Workout(
                                 fabMenuExpanded = true
                             }) {
                                 Icon(
-                                    Icons.Default.Add,
+                                    painterResource(sharedR.drawable.ic_add),
                                     stringResource(R.string.add_an_exercise_to_current_workout),
                                 )
                             }
@@ -490,7 +488,7 @@ fun SharedTransitionScope.Workout(
                                 fabMenuExpanded = false
                                 item.onClick()
                             },
-                            icon = { Icon(item.icon, contentDescription = null) },
+                            icon = { Icon(painterResource(item.icon), contentDescription = null) },
                             text = { Text(text = stringResource(item.textResId)) },
                         )
                     }
@@ -498,7 +496,7 @@ fun SharedTransitionScope.Workout(
             })
         { innerPadding ->
             EmptyScreenInfo(
-                Icons.Default.FitnessCenter,
+                sharedR.drawable.ic_fitness_center,
                 R.string.empty_exercises,
                 R.string.empty_exercises,
                 R.string.workout_empty_exercises,
@@ -514,7 +512,7 @@ fun SharedTransitionScope.Workout(
 }
 
 data class FabItemData(
-    val icon: ImageVector,
+    @DrawableRes val icon: Int,
     val textResId: Int,
     val onClick: () -> Unit
 )

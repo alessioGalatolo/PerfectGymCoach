@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,11 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Timer
 import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,7 +85,7 @@ fun EndWorkoutPage(
                         modifier = Modifier.padding(bottom = 4.dp)
                     ) {
                         Icon(
-                            Icons.Filled.Timer,
+                            painterResource(sharedR.drawable.ic_timer),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -138,7 +135,7 @@ fun EndWorkoutPage(
             ) {
                 OutlinedButton(onClick = terminate) {
                     Icon(
-                        Icons.Default.Close,
+                        painterResource(sharedR.drawable.ic_close),
                         stringResource(R.string.close)
                     )
 //                        Spacer(Modifier.width(4.dp))
@@ -156,7 +153,7 @@ fun EndWorkoutPage(
                 ) {
                     Row {
                         Icon(
-                            Icons.Default.Done,
+                            painterResource(sharedR.drawable.ic_check),
                             stringResource(R.string.end_workout)
                         )
                     }
@@ -273,7 +270,7 @@ fun WorkoutIntensityDialog(
                                 onClick = onConfirmClick,
                             ) {
                                 OneHandedActionIndicator(confirmAction) {
-                                    Icon(Icons.Default.Done, confirmLabel)
+                                    Icon(painterResource(sharedR.drawable.ic_check), confirmLabel)
                                 }
                             }
                         },
@@ -313,7 +310,7 @@ fun HeartRate(
                 modifier = Modifier.size(16.dp)
             ) {
                 Icon(
-                    Icons.Filled.Favorite,
+                    painterResource(sharedR.drawable.ic_favorite_filled),
                     contentDescription = null,
                     modifier = Modifier.size(if (ambientMode is AmbientMode.Interactive) size.dp else 12.dp),
                     tint = MaterialTheme.colorScheme.error

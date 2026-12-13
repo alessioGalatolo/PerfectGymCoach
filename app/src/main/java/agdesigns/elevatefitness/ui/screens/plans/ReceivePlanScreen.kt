@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.getNameDescriptionResource
 import agdesigns.elevatefitness.data.db.entity.getPlanDisplayName
@@ -10,10 +12,6 @@ import agdesigns.elevatefitness.ui.navigation.HomeDestination
 import agdesigns.elevatefitness.ui.common.lazyGroupedCard
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -68,7 +66,7 @@ fun ReceivePlanScreen(
                         )
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -95,7 +93,7 @@ fun ReceivePlanScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
-                        Icon(Icons.Default.Check, contentDescription = null)
+                        Icon(painterResource(sharedR.drawable.ic_check), contentDescription = null)
                     }
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.receive_plan_import))
@@ -114,7 +112,7 @@ fun ReceivePlanScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            Icons.Default.ErrorOutline,
+                            painterResource(sharedR.drawable.ic_error),
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.error

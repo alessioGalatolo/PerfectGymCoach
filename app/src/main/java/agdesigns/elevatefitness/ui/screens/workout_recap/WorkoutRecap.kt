@@ -1,12 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,9 +26,6 @@ import agdesigns.elevatefitness.ui.common.InfoDialog
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import agdesigns.elevatefitness.ui.common.CurrentColumnKey
 import agdesigns.elevatefitness.ui.common.ExerciseRecordsList
 import agdesigns.elevatefitness.ui.common.AchievementsCard
@@ -181,7 +176,7 @@ fun WorkoutRecap(
                         },
                         shapes = IconButtonDefaults.shapes()
                 ) {
-                    Icon(Icons.Default.Close, stringResource(R.string.close_icon))
+                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.close_icon))
                 }},
                 modifier = Modifier.clickable {
                     // scroll to top when click on top app bar
@@ -293,7 +288,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.LocalFireDepartment,
+                                                    painterResource(sharedR.drawable.ic_local_fire_department),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -311,7 +306,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.FitnessCenter,
+                                                    painterResource(sharedR.drawable.ic_weight),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -338,7 +333,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.Schedule,
+                                                    painterResource(sharedR.drawable.ic_schedule),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -354,7 +349,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.Repeat,
+                                                    painterResource(sharedR.drawable.ic_repeat),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -830,7 +825,7 @@ fun WorkoutRecap(
 
                                         HealthConnectExportStatus.EXPORTED -> {
                                             Icon(
-                                                Icons.Default.CheckCircle,
+                                                painterResource(sharedR.drawable.ic_check_circle_filled),
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
@@ -1023,7 +1018,7 @@ private fun StatCard(
                     val isGood = if (trendPositiveIsGood) isPositive else !isPositive
                     val trendColor = if (isGood) Color(0xFF2E7D32) else Color(0xFFC62828)
                     Icon(
-                        imageVector = if (isPositive) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
+                        painter = painterResource(if (isPositive) sharedR.drawable.ic_trending_up else sharedR.drawable.ic_trending_down),
                         contentDescription = null,
                         tint = trendColor,
                         modifier = Modifier.size(20.dp)
@@ -1051,7 +1046,7 @@ private fun StatCard(
                 if (onHelpClick != null) {
                     IconButton(onClick = onHelpClick, modifier = Modifier.size(32.dp)) {
                         Icon(
-                            Icons.AutoMirrored.Filled.HelpOutline,
+                            painterResource(sharedR.drawable.ic_help),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -1113,7 +1108,7 @@ private fun HrZoneCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    Icons.Outlined.Favorite,
+                    painterResource(sharedR.drawable.ic_favorite_filled),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
@@ -1231,7 +1226,7 @@ private fun ExerciseHeartRate(heartRates: List<Int>) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    Icons.Outlined.Favorite,
+                    painterResource(sharedR.drawable.ic_favorite_filled),
                     contentDescription = null,
                     tint = lineColor,
                     modifier = Modifier.size(16.dp)
@@ -1354,7 +1349,7 @@ private fun WorkoutAiSummaryCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Icon(painterResource(sharedR.drawable.ic_auto_awesome), contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(R.string.workout_ai_summary_title),

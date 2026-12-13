@@ -1,16 +1,13 @@
 package agdesigns.elevatefitness.ui.screens.home
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.BuildConfig
 
 import android.os.SystemClock
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -132,7 +129,7 @@ fun SharedTransitionScope.Home(
         changePrimaryActionContent (
             if (state.currentPlan == null)
                 PrimaryActionContent(
-                    icon = Icons.Default.Add,
+                    icon = sharedR.drawable.ic_add,
                     labelId = R.string.home_fap_create_plan,
                     onClick = {
                         navigator.navigate(
@@ -142,7 +139,7 @@ fun SharedTransitionScope.Home(
                 )
             else {
                 PrimaryActionContent(
-                    icon = Icons.Default.ContentPaste,
+                    icon = sharedR.drawable.ic_content_paste,
                     labelId = R.string.change_workout_plan,
                     showLabel = true,
                     onClick = {
@@ -174,7 +171,7 @@ fun SharedTransitionScope.Home(
             ShortcutInfoCompat.Builder(context, "start_workout_dyn_${it.programId}")
                 .setShortLabel(getProgramDisplayName(it.name, context))
 //                .setLongLabel(context.getString(R.string.shortcut_start_workout_long))
-                .setIcon(IconCompat.createWithResource(context, R.drawable.weight_icon))
+                .setIcon(IconCompat.createWithResource(context, sharedR.drawable.ic_exercise))
                 .setIntent(Intent(Intent.ACTION_VIEW, "${BuildConfig.PHONE_SCHEME}://workout/${it.programId}".toUri()).apply {
                     setPackage(context.packageName)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -188,7 +185,7 @@ fun SharedTransitionScope.Home(
                 shortcuts.add(0,
                     ShortcutInfoCompat.Builder(context, "start_workout_dyn_${program.programId}")
                         .setShortLabel(getProgramDisplayName(program.name, context))
-                        .setIcon(IconCompat.createWithResource(context, R.drawable.icon_event_upcoming))
+                        .setIcon(IconCompat.createWithResource(context, sharedR.drawable.ic_event_upcoming))
                         .setIntent(
                             Intent(
                                 Intent.ACTION_VIEW,
@@ -218,7 +215,7 @@ fun SharedTransitionScope.Home(
     ) { innerPadding ->
         if (state.currentPlan == null) {
             EmptyScreenInfo(
-                icon = Icons.Default.Home,
+                icon = sharedR.drawable.ic_home,
                 iconDescriptionRes = R.string.home,
                 titleRes = R.string.empty_home,
                 subtitleRes = R.string.empty_home_subtitle
@@ -228,7 +225,7 @@ fun SharedTransitionScope.Home(
             }
         } else if (state.programs?.isEmpty() == true) {
             EmptyScreenInfo(
-                icon = Icons.Outlined.Description,
+                icon = sharedR.drawable.ic_description,
                 iconDescriptionRes = R.string.empty_home_program,
                 titleRes = R.string.empty_no_programs,
                 subtitleRes = R.string.empty_home_program
@@ -423,7 +420,7 @@ fun SharedTransitionScope.Home(
                                 editProgram(currentProgram)
                             }) {
                                 Icon(
-                                    Icons.Outlined.Edit,
+                                    painterResource(sharedR.drawable.ic_edit),
                                     stringResource(R.string.edit_icon_program)
                                 )
                             }
@@ -621,7 +618,7 @@ fun SharedTransitionScope.Home(
                                                 modifier = Modifier.size(36.dp)
                                             ) {
                                                 Icon(
-                                                    Icons.Outlined.Edit,
+                                                    painterResource(sharedR.drawable.ic_edit),
                                                     contentDescription = stringResource(R.string.edit_program_icon),
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                                     modifier = Modifier.size(18.dp)
@@ -641,7 +638,7 @@ fun SharedTransitionScope.Home(
                                                     modifier = Modifier.size(36.dp) // Smaller buttons
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.RocketLaunch,
+                                                        painterResource(sharedR.drawable.ic_rocket_launch),
                                                         contentDescription = stringResource(R.string.quick_start_icon),
                                                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                                         modifier = Modifier.size(18.dp)
@@ -688,7 +685,7 @@ fun SharedTransitionScope.Home(
                                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                                 ) {
                                     Icon(
-                                        Icons.Default.Add,
+                                        painterResource(sharedR.drawable.ic_add),
                                         contentDescription = "",
                                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                         modifier = Modifier.size(24.dp)
@@ -799,7 +796,7 @@ fun PlanChangeReminder(
                 verticalAlignment = Alignment.Top
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Info,
+                    painter = painterResource(sharedR.drawable.ic_info),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(24.dp)
@@ -829,7 +826,7 @@ fun PlanChangeReminder(
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        painter = painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon),
                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -853,7 +850,7 @@ fun PlanChangeReminder(
                     ),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onTertiaryContainer)
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(sharedR.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.create_plan))
                 }
@@ -870,7 +867,7 @@ fun PlanChangeReminder(
                         contentColor = MaterialTheme.colorScheme.onTertiary
                     )
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(sharedR.drawable.ic_auto_awesome), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.generate_plan))
                 }
@@ -909,7 +906,7 @@ fun ResumeWorkoutCard(
                 )
             ) {
                 Icon(
-                    Icons.Default.Close,
+                    painterResource(sharedR.drawable.ic_close),
                     contentDescription = stringResource(R.string.close_icon)
                 )
             }

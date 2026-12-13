@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
 import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
 import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
@@ -20,8 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,7 +79,7 @@ fun CalibrationScreen(
                     modifier = Modifier.padding(horizontal = 24.dp),
                 ) {
                     Icon(
-                        Icons.Default.Check,
+                        painterResource(sharedR.drawable.ic_check),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp),

@@ -161,7 +161,6 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.core.ktx)
-    implementation(libs.compose.icons)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.lifecycle.viewmodel.compose)

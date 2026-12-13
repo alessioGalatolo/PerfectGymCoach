@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.home
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
 import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
 import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
@@ -22,10 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.PhonelinkErase
-import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -152,7 +150,7 @@ fun Home(
                         visible = homeState.incompatibleVersion,
                         icon = {
                             Icon(
-                                Icons.Default.PhonelinkErase,
+                                painterResource(sharedR.drawable.ic_mobile_off),
                                 stringResource(R.string.phone_app_version_incompatible),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(
@@ -246,10 +244,10 @@ fun Home(
                                 ) {
                                     OneHandedActionIndicator(openPhoneAction) {
                                         Icon(
-                                            if (ambientMode is AmbientMode.Interactive)
-                                                Icons.Default.PhoneAndroid
+                                            painterResource(if (ambientMode is AmbientMode.Interactive)
+                                                sharedR.drawable.ic_mobile_filled
                                             else
-                                                Icons.Outlined.PhoneAndroid,
+                                                sharedR.drawable.ic_mobile),
                                             stringResource(R.string.phone_icon)
                                         )
                                     }

@@ -1,10 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
@@ -33,10 +32,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -227,7 +222,7 @@ fun SharedTransitionScope.ExercisePages(
                     enabled = horizontalPagerState.currentPage > 0,
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        painterResource(sharedR.drawable.ic_arrow_back),
                         stringResource(R.string.arrowback_icon_previous_ex)
                     )
                 }
@@ -251,7 +246,7 @@ fun SharedTransitionScope.ExercisePages(
                     }
                     val animatedRotation by animateFloatAsState(if (exercisesOverviewSheetOpen) 180f else 0f)
                     Icon(
-                        Icons.Default.ExpandMore,
+                        painterResource(sharedR.drawable.ic_expand_more),
                         contentDescription = null,
                         modifier = Modifier
                             .size(20.dp)
@@ -272,7 +267,7 @@ fun SharedTransitionScope.ExercisePages(
                     modifier = Modifier
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
+                        painterResource(sharedR.drawable.ic_arrow_forward),
                         stringResource(R.string.arrowforward_icon_next_ex)
                     )
                 }
@@ -621,7 +616,7 @@ fun ExercisePage(
             IconButton(
                 onClick = toggleInfoDialog
             ) {
-                Icon(Icons.Outlined.Info, stringResource(R.string.info_icon_ex_desc))
+                Icon(painterResource(sharedR.drawable.ic_info), stringResource(R.string.info_icon_ex_desc))
             }
             if (supersetWith != null) {
                 Text(
@@ -929,7 +924,7 @@ fun SuggestModificationCard(
                     )
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon)
                     )
                 }
@@ -1031,7 +1026,7 @@ fun SuggestBodyweightUpdate(
                     )
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon)
                     )
                 }
@@ -1124,7 +1119,7 @@ fun HistoricRecord(
                             Text((index + 1 - warmupSets).toString())
                         } else if (record.setTypes?.getOrNull(index) == SetType.AWESOME) {
                             Icon(
-                                Icons.Default.AutoAwesome,
+                                painterResource(sharedR.drawable.ic_auto_awesome),
                                 stringResource(SetType.AWESOME.displayRes)
                             )
                         } else {
@@ -1224,28 +1219,28 @@ fun ExerciseSettingsMenu(
         contents = buildList {
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Edit,
+                    icon = sharedR.drawable.ic_edit,
                     label = stringResource(R.string.replace_exercise),
                     onClick = changeExercise
                 )
             )
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Delete,
+                    icon = sharedR.drawable.ic_delete,
                     label = stringResource(R.string.skip_exercise_this_workout_only),
                     onClick = removeExercise
                 )
             )
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Add,
+                    icon = sharedR.drawable.ic_add,
                     label = stringResource(R.string.add_another_exercise),
                     onClick = addExercise
                 )
             )
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Timeline,
+                    icon = sharedR.drawable.ic_timeline,
                     label = stringResource(R.string.view_exercise_history_and_stats),
                     onClick = viewStatistics
                 )
@@ -1253,7 +1248,7 @@ fun ExerciseSettingsMenu(
             if (mediaControlsDismissed) {
                 add(
                     IconAndLabel(
-                        icon = Icons.Outlined.PlayArrow,
+                        icon = sharedR.drawable.ic_play_arrow_filled,
                         label = stringResource(R.string.show_media_controls),
                         onClick = showMediaControls
                     )
@@ -1338,16 +1333,18 @@ fun BarbellSelector(
                         text = { Text(optionText) },
                         leadingIcon = {
                             Icon(
-                                imageVector = if (option == BarbellType.OTHER)
-                                    Icons.Rounded.Edit
-                                else
-                                    Icons.Rounded.FitnessCenter,
+                                painter = painterResource(
+                                    if (option == BarbellType.OTHER)
+                                        sharedR.drawable.ic_edit
+                                    else
+                                        sharedR.drawable.ic_fitness_center
+                                ),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                         },
                         trailingContent = if (isSelected) {
-                            { Icon(Icons.Default.CheckCircle, contentDescription = null) }
+                            { Icon(painterResource(sharedR.drawable.ic_check_circle_filled), contentDescription = null) }
                         } else null,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -1450,7 +1447,7 @@ fun WorkoutRepsWeightRow(
                     if (setType == SetType.NORMAL) {
                         Text((setCount + 1 - totalWarmupSets).toString())
                     } else if (setType == SetType.AWESOME) {
-                        Icon(setType.icon, null)
+                        Icon(painterResource(setType.icon), null)
                     } else {
                         Text(stringResource(setType.displayRes).first().uppercase())
                     }
@@ -1467,7 +1464,7 @@ fun WorkoutRepsWeightRow(
                         text = { Text(stringResource(type.displayRes)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = type.icon,
+                                painter = painterResource(type.icon),
                                 contentDescription = null
                             )
                         },
@@ -1479,7 +1476,7 @@ fun WorkoutRepsWeightRow(
                         selected = type == setType,
                         trailingContent = if (type == setType) {
                             {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null)
+                                Icon(painterResource(sharedR.drawable.ic_check_circle_filled), contentDescription = null)
                             }
                         } else null,
                         shapes = MenuDefaults.itemShape(menuIndex, SetType.visibleEntries.size)
@@ -1499,7 +1496,7 @@ fun WorkoutRepsWeightRow(
                 placeholder = Placeholder(16.sp, 16.sp, PlaceholderVerticalAlign.Center)
             ) {
                 Icon(
-                    imageVector = Icons.Default.AutoAwesome,
+                    painter = painterResource(sharedR.drawable.ic_auto_awesome),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = textColor
@@ -1604,7 +1601,7 @@ fun WorkoutOverviewListItem(
                 )
                 if (selected) {
                     Icon(
-                        Icons.Default.CheckCircle,
+                        painterResource(sharedR.drawable.ic_check_circle_filled),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -1685,7 +1682,7 @@ fun LazyListScope.exercisesOverviewItems(
                     modifier = Modifier.padding(8.dp)
                 ) {
                     Icon(
-                        Icons.Default.DoneAll,
+                        painterResource(sharedR.drawable.ic_done_all),
                         contentDescription = null,
                         tint = if (selected)
                             MaterialTheme.colorScheme.onSecondaryContainer

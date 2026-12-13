@@ -1,9 +1,10 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import androidx.compose.ui.res.painterResource
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.utils.largeLandscapeDirective
@@ -53,7 +54,7 @@ import kotlin.collections.get
 
 
 data class PrimaryActionContent(
-    val icon: ImageVector,
+    @DrawableRes val icon: Int,
     val labelId: Int,
     val showLabel: Boolean = false,
     val onClick: () -> Unit
@@ -149,13 +150,13 @@ fun RootDestinationGraph(
                     icon = {
                         if (selected)
                             Icon(
-                                destination.iconSelected,
+                                painterResource(destination.iconSelected),
                                 contentDescription = stringResource(destination.label) +
                                         stringResource(R.string.bottom_bar_current)
                             )
                         else
                             Icon(
-                                destination.icon,
+                                painterResource(destination.icon),
                                 contentDescription = stringResource(destination.label)
                             )
                     },
@@ -199,7 +200,7 @@ fun RootDestinationGraph(
                                 modifier = fabModifier
                             ) {
                                 Icon(
-                                    imageVector = content.icon,
+                                    painter = painterResource(content.icon),
                                     contentDescription = stringResource(content.labelId),
                                     modifier = Modifier.size(
                                         FloatingActionButtonDefaults.MediumIconSize
@@ -211,7 +212,7 @@ fun RootDestinationGraph(
                                 text = { Text(stringResource(content.labelId)) },
                                 icon = {
                                     Icon(
-                                        imageVector = content.icon,
+                                        painter = painterResource(content.icon),
                                         contentDescription = stringResource(content.labelId),
                                         modifier = Modifier.size(
                                             FloatingActionButtonDefaults.MediumIconSize
@@ -234,7 +235,7 @@ fun RootDestinationGraph(
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.navigation_rail_item_padding))
                         ) {
                             Icon(
-                                imageVector = content.icon,
+                                painter = painterResource(content.icon),
                                 contentDescription = stringResource(content.labelId),
                                 modifier = Modifier.size(
                                     FloatingActionButtonDefaults.MediumIconSize
@@ -250,7 +251,7 @@ fun RootDestinationGraph(
                             onClick = { content.onClick() },
                             icon = {
                                 Icon(
-                                    imageVector = content.icon,
+                                    painter = painterResource(content.icon),
                                     contentDescription = null,
                                 )
                             },

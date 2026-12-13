@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
 import agdesigns.elevatefitness.presentation.screens.common.MorphPolygonShape
@@ -34,10 +36,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.PlusOne
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -285,7 +283,7 @@ fun Rest(
                                 confirmingSkip = false
                                 onAddSet()
                             },
-                            icon = Icons.Default.PlusOne,
+                            icon = sharedR.drawable.ic_exposure_plus_1,
                             contentDescription = stringResource(R.string.add_set),
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -324,7 +322,7 @@ fun Rest(
                         ) {
                         if (confirmingSkip) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                painter = painterResource(sharedR.drawable.ic_close),
                                 contentDescription = stringResource(R.string.skip_rest),
                                 tint = contentColor,
                                 modifier = Modifier.size(24.dp)
@@ -352,7 +350,7 @@ fun Rest(
                             confirmingSkip = false
                             onExtendRest()
                         },
-                        icon = Icons.Filled.MoreTime,
+                        icon = sharedR.drawable.ic_more_time,
                         contentDescription = stringResource(R.string.extend_rest),
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )

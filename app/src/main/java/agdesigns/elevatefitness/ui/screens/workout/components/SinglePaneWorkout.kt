@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.Theme
@@ -45,9 +47,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -169,7 +168,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        painter = painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon),
                     )
                 }
@@ -212,7 +211,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                         )
                     ) {
                         Icon(
-                            Icons.Default.DoneAll,
+                            painterResource(sharedR.drawable.ic_done_all),
                             stringResource(R.string.complete_workout),
                         )
                     }

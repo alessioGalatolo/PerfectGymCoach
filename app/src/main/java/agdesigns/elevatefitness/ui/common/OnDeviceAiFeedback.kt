@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.AI_PERSONALITY_MAX
 import androidx.compose.animation.AnimatedContent
@@ -18,10 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -89,7 +87,7 @@ fun OnDeviceAiFeedback(
             )
             IconButton(onClick = regenerate) {
                 Icon(
-                    Icons.Rounded.Refresh,
+                    painterResource(sharedR.drawable.ic_refresh),
                     contentDescription = stringResource(R.string.ai_feedback_regenerate)
                 )
             }
@@ -101,7 +99,7 @@ fun OnDeviceAiFeedback(
                 }
             ) {
                 Icon(
-                    if (disliked) Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                    painterResource(if (disliked) sharedR.drawable.ic_thumb_down_filled else sharedR.drawable.ic_thumb_down),
                     contentDescription = stringResource(R.string.ai_feedback_dislike)
                 )
             }
@@ -204,7 +202,7 @@ private fun AiFeedbackSuggestion(
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Icon(
-                        Icons.Rounded.Refresh,
+                        painterResource(sharedR.drawable.ic_refresh),
                         contentDescription = null,
                         modifier = Modifier.size(ButtonDefaults.IconSize)
                     )

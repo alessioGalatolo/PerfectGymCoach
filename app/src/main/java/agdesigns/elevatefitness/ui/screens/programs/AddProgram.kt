@@ -1,11 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.programs
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +38,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DriveFileRenameOutline
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -137,7 +133,7 @@ fun SharedTransitionScope.AddProgram(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -151,7 +147,7 @@ fun SharedTransitionScope.AddProgram(
                 },
             ) {
                 Icon(
-                    Icons.Filled.Add,
+                    painterResource(sharedR.drawable.ic_add),
                     contentDescription = stringResource(R.string.add_program),
                     modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
                 )
@@ -160,7 +156,7 @@ fun SharedTransitionScope.AddProgram(
             if (state.programs.isEmpty()) {
                 // if you have no programs
                 EmptyScreenInfo(
-                    Icons.Default.Description,
+                    sharedR.drawable.ic_description,
                     R.string.empty_no_programs,
                     titleRes = R.string.empty_no_programs,
                     subtitleRes = R.string.empty_home_program
@@ -232,7 +228,7 @@ fun SharedTransitionScope.AddProgram(
                                             WorkoutProgramReorder(state.programs[index-1].programId, programEntry.orderInWorkoutPlan)
                                         )))
                                     }, enabled = index > 0) {
-                                        Icon(Icons.Default.ArrowUpward,
+                                        Icon(painterResource(sharedR.drawable.ic_arrow_upward),
                                             stringResource(R.string.move_program_up_info)
                                         )
                                     }
@@ -244,7 +240,7 @@ fun SharedTransitionScope.AddProgram(
                                             WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan+1),
                                             WorkoutProgramReorder(state.programs[index+1].programId, programEntry.orderInWorkoutPlan)
                                         ))) }, enabled = index+1 < state.programs.size) {
-                                        Icon(Icons.Default.ArrowDownward,
+                                        Icon(painterResource(sharedR.drawable.ic_arrow_downward),
                                             stringResource(R.string.move_program_down_info)
                                         )
                                     }
@@ -321,7 +317,7 @@ fun SharedTransitionScope.AddProgram(
                                             IconsWithOverflow(
                                                 contents = listOf(
                                                     IconAndLabel(
-                                                        Icons.Default.PlayCircle,
+                                                        sharedR.drawable.ic_play_circle,
                                                         stringResource(R.string.start_workout),
                                                         onClick = {
                                                             navigator.navigate(
@@ -333,7 +329,7 @@ fun SharedTransitionScope.AddProgram(
                                                         }
                                                     ),
                                                     IconAndLabel(
-                                                        Icons.Outlined.Edit,
+                                                        sharedR.drawable.ic_edit,
                                                         stringResource(R.string.edit),
                                                         onClick = {
                                                             navigator.navigate(
@@ -345,7 +341,7 @@ fun SharedTransitionScope.AddProgram(
                                                         }
                                                     ),
                                                     IconAndLabel(
-                                                        Icons.Outlined.DriveFileRenameOutline,
+                                                        sharedR.drawable.ic_drive_file_rename_outline,
                                                         stringResource(R.string.rename),
 
                                                     ) {
@@ -356,7 +352,7 @@ fun SharedTransitionScope.AddProgram(
                                                         )
                                                     },
                                                     IconAndLabel(
-                                                        Icons.Default.ContentCopy,
+                                                        sharedR.drawable.ic_content_copy,
                                                         stringResource(R.string.duplicate),
                                                     ) {
                                                         viewModel.onEvent(
@@ -366,7 +362,7 @@ fun SharedTransitionScope.AddProgram(
                                                         )
                                                     },
                                                     IconAndLabel(
-                                                        Icons.Outlined.Delete,
+                                                        sharedR.drawable.ic_delete,
                                                         stringResource(R.string.delete),
                                                     ) {
                                                         viewModel.onEvent(ProgramsEvent.DeleteProgram(programEntry.programId))
@@ -416,7 +412,7 @@ private fun PlanAiSummaryCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Icon(painterResource(sharedR.drawable.ic_auto_awesome), contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     stringResource(R.string.plan_ai_summary_title),
@@ -425,7 +421,7 @@ private fun PlanAiSummaryCard(
                 )
                 if (canExpand) {
                     Icon(
-                        if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        painterResource(if (expanded) sharedR.drawable.ic_expand_less else sharedR.drawable.ic_expand_more),
                         contentDescription = stringResource(
                             if (expanded) R.string.plan_ai_summary_hide_guidelines
                             else R.string.plan_ai_summary_show_guidelines

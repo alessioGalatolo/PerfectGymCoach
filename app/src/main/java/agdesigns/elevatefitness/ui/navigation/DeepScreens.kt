@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanDifficulty
@@ -24,8 +25,6 @@ import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesByMuscle
 import agdesigns.elevatefitness.ui.screens.view_exercises.ViewExercises
 import agdesigns.elevatefitness.ui.screens.workout_recap.WorkoutRecap
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.ui.unit.Dp
@@ -154,7 +153,7 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             sceneKey = ProgramDetailSceneKey,
             detailPlaceholder = {
                 EmptyScreenInfo(
-                    Icons.Default.Description,
+                    sharedR.drawable.ic_description,
                     R.string.no_programs_selected,
                     titleRes = R.string.no_programs_selected,
                     subtitleRes = R.string.no_programs_selected_info

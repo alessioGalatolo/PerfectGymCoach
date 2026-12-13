@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.common
 
+import androidx.compose.ui.res.painterResource
+import androidx.annotation.DrawableRes
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
@@ -137,7 +138,7 @@ fun ControlButtonRow(
 @Composable
 fun ControlIconButton(
     onClick: () -> Unit,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -172,7 +173,7 @@ fun ControlIconButton(
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             val iconContent = @Composable {
-                Icon(icon, contentDescription, Modifier.size(iconSize), tint = contentColor)
+                Icon(painterResource(icon), contentDescription, Modifier.size(iconSize), tint = contentColor)
             }
             if (gestureAction != null) {
                 OneHandedActionIndicator(gestureAction, content = iconContent)

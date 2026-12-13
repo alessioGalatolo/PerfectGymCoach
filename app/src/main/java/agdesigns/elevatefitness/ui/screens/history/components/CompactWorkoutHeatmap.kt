@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.screens.history.HeatmapWeek
 import agdesigns.elevatefitness.ui.screens.history.HeatmapYear
@@ -15,9 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,7 +94,7 @@ fun CompactWorkoutHeatmap(
                 enabled = previousWeek != null
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    painterResource(sharedR.drawable.ic_chevron_left),
                     contentDescription = stringResource(R.string.previous_month)
                 )
             }
@@ -133,7 +132,7 @@ fun CompactWorkoutHeatmap(
                 enabled = nextWeek != null
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    painterResource(sharedR.drawable.ic_chevron_right),
                     contentDescription = stringResource(R.string.next_month)
                 )
             }

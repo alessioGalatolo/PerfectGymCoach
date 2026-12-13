@@ -1,11 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.history
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,18 +36,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharedFlow
@@ -103,7 +94,7 @@ fun History(
     }
     if (state.mainList.isEmpty()) {
         EmptyScreenInfo(
-            icon = Icons.Default.History,
+            icon = sharedR.drawable.ic_history,
             iconDescriptionRes = R.string.empty_history_icon,
             titleRes = R.string.empty_history,
             subtitleRes = R.string.start_your_fitness_journey_today
@@ -148,7 +139,7 @@ fun History(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.CalendarToday,
+                                        painter = painterResource(sharedR.drawable.ic_calendar_today),
                                         contentDescription = stringResource(R.string.year_icon),
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(24.dp)
@@ -233,10 +224,10 @@ fun History(
                                     (listItem.workout.durationSeconds / 60).toInt()
                                 )
                                 val stats = listOf(
-                                    Triple(Icons.Default.FitnessCenter, volumeLabel, volumeValue),
-                                    Triple(Icons.Default.Repeat, setsLabel, listItem.workout.totalSets.toString()),
-                                    Triple(Icons.Default.LocalFireDepartment, caloriesLabel, caloriesValue),
-                                    Triple(Icons.Default.Schedule, durationLabel, durationValue),
+                                    Triple(sharedR.drawable.ic_weight, volumeLabel, volumeValue),
+                                    Triple(sharedR.drawable.ic_repeat, setsLabel, listItem.workout.totalSets.toString()),
+                                    Triple(sharedR.drawable.ic_local_fire_department, caloriesLabel, caloriesValue),
+                                    Triple(sharedR.drawable.ic_schedule, durationLabel, durationValue),
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     stats.chunked(if (compactStats) 2 else 4).forEach { rowStats ->
@@ -314,7 +305,7 @@ private fun MonthHeader(summary: MonthSummary, useImperialSystem: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.DateRange,
+            painter = painterResource(sharedR.drawable.ic_date_range),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp)
@@ -367,7 +358,7 @@ private fun BreakMarker(days: Long) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Bedtime,
+                    painter = painterResource(sharedR.drawable.ic_bedtime),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
@@ -409,7 +400,7 @@ private fun PlanChangeMarker(planChange: PlanChange, onPlanClick: (Long) -> Unit
         ) {
             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 PlanChangeRow(
-                    icon = Icons.Default.ArrowUpward,
+                    icon = sharedR.drawable.ic_arrow_upward,
                     text = stringResource(
                         R.string.plan_change_new,
                         getPlanDisplayName(planChange.toPlanName)
@@ -417,7 +408,7 @@ private fun PlanChangeMarker(planChange: PlanChange, onPlanClick: (Long) -> Unit
                     onClick = { onPlanClick(planChange.toPlanId) }
                 )
                 PlanChangeRow(
-                    icon = Icons.Default.ArrowDownward,
+                    icon = sharedR.drawable.ic_arrow_downward,
                     text = stringResource(
                         R.string.plan_change_old,
                         getPlanDisplayName(planChange.fromPlanName)
@@ -434,7 +425,7 @@ private fun PlanChangeMarker(planChange: PlanChange, onPlanClick: (Long) -> Unit
 }
 
 @Composable
-private fun PlanChangeRow(icon: ImageVector, text: String, onClick: () -> Unit) {
+private fun PlanChangeRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .clickable(onClick = onClick)
@@ -442,7 +433,7 @@ private fun PlanChangeRow(icon: ImageVector, text: String, onClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.size(16.dp)
@@ -461,7 +452,7 @@ private fun PlanChangeRow(icon: ImageVector, text: String, onClick: () -> Unit) 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatCard(
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     label: String,
     value: String,
     modifier: Modifier = Modifier
@@ -476,7 +467,7 @@ private fun StatCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(icon),
                 contentDescription = label,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)

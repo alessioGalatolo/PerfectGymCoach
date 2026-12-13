@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.BuildConfig
 
 import agdesigns.elevatefitness.R
@@ -17,10 +19,6 @@ import agdesigns.elevatefitness.presentation.screens.workout.components.WorkoutP
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -166,7 +164,7 @@ fun Workout(
                 },
             ) {
                 Icon(
-                    Icons.Default.Done,
+                    painterResource(sharedR.drawable.ic_check),
                     stringResource(R.string.other_app_exercise_confirm)
                 )
             }
@@ -180,7 +178,7 @@ fun Workout(
                 },
             ) {
                 Icon(
-                    Icons.Default.Close,
+                    painterResource(sharedR.drawable.ic_close),
                     stringResource(R.string.close)
                 )
             }
@@ -326,7 +324,7 @@ fun Workout(
                 ) {
                     OneHandedActionIndicator(doneAction) {
                         Icon(
-                            Icons.Default.Check,
+                            painterResource(sharedR.drawable.ic_check),
                             contentDescription = doneLabel
                         )
                     }

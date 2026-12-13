@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
@@ -74,12 +76,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -300,7 +296,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                         )
                                     ) {
-                                        Icon(Icons.Filled.Close, stringResource(R.string.close_icon))
+                                        Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.close_icon))
                                     }
                                 }
                             }
@@ -493,7 +489,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                         )
                                                     ) {
                                                         Icon(
-                                                            Icons.Default.DoneAll,
+                                                            painterResource(sharedR.drawable.ic_done_all),
                                                             stringResource(R.string.complete_workout),
                                                         )
                                                     }
@@ -605,7 +601,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     viewModel.onEvent(WorkoutEvent.StartWorkout)
                                                 }) {
                                                     Icon(
-                                                        Icons.Default.PlayArrow,
+                                                        painterResource(sharedR.drawable.ic_play_arrow_filled),
                                                         stringResource(R.string.start_workout)
                                                     )
                                                 }
@@ -615,7 +611,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     onClick = completeWorkout
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.DoneAll,
+                                                        painterResource(sharedR.drawable.ic_done_all),
                                                         stringResource(R.string.complete_workout)
                                                     )
                                                 }
@@ -631,7 +627,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     }
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.SkipNext,
+                                                        painterResource(sharedR.drawable.ic_skip_next_filled),
                                                         stringResource(R.string.next_exercise)
                                                     )
                                                 }
@@ -643,7 +639,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     onClick = completeSet
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.Done,
+                                                        painterResource(sharedR.drawable.ic_check),
                                                         stringResource(R.string.complete_set)
                                                     )
                                                 }

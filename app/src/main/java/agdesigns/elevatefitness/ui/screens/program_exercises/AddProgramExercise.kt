@@ -1,13 +1,12 @@
 package agdesigns.elevatefitness.ui.screens.program_exercises
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -128,7 +127,7 @@ fun SharedTransitionScope.AddProgramExercise(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -144,7 +143,7 @@ fun SharedTransitionScope.AddProgramExercise(
                 },
                 icon = {
                     Icon(
-                        Icons.Default.Search,
+                        painterResource(sharedR.drawable.ic_search),
                         contentDescription = stringResource(R.string.add_exercise),
                     )
                 },
@@ -174,7 +173,7 @@ fun SharedTransitionScope.AddProgramExercise(
             if (state.programExercises.isEmpty()) {
                 // if you have no exercises
                 EmptyScreenInfo(
-                    Icons.Filled.FitnessCenter,
+                    sharedR.drawable.ic_fitness_center,
                     R.string.empty_exercises,
                     titleRes = R.string.empty_exercises,
                     subtitleRes = R.string.empty_exercises_desc
@@ -241,7 +240,7 @@ fun SharedTransitionScope.AddProgramExercise(
                                         }
                                     ) {
                                         Icon(
-                                            Icons.Default.Add,
+                                            painterResource(sharedR.drawable.ic_add),
                                             contentDescription = stringResource(R.string.add_here),
                                         )
                                         Spacer(
@@ -360,10 +359,10 @@ fun SupersetSelection(
             scale.animateTo(if (linked) 1.1f else 1f)
         }
         Icon(
-            if (linked)
-                Icons.Default.Link
+            painterResource(if (linked)
+                sharedR.drawable.ic_link
             else
-                Icons.Default.LinkOff,
+                sharedR.drawable.ic_link_off),
             stringResource(if (linked) R.string.superset else R.string.superset_off),
             Modifier
                 .scale(scale.value)

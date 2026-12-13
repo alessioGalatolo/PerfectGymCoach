@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
@@ -29,13 +30,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -286,7 +280,7 @@ fun ExercisePage(
                 leftButton = {
                     ControlIconButton(
                         onClick = onPrevious,
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        icon = sharedR.drawable.ic_arrow_back,
                         contentDescription = stringResource(R.string.go_to_previous_exercise),
                         modifier = Modifier.fillMaxSize(),
                         enabled = hasPrevious
@@ -295,7 +289,7 @@ fun ExercisePage(
                 rightButton = {
                     ControlIconButton(
                         onClick = onNext,
-                        icon = Icons.AutoMirrored.Filled.ArrowForward,
+                        icon = sharedR.drawable.ic_arrow_forward,
                         contentDescription = stringResource(R.string.go_to_next_exercise),
                         modifier = Modifier.fillMaxSize(),
                         enabled = hasNext
@@ -442,7 +436,7 @@ fun ExercisePage(
                                     MaterialTheme.colorScheme.onPrimary
                                 OneHandedActionIndicator(mainAction, tint = iconTint) {
                                 Icon(
-                                    if (isDurationBased && !timerStarted) Icons.Default.Timer else Icons.Default.Done,
+                                    painterResource(if (isDurationBased && !timerStarted) sharedR.drawable.ic_timer else sharedR.drawable.ic_check),
                                     modifier = Modifier
                                         .defaultMinSize(
                                             minWidth = IconButtonDefaults.DefaultButtonSize,
@@ -472,7 +466,7 @@ fun ExercisePage(
                                 MaterialTheme.colorScheme.secondary
                             }
                             Icon(
-                                Icons.Default.Link,
+                                painterResource(sharedR.drawable.ic_link),
                                 stringResource(R.string.superset),
                                 tint = if (ambientMode is AmbientMode.Ambient)
                                     MaterialTheme.colorScheme.secondary
@@ -557,7 +551,7 @@ fun ExercisePage(
                     )
                 ) {
                     Icon(
-                        Icons.Default.Done,
+                        painterResource(sharedR.drawable.ic_check),
                         null
                     )
                 }
@@ -585,7 +579,7 @@ fun ExercisePage(
                     )
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        painterResource(sharedR.drawable.ic_close),
                         null
                     )
                 }

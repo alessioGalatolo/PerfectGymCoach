@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.service
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.WearActivity
 import agdesigns.elevatefitness.data.WearRepository
@@ -675,12 +676,12 @@ class WorkoutService: LifecycleService() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(activityPendingIntent)
             .addAction(
-                R.mipmap.ic_launcher_foreground,
+                sharedR.drawable.ic_open_in_new,
                 getString(R.string.launch_activity),
                 activityPendingIntent,
             )
             .addAction(
-                R.mipmap.ic_launcher_foreground, // FIXME: Add icon
+                sharedR.drawable.ic_stop_filled,
                 getString(R.string.stop_workout_notification_text),
                 servicePendingIntent,
             )

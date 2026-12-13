@@ -142,7 +142,6 @@ dependencies {
     implementation(libs.wear.phone.interactions)
 
     implementation(libs.wear.compose.ui.tooling)
-    implementation(libs.compose.icons)
 
     implementation(libs.wear.compose.material3)
     implementation(libs.grpc.stub)

@@ -1,14 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -153,7 +149,7 @@ fun WorkoutBottomBar(
                         enabled = !isPreparing && !timerStarted
                     ) {
                         Icon(
-                            Icons.Filled.PlayArrow,
+                            painterResource(sharedR.drawable.ic_play_arrow_filled),
                             stringResource(R.string.start_exercise_timer)
                         )
                     }
@@ -162,7 +158,7 @@ fun WorkoutBottomBar(
                         enabled = timerRunning || stopwatchActive
                     ) {
                         Icon(
-                            Icons.Filled.Stop,
+                            painterResource(sharedR.drawable.ic_stop_filled),
                             stringResource(R.string.stop_exercise_timer)
                         )
                     }
@@ -171,7 +167,7 @@ fun WorkoutBottomBar(
                         enabled = isPreparing || timerStarted || stopwatchActive
                     ) {
                         Icon(
-                            Icons.Filled.Replay,
+                            painterResource(sharedR.drawable.ic_replay),
                             stringResource(R.string.reset_exercise_timer)
                         )
                     }
@@ -220,7 +216,7 @@ fun RowScope.TextFieldWithButtons(
             .weight(0.3f)
             .minimumInteractiveComponentSize()) {
             Icon(
-                Icons.Filled.Remove,
+                painterResource(sharedR.drawable.ic_remove),
                 stringResource(
                     R.string.decrease_i, contentDescription
                 ))
@@ -245,7 +241,7 @@ fun RowScope.TextFieldWithButtons(
         }, modifier = Modifier
             .weight(0.3f)
             .minimumInteractiveComponentSize()) {
-            Icon(Icons.Filled.Add, stringResource(R.string.increase_i, contentDescription))
+            Icon(painterResource(sharedR.drawable.ic_add), stringResource(R.string.increase_i, contentDescription))
         }
     }
 }
@@ -275,7 +271,7 @@ fun TextFieldWithButtons(
             .weight(0.2f)
             .minimumInteractiveComponentSize()) {
             Icon(
-                Icons.Filled.Remove,
+                painterResource(sharedR.drawable.ic_remove),
                 stringResource(
                     R.string.decrease_i, contentDescription
                 ))
@@ -298,7 +294,7 @@ fun TextFieldWithButtons(
         }, modifier = Modifier
             .weight(0.2f)
             .minimumInteractiveComponentSize()) {
-            Icon(Icons.Filled.Add, stringResource(R.string.increase_i, contentDescription))
+            Icon(painterResource(sharedR.drawable.ic_add), stringResource(R.string.increase_i, contentDescription))
         }
     }
 }

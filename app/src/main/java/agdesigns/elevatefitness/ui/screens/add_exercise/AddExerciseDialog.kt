@@ -1,13 +1,13 @@
 package agdesigns.elevatefitness.ui.screens.add_exercise
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,10 +40,6 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -176,7 +172,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            painter = painterResource(sharedR.drawable.ic_close),
                             contentDescription = stringResource(R.string.close_icon)
                         )
                     }
@@ -322,7 +318,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                         trailingContent = if (selectionOption == state.variationResKey) {
                                                             {
                                                                 Icon(
-                                                                    Icons.Default.CheckCircle,
+                                                                    painterResource(sharedR.drawable.ic_check_circle_filled),
                                                                     null
                                                                 )
                                                             }
@@ -385,7 +381,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                         )
                                     }
                                 ) {
-                                    Icon(Icons.Default.Remove,
+                                    Icon(painterResource(sharedR.drawable.ic_remove),
                                         stringResource(R.string.decrease_sets)
                                     )
                                 }
@@ -409,7 +405,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                                         )
                                     )
                                 }) {
-                                    Icon(Icons.Default.Add, stringResource(R.string.increase_sets))
+                                    Icon(painterResource(sharedR.drawable.ic_add), stringResource(R.string.increase_sets))
                                 }
                             }
                             Row(
@@ -615,13 +611,13 @@ fun SharedTransitionScope.AddExerciseDialog(
                                                         text = { Text(stringResource(type.displayRes)) },
                                                         leadingIcon = {
                                                             Icon(
-                                                                type.icon,
+                                                                painterResource(type.icon),
                                                                 stringResource(type.displayRes)
                                                             )
                                                         },
                                                         trailingContent = if (type == currentSetType) {{
                                                             Icon(
-                                                                Icons.Default.CheckCircle,
+                                                                painterResource(sharedR.drawable.ic_check_circle_filled),
                                                                 null
                                                             )
                                                         }} else null,
@@ -729,7 +725,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                         }, modifier = Modifier.padding(16.dp)) {
                             Row {
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ShowChart,
+                                    painterResource(sharedR.drawable.ic_show_chart),
                                     stringResource(R.string.chart_icon),
                                 )
                                 Spacer(Modifier.width(8.dp))

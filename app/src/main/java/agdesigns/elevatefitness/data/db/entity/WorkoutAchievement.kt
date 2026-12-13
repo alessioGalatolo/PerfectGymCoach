@@ -1,19 +1,9 @@
 package agdesigns.elevatefitness.data.db.entity
 
+import androidx.annotation.DrawableRes
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import android.os.Parcelable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.MilitaryTech
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -49,27 +39,27 @@ data class WorkoutAchievement(
     val secondaryValue: Double? = null,
 ) : Parcelable
 
-enum class AchievementType(val icon: ImageVector, val isPersonalRecord: Boolean) {
+enum class AchievementType(@DrawableRes val icon: Int, val isPersonalRecord: Boolean) {
     // kg, total load lifted in a single set (added weight only for body weight exercises)
-    HEAVIEST_WEIGHT(Icons.Default.FitnessCenter, true),
+    HEAVIEST_WEIGHT(sharedR.drawable.ic_fitness_center, true),
     // kg, best estimated one rep max (Epley)
-    ESTIMATED_ONE_REP_MAX(Icons.AutoMirrored.Filled.TrendingUp, true),
+    ESTIMATED_ONE_REP_MAX(sharedR.drawable.ic_trending_up, true),
     // reps, most reps done with at least secondaryValue kg
-    REP_RECORD(Icons.Default.Repeat, true),
+    REP_RECORD(sharedR.drawable.ic_repeat, true),
     // kg, most volume lifted for the exercise in a single workout
-    EXERCISE_VOLUME(Icons.Default.Layers, true),
+    EXERCISE_VOLUME(sharedR.drawable.ic_layers, true),
     // seconds, longest set of a duration based exercise
-    LONGEST_DURATION(Icons.Default.Timer, true),
+    LONGEST_DURATION(sharedR.drawable.ic_timer, true),
     // kg, most volume lifted in a single workout
-    WORKOUT_VOLUME(Icons.Default.EmojiEvents, false),
+    WORKOUT_VOLUME(sharedR.drawable.ic_trophy, false),
     // kg, most volume lifted in a workout of this program
-    PROGRAM_VOLUME(Icons.Default.MilitaryTech, false),
+    PROGRAM_VOLUME(sharedR.drawable.ic_military_tech, false),
     // number of workouts completed
-    WORKOUT_COUNT(Icons.Default.WorkspacePremium, false),
+    WORKOUT_COUNT(sharedR.drawable.ic_workspace_premium, false),
     // kg, lifetime volume milestone reached
-    LIFETIME_VOLUME(Icons.Default.AllInclusive, false),
+    LIFETIME_VOLUME(sharedR.drawable.ic_all_inclusive, false),
     // weeks, new longest weekly streak
-    LONGEST_STREAK(Icons.Default.LocalFireDepartment, false);
+    LONGEST_STREAK(sharedR.drawable.ic_whatshot, false);
 
     val titleResource: Int
         get() = when (this) {

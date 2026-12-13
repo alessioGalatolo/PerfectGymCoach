@@ -1,24 +1,13 @@
 package agdesigns.elevatefitness.utils
 
+import androidx.annotation.DrawableRes
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndEquipment
 import agdesigns.elevatefitness.ui.screens.statistics.TimeFrame
 import android.util.Log
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.maybeKgToLb
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.DirectionsBike
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material.icons.filled.Train
-import androidx.compose.material.icons.filled.TwoWheeler
-import androidx.compose.ui.graphics.vector.ImageVector
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -160,24 +149,24 @@ fun oneRepMax(weight: Float, reps: Int, formula: OneRepMaxFormula): Float {
 data class VolumeComparison(
     val count: Float,
     val nameResId: Int,
-    val icon: ImageVector
+    @DrawableRes val icon: Int
 )
 
-private data class ComparisonObject(val weightKg: Float, val nameResId: Int, val icon: ImageVector)
+private data class ComparisonObject(val weightKg: Float, val nameResId: Int, @DrawableRes val icon: Int)
 
 private val volumeComparisonObjects = listOf(
-    ComparisonObject(4f, R.string.volume_comparison_cat, Icons.Default.Pets),
-    ComparisonObject(10f, R.string.volume_comparison_bicycle, Icons.AutoMirrored.Filled.DirectionsBike),
-    ComparisonObject(70f, R.string.volume_comparison_person, Icons.Default.Person),
-    ComparisonObject(200f, R.string.volume_comparison_motorcycle, Icons.Default.TwoWheeler),
-    ComparisonObject(300f, R.string.volume_comparison_bear, Icons.Default.Pets),
-    ComparisonObject(1_500f, R.string.volume_comparison_car, Icons.Default.DirectionsCar),
-    ComparisonObject(6_000f, R.string.volume_comparison_elephant, Icons.Default.Pets),
-    ComparisonObject(7_500f, R.string.volume_comparison_truck, Icons.Default.LocalShipping),
-    ComparisonObject(12_000f, R.string.volume_comparison_bus, Icons.Default.DirectionsBus),
-    ComparisonObject(50_000f, R.string.volume_comparison_train, Icons.Default.Train),
-    ComparisonObject(80_000f, R.string.volume_comparison_airplane, Icons.Default.Flight),
-    ComparisonObject(2_000_000f, R.string.volume_comparison_shuttle, Icons.Default.RocketLaunch),
+    ComparisonObject(4f, R.string.volume_comparison_cat, sharedR.drawable.ic_pets),
+    ComparisonObject(10f, R.string.volume_comparison_bicycle, sharedR.drawable.ic_directions_bike),
+    ComparisonObject(70f, R.string.volume_comparison_person, sharedR.drawable.ic_person),
+    ComparisonObject(200f, R.string.volume_comparison_motorcycle, sharedR.drawable.ic_two_wheeler),
+    ComparisonObject(300f, R.string.volume_comparison_bear, sharedR.drawable.ic_pets),
+    ComparisonObject(1_500f, R.string.volume_comparison_car, sharedR.drawable.ic_directions_car),
+    ComparisonObject(6_000f, R.string.volume_comparison_elephant, sharedR.drawable.ic_pets),
+    ComparisonObject(7_500f, R.string.volume_comparison_truck, sharedR.drawable.ic_local_shipping),
+    ComparisonObject(12_000f, R.string.volume_comparison_bus, sharedR.drawable.ic_directions_bus),
+    ComparisonObject(50_000f, R.string.volume_comparison_train, sharedR.drawable.ic_train),
+    ComparisonObject(80_000f, R.string.volume_comparison_airplane, sharedR.drawable.ic_flight),
+    ComparisonObject(2_000_000f, R.string.volume_comparison_shuttle, sharedR.drawable.ic_rocket_launch),
 )
 
 fun getVolumeComparison(totalVolume: Double, useImperialSystem: Boolean): VolumeComparison? {

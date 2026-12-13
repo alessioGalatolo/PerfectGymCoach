@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.service
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.MainActivity
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.WORKOUT_NOTIFICATION_BRIDGE_TAG
@@ -172,7 +173,7 @@ class NotificationService @Inject constructor(
             .setProgressTrackerIcon(
                 IconCompat.createFromIcon(
                     context,
-                    getTintedIcon(context, R.drawable.icon_dumbbell)
+                    getTintedIcon(context, sharedR.drawable.ic_exercise)
                 )
             )
     }
@@ -259,7 +260,7 @@ class NotificationService @Inject constructor(
                 .setWhen(state.restTimestamp)
                 .setStyle(progressStyle)
                 .setLargeIcon(
-                    getTintedIcon(context, R.drawable.timer_icon)
+                    getTintedIcon(context, sharedR.drawable.ic_timer)
                 )
                 .build()
         } else {

@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.home.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -10,8 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedSuggestionChip
 import androidx.compose.material3.Icon
@@ -59,7 +59,7 @@ fun <T> ValueSuggestionRow(
                             Row (verticalAlignment = CenterVertically) {
                                 if (valueIsSelected(option)) {
                                     Icon(
-                                        Icons.Default.CheckCircle,
+                                        painterResource(sharedR.drawable.ic_check_circle_filled),
                                         stringResource(
                                             R.string.selected_value_i,
                                             option.toString()

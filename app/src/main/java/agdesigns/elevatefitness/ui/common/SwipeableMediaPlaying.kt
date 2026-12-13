@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import android.app.ActivityOptions
 import android.os.Build
@@ -14,11 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -148,7 +145,7 @@ fun SwipeableMediaPlaying(
                                 )
                             } else {
                                 Icon(
-                                    Icons.Default.MusicNote,
+                                    painterResource(sharedR.drawable.ic_music_note),
                                     stringResource(R.string.no_song_artwork_available),
                                     Modifier.size(SwipeableMediaPlayingDefaults.artworkSize)
                                 )
@@ -187,11 +184,11 @@ fun SwipeableMediaPlaying(
                                         IconButtonDefaults.IconButtonWidthOption.Wide))
                                 ) {
                                     if (mediaState.isPlaying) {
-                                        Icon(Icons.Default.Pause,
+                                        Icon(painterResource(sharedR.drawable.ic_pause_filled),
                                             stringResource(R.string.pause_icon),
                                         )
                                     } else {
-                                        Icon(Icons.Default.PlayArrow,
+                                        Icon(painterResource(sharedR.drawable.ic_play_arrow_filled),
                                             stringResource(R.string.play_icon)
                                         )
                                     }
@@ -200,7 +197,7 @@ fun SwipeableMediaPlaying(
                                     shapes = IconButtonDefaults.shapes(),
                                     onClick = playNext
                                 ) {
-                                    Icon(Icons.Default.SkipNext,
+                                    Icon(painterResource(sharedR.drawable.ic_skip_next_filled),
                                         stringResource(R.string.skipnext_icon_track)
                                     )
                                 }

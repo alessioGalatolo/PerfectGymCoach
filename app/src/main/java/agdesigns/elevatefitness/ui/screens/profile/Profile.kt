@@ -1,12 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import androidx.annotation.DrawableRes
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,14 +59,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndSelectAll
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -364,7 +361,7 @@ fun Profile(
                                         }
                                         if (state.hasHealthConnectPermissions) {
                                             Icon(
-                                                Icons.Default.CheckCircle,
+                                                painterResource(sharedR.drawable.ic_check_circle_filled),
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
@@ -575,7 +572,7 @@ fun Profile(
                             ExternalLink(
                                 title = stringResource(R.string.bug_report_title),
                                 description = stringResource(R.string.bug_report_info),
-                                leadingIcon = Icons.Default.BugReport
+                                leadingIcon = sharedR.drawable.ic_bug_report
                             )
                         }
                         subCard(onClick = {
@@ -584,7 +581,7 @@ fun Profile(
                             ExternalLink(
                                 title = stringResource(R.string.feature_requests_title),
                                 description = stringResource(R.string.feature_request_info),
-                                leadingIcon = Icons.Default.Feedback
+                                leadingIcon = sharedR.drawable.ic_feedback
                             )
                         }
                         subCard(onClick = {
@@ -593,7 +590,7 @@ fun Profile(
                             ExternalLink(
                                 title = stringResource(R.string.source_code_title),
                                 description = stringResource(R.string.source_code_info),
-                                leadingIcon = Icons.Default.Code
+                                leadingIcon = sharedR.drawable.ic_code
                             )
                         }
                     }
@@ -768,7 +765,7 @@ fun ProfileHeader(
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     ) {
-                        Icon(Icons.Default.Edit, stringResource(R.string.edit_icon_user_name))
+                        Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_user_name))
                     }
                 } else {
                     OutlinedTextField(
@@ -801,7 +798,7 @@ fun ProfileHeader(
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     ) {
-                        Icon(Icons.Default.Done, stringResource(R.string.done_icon))
+                        Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
                     }
                 }
             }
@@ -905,9 +902,9 @@ fun PersonalInfoContent(
 
             IconButton(onClick = { editYear = true }) {
                 if (editYear) {
-                    Icon(Icons.Default.Close, stringResource(R.string.cancel_icon))
+                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
                 } else {
-                    Icon(Icons.Default.Edit, stringResource(R.string.edit_icon_age))
+                    Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_age))
                 }
             }
         }
@@ -1007,7 +1004,7 @@ fun PhysicalMeasurementsContent(
                     }
 
                     IconButton(onClick = { isEditing = true }) {
-                        Icon(Icons.Default.Edit, stringResource(R.string.edit_icon_measurement_i, stringResource(R.string.height)))
+                        Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, stringResource(R.string.height)))
                     }
                 } else {
                     OutlinedTextField(
@@ -1060,9 +1057,9 @@ fun PhysicalMeasurementsContent(
                         }
                     ) {
                         if (inchesIsValid && feetIsValid) {
-                            Icon(Icons.Default.Done, stringResource(R.string.done_icon))
+                            Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
                         } else {
-                            Icon(Icons.Default.Close, stringResource(R.string.cancel_icon))
+                            Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
                         }
                     }
                 }
@@ -1113,7 +1110,7 @@ fun PhysicalMeasurementsContent(
             }
 
             IconButton(onClick = onBmiInfoClick) {
-                Icon(Icons.AutoMirrored.Filled.HelpOutline, stringResource(R.string.info_icon_bmi))
+                Icon(painterResource(sharedR.drawable.ic_help), stringResource(R.string.info_icon_bmi))
             }
         }
     }
@@ -1167,7 +1164,7 @@ fun MeasurementRow(
             }
 
             IconButton(onClick = { isEditing = true }) {
-                Icon(Icons.Default.Edit, stringResource(R.string.edit_icon_measurement_i, label))
+                Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, label))
             }
         } else {
             OutlinedTextField(
@@ -1200,9 +1197,9 @@ fun MeasurementRow(
                 }
             ) {
                 if (isValid) {
-                    Icon(Icons.Default.Done, stringResource(R.string.done_icon))
+                    Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
                 } else {
-                    Icon(Icons.Default.Close, stringResource(R.string.cancel_icon))
+                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
                 }
             }
         }
@@ -1358,7 +1355,7 @@ fun PreferencesContent(
                                                 ) {
                                                 {
                                                     Icon(
-                                                        Icons.Default.CheckCircle,
+                                                        painterResource(sharedR.drawable.ic_check_circle_filled),
                                                         null
                                                     )
                                                 }
@@ -1493,7 +1490,7 @@ fun IncrementRow(
             }
 
             IconButton(onClick = { isEditing = true }) {
-                Icon(Icons.Default.Edit, stringResource(R.string.edit_icon_increment_i, label))
+                Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_increment_i, label))
             }
         } else {
             OutlinedTextField(
@@ -1526,9 +1523,9 @@ fun IncrementRow(
                 }
             ) {
                 if (isValid) {
-                    Icon(Icons.Default.Done, stringResource(R.string.done_icon))
+                    Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
                 } else {
-                    Icon(Icons.Default.Close, stringResource(R.string.cancel_icon))
+                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
                 }
             }
         }
@@ -1668,7 +1665,7 @@ fun WearableContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.Default.Watch,
+                        painterResource(sharedR.drawable.ic_watch),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1686,7 +1683,7 @@ fun WearableContent(
                     }
                     IconButton(onClick = { helpDialogShown = true }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.HelpOutline,
+                            painterResource(sharedR.drawable.ic_help),
                             stringResource(R.string.info_icon_wearable)
                         )
                     }
@@ -1854,7 +1851,7 @@ fun DeveloperOptionsContent(
     if (onDeviceAiDownloadDialogShown) {
         AlertDialog(
             onDismissRequest = { onDeviceAiDownloadDialogShown = false },
-            icon = { Icon(Icons.Default.Download, contentDescription = null) },
+            icon = { Icon(painterResource(sharedR.drawable.ic_download), contentDescription = null) },
             title = { Text(stringResource(R.string.on_device_ai_download_title)) },
             text = { Text(stringResource(R.string.on_device_ai_download_info)) },
             confirmButton = {
@@ -2197,7 +2194,7 @@ private fun GroupedCardScope.smartRestParamsCards(
 }
 
 @Composable
-fun ExternalLink(title: String, description: String, leadingIcon: ImageVector? = null) {
+fun ExternalLink(title: String, description: String, @DrawableRes leadingIcon: Int? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2207,7 +2204,7 @@ fun ExternalLink(title: String, description: String, leadingIcon: ImageVector? =
     ) {
         if (leadingIcon != null) {
             Icon(
-                leadingIcon,
+                painterResource(leadingIcon),
                 title,
             )
             Spacer(Modifier.width(16.dp))
@@ -2224,7 +2221,7 @@ fun ExternalLink(title: String, description: String, leadingIcon: ImageVector? =
         }
         Spacer(Modifier.width(16.dp))
         Icon(
-            Icons.AutoMirrored.Filled.OpenInNew,
+            painterResource(sharedR.drawable.ic_open_in_new),
             stringResource(R.string.open_in_icon_browser),
         )
     }
