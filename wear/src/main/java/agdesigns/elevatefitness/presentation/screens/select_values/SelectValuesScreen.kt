@@ -38,8 +38,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.android.awaitFrame
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.AnimatedText
 import androidx.wear.compose.material3.ButtonDefaults
@@ -174,94 +174,97 @@ fun SelectValuesScreen(
                     .togetherWith(fadeOut(animationSpec = tween(150)))
             }
         ) { animatedPage ->
-            when (animatedPage) {
-                0 -> SelectSingleValue(
-                    title = if (isDurationBased)
-                        stringResource(R.string.hold)
-                    else
-                        stringResource(R.string.reps),
-                    subtitle = "",
-                    value = state.currentReps.toString(),
-                    subValue = "",
-                    useArrowButtons = false,
-                    changeValue = {
-                        viewModel.onEvent(WorkoutEvent.ChangeReps(it))
-                    },
-                    nextButtonText = stringResource(R.string.complete_set_next),
-                    ambientMode = ambientMode,
-                    gesturesEnabled = animatedPage == page,
-                    onNext = { page = 1 },
-                )
+            // During the page transition both pages are composed: only the target one may get focus
+            Box(Modifier.fillMaxSize().hierarchicalFocusGroup(active = animatedPage == page)) {
+                when (animatedPage) {
+                    0 -> SelectSingleValue(
+                        title = if (isDurationBased)
+                            stringResource(R.string.hold)
+                        else
+                            stringResource(R.string.reps),
+                        subtitle = "",
+                        value = state.currentReps.toString(),
+                        subValue = "",
+                        useArrowButtons = false,
+                        changeValue = {
+                            viewModel.onEvent(WorkoutEvent.ChangeReps(it))
+                        },
+                        nextButtonText = stringResource(R.string.complete_set_next),
+                        ambientMode = ambientMode,
+                        gesturesEnabled = animatedPage == page,
+                        onNext = { page = 1 },
+                    )
 
-                1 -> SelectSingleValue(
-                    title = stringResource(R.string.weight),
-                    subtitle = "",
-                    value = "${state.currentWeight.toInt()}",
-                    subValue = if ("%.2f".format(state.currentWeight % 1) != "0.00")
-                        "%.2f".format(state.currentWeight % 1).substring(1)
-                    else
-                        "",
-                    changeValue = {
-                        viewModel.onEvent(WorkoutEvent.ChangeWeight(it))
-                    },
-                    fineGrainedChangeValue = {
-                        viewModel.onEvent(WorkoutEvent.FineGrainedChangeWeight(it))
-                    },
-                    nextButtonText = if (totalValuePages == 2)
-                        stringResource(R.string.done_icon)
-                    else
-                        stringResource(R.string.complete_set_next),
-                    useArrowButtons = false,
-                    ambientMode = ambientMode,
-                    gesturesEnabled = animatedPage == page,
-                    onNext = {
-                        if (totalValuePages == 2) {
+                    1 -> SelectSingleValue(
+                        title = stringResource(R.string.weight),
+                        subtitle = "",
+                        value = "${state.currentWeight.toInt()}",
+                        subValue = if ("%.2f".format(state.currentWeight % 1) != "0.00")
+                            "%.2f".format(state.currentWeight % 1).substring(1)
+                        else
+                            "",
+                        changeValue = {
+                            viewModel.onEvent(WorkoutEvent.ChangeWeight(it))
+                        },
+                        fineGrainedChangeValue = {
+                            viewModel.onEvent(WorkoutEvent.FineGrainedChangeWeight(it))
+                        },
+                        nextButtonText = if (totalValuePages == 2)
+                            stringResource(R.string.done_icon)
+                        else
+                            stringResource(R.string.complete_set_next),
+                        useArrowButtons = false,
+                        ambientMode = ambientMode,
+                        gesturesEnabled = animatedPage == page,
+                        onNext = {
+                            if (totalValuePages == 2) {
+                                valuesCompleted = true
+                                viewModel.onEvent(WorkoutEvent.CompleteSet)
+                                onBack()
+                            } else {
+                                page = 2
+                            }
+                        },
+                    )
+
+                    2 -> {
+                        // TODO: move barbell selection to first place so that we can change the suggested
+                        //  weight if barbell changes
+                        val type = BarbellType.entries[state.tareIndex]
+                        val weight = if (type == BarbellType.OTHER)
+                            state.tareBarbell
+                        else
+                            type.weight[exercisesState.imperialSystem] ?: 0f
+
+                        val weightMainValue = "%.0f".format(floor(weight))
+                        val weightSubValue = if ("%.2f".format(weight % 1) != "0.00")
+                            "%.2f".format(weight % 1).substring(1)
+                        else
+                            ""
+                        SelectSingleValue(
+                            title = stringResource(R.string.barbell),
+                            subtitle = stringResource(type.barbellResource),
+                            value = weightMainValue,
+                            subValue = weightSubValue + if (exercisesState.imperialSystem)
+                                stringResource(agdesigns.elevatefitness.shared.R.string.lb)
+                            else
+                                stringResource(agdesigns.elevatefitness.shared.R.string.kg),
+                            nextButtonText = stringResource(R.string.done_icon),
+                            useArrowButtons = true,
+                            ambientMode = ambientMode,
+                            gesturesEnabled = animatedPage == page,
+                            changeValue = {
+                                viewModel.onEvent(WorkoutEvent.ChangeTare(it))
+                            }
+                        ) {
                             valuesCompleted = true
                             viewModel.onEvent(WorkoutEvent.CompleteSet)
                             onBack()
-                        } else {
-                            page = 2
                         }
-                    },
-                )
-
-                2 -> {
-                    // TODO: move barbell selection to first place so that we can change the suggested
-                    //  weight if barbell changes
-                    val type = BarbellType.entries[state.tareIndex]
-                    val weight = if (type == BarbellType.OTHER)
-                        state.tareBarbell
-                    else
-                        type.weight[exercisesState.imperialSystem] ?: 0f
-
-                    val weightMainValue = "%.0f".format(floor(weight))
-                    val weightSubValue = if ("%.2f".format(weight % 1) != "0.00")
-                        "%.2f".format(weight % 1).substring(1)
-                    else
-                        ""
-                    SelectSingleValue(
-                        title = stringResource(R.string.barbell),
-                        subtitle = stringResource(type.barbellResource),
-                        value = weightMainValue,
-                        subValue = weightSubValue + if (exercisesState.imperialSystem)
-                            stringResource(agdesigns.elevatefitness.shared.R.string.lb)
-                        else
-                            stringResource(agdesigns.elevatefitness.shared.R.string.kg),
-                        nextButtonText = stringResource(R.string.done_icon),
-                        useArrowButtons = true,
-                        ambientMode = ambientMode,
-                        gesturesEnabled = animatedPage == page,
-                        changeValue = {
-                            viewModel.onEvent(WorkoutEvent.ChangeTare(it))
-                        }
-                    ) {
-                        valuesCompleted = true
-                        viewModel.onEvent(WorkoutEvent.CompleteSet)
-                        onBack()
                     }
-                }
 
-                else -> {}
+                    else -> {}
+                }
             }
         }
         if (ambientMode is AmbientMode.Interactive) {
@@ -292,23 +295,10 @@ fun SelectSingleValue(
 ) {
     val haptics = LocalHapticFeedback.current
     // need focus to use rotary control
+    // Focus is driven by the hierarchical focus groups: the nav3 scene activates its group only
+    // once RESUMED (after the enter transition) and clears focus if no node asks for it, so a
+    // manual requestFocus() here would race with it and sometimes lose focus.
     val focusRequester = remember { FocusRequester() }
-    var hasFocus by remember { mutableStateOf(false) }
-
-    LaunchedEffect(focusRequester) {
-        // nav3 affects the focus requests, make sure we have a stable focus for a few frames
-        // before we allow rotary input to change the value
-        var stableFrames = 0
-        while (stableFrames < 3) {
-            awaitFrame()
-            if (hasFocus) {
-                stableFrames++
-            } else {
-                stableFrames = 0
-                try { focusRequester.requestFocus() } catch (_: IllegalStateException) {}
-            }
-        }
-    }
 
     val scope = rememberCoroutineScope()
     // Scale down with length of value to show, this is roughly right but definitely not optimal
@@ -392,7 +382,7 @@ fun SelectSingleValue(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxSize()
-                            .onFocusChanged { hasFocus = it.hasFocus }
+                            .requestFocusOnHierarchyActive()
                             .rotaryScrollable(
                                 rememberAccumulatedRotaryBehavior { value ->
                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)

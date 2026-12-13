@@ -8,6 +8,7 @@ import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
 import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
 import agdesigns.elevatefitness.presentation.screens.workout.components.CalibrationScreen
 import agdesigns.elevatefitness.presentation.screens.workout.components.EndWorkoutPage
+import agdesigns.elevatefitness.presentation.screens.workout.components.WorkoutIntensityDialog
 import agdesigns.elevatefitness.presentation.screens.workout.components.LoadingWorkoutScreen
 import agdesigns.elevatefitness.presentation.screens.workout.components.MediaPlayingPage
 import agdesigns.elevatefitness.presentation.screens.workout.components.RecoveryWarningScreen
@@ -245,6 +246,29 @@ fun Workout(
         var openOnPhone by remember { mutableStateOf(false) }
         val ambientModeManager = LocalAmbientModeManager.current
         val ambientMode = ambientModeManager?.currentAmbientMode ?: AmbientMode.Interactive
+        var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
+        WorkoutIntensityDialog(
+            visible = showIntensityDialog,
+            ambientMode = ambientMode,
+            lastIntensity = exercisesState.lastIntensity,
+            onDismissRequest = { showIntensityDialog = false },
+            onConfirm = { intensity ->
+                showIntensityDialog = false
+                scope.launch {
+                    viewModel.onEvent(WorkoutEvent.EndWorkout(workoutIntensity = intensity))
+                    openOnPhone = true
+                    val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
+                        addCategory(Intent.CATEGORY_BROWSABLE)
+                        data = "${BuildConfig.PHONE_SCHEME}://bringtoforeground".toUri()
+                    }
+                    val remoteActivityHelper = RemoteActivityHelper(context)
+                    remoteActivityHelper.startRemoteActivity(openAppIntent)
+                    delay(OpenOnPhoneDialogDefaults.DurationMillis)
+                    delay(500L)
+                    terminate()
+                }
+            }
+        )
         OpenOnPhoneDialog(
             visible = openOnPhone,
             onDismissRequest = { openOnPhone = false },
@@ -314,7 +338,7 @@ fun Workout(
         // the workout pages below them must not react to the same gesture
         val pagesCoveredByDialog = nonRetriableErrorDialogShown || retriableErrorDialogShown ||
                 state.showOtherAppExerciseDialog || (state.showHintDialog && hint != null) ||
-                openOnPhone || showCalibrationOverlay || showRecoveryWarning
+                openOnPhone || showIntensityDialog || showCalibrationOverlay || showRecoveryWarning
         CompositionLocalProvider(LocalOneHandedGestureEnabled provides !pagesCoveredByDialog) {
         ScreenScaffold(
             modifier = Modifier.background(Color.Transparent),
@@ -337,25 +361,10 @@ fun Workout(
                         0 -> EndWorkoutPage(
                             contentPadding,
                             ambientMode = ambientMode,
-                            lastIntensity = exercisesState.lastIntensity,
                             workoutTime = state.workoutTime,
                             heartRate = state.currentHeartRate,
                             calories = state.totalCalories,
-                            endWorkout = { intensity ->
-                                scope.launch {
-                                    viewModel.onEvent(WorkoutEvent.EndWorkout(workoutIntensity = intensity))
-                                    openOnPhone = true
-                                    val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
-                                        addCategory(Intent.CATEGORY_BROWSABLE)
-                                        data = "${BuildConfig.PHONE_SCHEME}://bringtoforeground".toUri()
-                                    }
-                                    val remoteActivityHelper = RemoteActivityHelper(context)
-                                    remoteActivityHelper.startRemoteActivity(openAppIntent)
-                                    delay(OpenOnPhoneDialogDefaults.DurationMillis)
-                                    delay(500L)
-                                    terminate()
-                                }
-                            },
+                            endWorkout = { showIntensityDialog = true },
                             terminate = {
                                 scope.launch {
                                     viewModel.onEvent(WorkoutEvent.StopActivity)
