@@ -246,6 +246,8 @@ sealed class WorkoutEvent{
 
     data object AddSetToCurrentExercise: WorkoutEvent()
 
+    data object GoToNextExercise: WorkoutEvent()
+
     data class UpdateReps(val newValue: String): WorkoutEvent()
 
     data class UpdateWeight(val newValue: String): WorkoutEvent()
@@ -1043,6 +1045,13 @@ class WorkoutViewModel @Inject constructor(
                     repository.deleteWorkoutExerciseRecords(workoutState.value.workoutId)
                 }
             }
+            is WorkoutEvent.GoToNextExercise -> {
+                // skip exercises already completed (e.g. done out of order: 1 -> 3 -> 2 goes to 4),
+                // or go to the final page if every exercise is done
+                val page = nextUnfinishedExerciseIndex(_currentPage.value)
+                    ?: pagesContent.value.exercises.size
+                _effects.trySend(WorkoutEffect.AdvancePage(page))
+            }
             is WorkoutEvent.AddSetToCurrentExercise -> {
                 // FIXME: check that other internals are not indirectly updated
                 val exercise = currentExerciseState.value.currentExercise
@@ -1475,6 +1484,18 @@ class WorkoutViewModel @Inject constructor(
                     targetWorkoutExerciseId = targetWorkoutExerciseId,
                 )
             )
+        }
+    }
+
+    /**
+     * Index of the first exercise after [currentIndex] (wrapping around) that still has sets left,
+     * or null if every other exercise is complete.
+     */
+    private fun nextUnfinishedExerciseIndex(currentIndex: Int): Int? {
+        val exercises = pagesContent.value.exercises
+        val setsDone = pagesContent.value.exerciseSetsDone
+        return (((currentIndex + 1) until exercises.size) + (0 until currentIndex)).firstOrNull {
+            (setsDone.getOrNull(it) ?: 0) < exercises[it].reps.size
         }
     }
 
@@ -2255,21 +2276,20 @@ class WorkoutViewModel @Inject constructor(
             val prevExercise = pagesContent.value.exercises.getOrNull(
                 exerciseIndex - 1
             )
-            // if sets done == total sets, scroll to next if any
+            // if sets done == total sets, scroll to the next unfinished exercise if any
+            // (exercises may have been done out of order, e.g. 1 -> 3 -> 2 should go to 4)
             val totalSets = exercise.reps.size
-            val shouldAdvanceEx =
-                setsDone == totalSets - 1 && (exerciseIndex + 1 < pagesContent.value.exercises.size)
+            val nextUnfinishedIndex = if (setsDone == totalSets - 1)
+                nextUnfinishedExerciseIndex(exerciseIndex)
+            else null
             // check if superset
             val exerciseToScrollTo =
                 if (exercise.supersetExercise != null && exercise.supersetExercise == prevExercise?.extProgramExerciseId) {
-                    if (shouldAdvanceEx)
-                        exerciseIndex + 1
-                    else
-                        exerciseIndex - 1
+                    nextUnfinishedIndex ?: (exerciseIndex - 1)
                 } else if (exercise.supersetExercise != null && exercise.supersetExercise == nextExercise?.extProgramExerciseId) {
                     exerciseIndex + 1
-                } else if (shouldAdvanceEx) {
-                    exerciseIndex + 1
+                } else if (nextUnfinishedIndex != null) {
+                    nextUnfinishedIndex
                 } else
                     exerciseIndex
             if (exerciseToScrollTo != _currentPage.value) {

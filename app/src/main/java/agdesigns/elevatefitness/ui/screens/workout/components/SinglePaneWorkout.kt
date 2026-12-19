@@ -255,11 +255,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                         viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise)
                     },
                     goToNextExercise = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(
-                                pagerState.currentPage + 1
-                            )
-                        }
+                        viewModel.onEvent(WorkoutEvent.GoToNextExercise)
                     },
                     updateReps = { value ->
                         viewModel.onEvent(WorkoutEvent.UpdateReps(value))

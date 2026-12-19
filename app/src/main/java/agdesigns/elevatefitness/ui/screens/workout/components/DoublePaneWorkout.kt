@@ -559,9 +559,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                             viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise)
                                                         },
                                                         goToNextExercise = {
-                                                            scope.launch {
-                                                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                                            }
+                                                            viewModel.onEvent(WorkoutEvent.GoToNextExercise)
                                                         },
                                                         updateReps = { value ->
                                                             viewModel.onEvent(
@@ -621,9 +619,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     modifier = Modifier.size(toolbarHeight * 56 / 64),
                                                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                                     onClick = {
-                                                        scope.launch {
-                                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                                        }
+                                                        viewModel.onEvent(WorkoutEvent.GoToNextExercise)
                                                     }
                                                 ) {
                                                     Icon(

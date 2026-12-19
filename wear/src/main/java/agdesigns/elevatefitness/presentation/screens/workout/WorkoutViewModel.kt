@@ -608,10 +608,15 @@ class WorkoutViewModel
                     .getOrNull(completedExerciseIndex) ?: -1
                 val protoTrackingResults = setTrackingResults?.toProto() ?: RepAndTempoCounter.SetResult.protoNoResult
 
-                val shouldAdvancePage =
+                val exerciseFinished =
                     (exercisesState.value.exercisesSetsDone.getOrNull(
                         state.value.currentExerciseIndex
                     )?.plus(1) ?: 0) == currentExercise.restCount
+                // exercises may be done out of order (e.g. 1 -> 3 -> 2 should go to 4):
+                // advance to the next exercise that still has sets left
+                val nextUnfinishedIndex = if (exerciseFinished)
+                    nextUnfinishedExerciseIndex(state.value.currentExerciseIndex)
+                else null
                 // if part of superset with exercise before, go back
                 // if part of superset with exercise after, go forward
                 val prevExercise = exercisesState.value.exercises.getOrNull(
@@ -623,16 +628,13 @@ class WorkoutViewModel
                 val nextSupersetIndex = if (currentExercise.supersetExercise != 0L && currentExercise.supersetExercise == nextExercise?.programExerciseId)
                     state.value.currentExerciseIndex + 1
                 else if (currentExercise.supersetExercise != 0L && currentExercise.supersetExercise == prevExercise?.programExerciseId) {
-                    if (shouldAdvancePage)
-                        state.value.currentExerciseIndex + 1
-                    else
-                        state.value.currentExerciseIndex - 1
+                    nextUnfinishedIndex ?: (state.value.currentExerciseIndex - 1)
                 } else null
                 if (nextSupersetIndex == null) {
-                    if (shouldAdvancePage && exercisesState.value.exercises.size > state.value.currentExerciseIndex + 1) {
+                    if (nextUnfinishedIndex != null) {
                         _state.update {
                             it.copy(
-                                currentExerciseIndex = it.currentExerciseIndex + 1
+                                currentExerciseIndex = nextUnfinishedIndex
                             )
                         }
                     }
@@ -1124,6 +1126,18 @@ class WorkoutViewModel
     }
 
     // ground truth and context of a completed set, stored alongside the raw sensor data
+    /**
+     * Index of the first exercise after [currentIndex] (wrapping around) that still has sets left,
+     * or null if every other exercise is complete.
+     */
+    private fun nextUnfinishedExerciseIndex(currentIndex: Int): Int? {
+        val exercises = exercisesState.value.exercises
+        val setsDone = exercisesState.value.exercisesSetsDone
+        return (((currentIndex + 1) until exercises.size) + (0 until currentIndex)).firstOrNull {
+            (setsDone.getOrNull(it) ?: 0) < exercises[it].restCount
+        }
+    }
+
     private fun sensorRecordingSetInfo(
         exercise: Workout.Exercise,
         setIndex: Int,
