@@ -10,6 +10,9 @@ import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.screens.add_exercise.AddExerciseDialog
 import agdesigns.elevatefitness.ui.screens.create_exercise.CreateExerciseDialog
+import agdesigns.elevatefitness.ui.screens.gym.EditGym
+import agdesigns.elevatefitness.ui.screens.gym.GymsMap
+import agdesigns.elevatefitness.ui.screens.gym.PickGymLocation
 import agdesigns.elevatefitness.ui.screens.plans.AddWorkoutPlan
 import agdesigns.elevatefitness.ui.screens.plans.ReceivePlanScreen
 import agdesigns.elevatefitness.ui.screens.plans.ArchivedPlans
@@ -103,6 +106,33 @@ data class CreateExerciseDialogDestination(
     val muscleOrdinal: Int = 0,
     val filterEquipment: Equipment? = null,
 ): Route
+
+/**
+ * Creates (gymId 0, optionally pre-filled with [name]) or edits a gym. With [resultOwner] the id of
+ * the saved gym is set in [savedGymKey] of that owner, e.g., to select it for a workout.
+ */
+data class EditGymDestination(
+    val gymId: Long = 0L,
+    val name: String = "",
+    val resultOwner: String? = null,
+): Route {
+    companion object {
+        fun savedGymKey(owner: String) = ResultKey<Long>("savedGym:$owner")
+    }
+}
+
+/** Map of the gyms with a saved location. */
+data object GymsMapDestination: Route
+
+/** Picks a gym's location on a map, starting from the given one (if any). */
+data class PickGymLocationDestination(
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+): Route {
+    companion object {
+        val PICKED_LOCATION_KEY = ResultKey<Pair<Double, Double>>("pickedGymLocation")
+    }
+}
 
 data class ExercisesByMuscleDestination(
     val programName: String = "",
@@ -264,6 +294,24 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
                 navigator = navigator,
                 muscleOrdinal = it.muscleOrdinal,
                 filterEquipment = it.filterEquipment
+            )
+        }
+        entry<EditGymDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
+            EditGym(
+                navigator = navigator,
+                gymId = it.gymId,
+                initialName = it.name,
+                resultOwner = it.resultOwner
+            )
+        }
+        entry<GymsMapDestination>(metadata = SlideTransition) {
+            GymsMap(navigator = navigator)
+        }
+        entry<PickGymLocationDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
+            PickGymLocation(
+                navigator = navigator,
+                latitude = it.latitude,
+                longitude = it.longitude
             )
         }
         entry<ExercisesByMuscleDestination>(

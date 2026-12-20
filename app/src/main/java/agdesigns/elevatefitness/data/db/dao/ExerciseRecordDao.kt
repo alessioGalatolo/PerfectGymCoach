@@ -20,7 +20,12 @@ private const val RECORD_AND_EQUIPMENT_COLUMNS =
     "exerciserecord.reps, exerciserecord.weights, exerciserecord.tare, " +
     "exerciserecord.barbellTypeResKey, exerciserecord.variation, exerciserecord.variationResKey, " +
     "exerciserecord.rest, exerciserecord.overriddenDurationBased, exerciserecord.setTypes, " +
-    "exercise.equipment"
+    "exercise.equipment, workoutrecord.extGymId AS gymId"
+
+// joins needed by RECORD_AND_EQUIPMENT_COLUMNS
+private const val RECORD_AND_EQUIPMENT_JOINS =
+    "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
+    "LEFT JOIN workoutrecord ON exerciserecord.extWorkoutId = workoutrecord.workoutId "
 
 @Dao
 interface ExerciseRecordDao {
@@ -83,7 +88,7 @@ interface ExerciseRecordDao {
                 "CASE WHEN exerciserecord.extWorkoutId = :trackingWorkoutId " +
                 "THEN exerciserecord.trackingResults ELSE '' END AS trackingResults " +
                 "FROM exerciserecord " +
-                "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
+                RECORD_AND_EQUIPMENT_JOINS +
                 "WHERE exerciserecord.extExerciseId IN (:exerciseIds)")
     fun getRecordsWithEquipment(
         exerciseIds: List<Long>,
@@ -94,7 +99,7 @@ interface ExerciseRecordDao {
     @Query(
         "SELECT $RECORD_AND_EQUIPMENT_COLUMNS, '' AS trackingResults " +
                 "FROM exerciserecord " +
-                "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId " +
+                RECORD_AND_EQUIPMENT_JOINS +
                 "WHERE exerciserecord.extExerciseId = :exerciseId")
     fun getRecordsWithEquipment(exerciseId: Long): Flow<List<ExerciseRecordAndEquipment>>
 
@@ -103,7 +108,7 @@ interface ExerciseRecordDao {
     @Query(
         "SELECT $RECORD_AND_EQUIPMENT_COLUMNS, '' AS trackingResults " +
         "FROM exerciserecord " +
-        "INNER JOIN exercise ON exerciserecord.extExerciseId = exercise.exerciseId ")
+        RECORD_AND_EQUIPMENT_JOINS)
     fun getAllRecordsWithEquipment(): Flow<List<ExerciseRecordAndEquipment>>
 
     @Query(

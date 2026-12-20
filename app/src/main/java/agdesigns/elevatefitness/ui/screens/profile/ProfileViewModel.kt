@@ -8,6 +8,7 @@ import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.SensorRecordingsRepository
 import agdesigns.elevatefitness.shared.SmartRestParams
 import agdesigns.elevatefitness.shared.grpc.WearInfoServiceGrpcKt
@@ -73,6 +74,7 @@ data class ProfileState(
     val onDeviceAiStatus: OnDeviceAiStatus = OnDeviceAiStatus.UNKNOWN,
     val onDeviceAiDownloadedBytes: Long? = null,
     val onDeviceAiModelName: String? = null,
+    val gyms: List<Gym> = emptyList(),
 )
 
 data class HealthConnectBackfillProgress(val done: Int, val total: Int)
@@ -175,6 +177,9 @@ class ProfileViewModel @Inject constructor(
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            repository.getGyms().collect { gyms -> _state.update { it.copy(gyms = gyms) } }
+        }
         viewModelScope.launch {
             combine(
                 preferences.getOnDeviceAi(),

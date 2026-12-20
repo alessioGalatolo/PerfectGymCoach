@@ -5,6 +5,9 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
+import agdesigns.elevatefitness.data.GymLocator
+import agdesigns.elevatefitness.data.db.entity.Gym
+import agdesigns.elevatefitness.ui.common.GymSelectionReason
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecord
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndEquipment
@@ -163,6 +166,35 @@ data class WorkoutPagesContent(
     val imperialSystem: Boolean = false,
 )
 
+/** Default increment of each equipment, in the user's unit. */
+data class EquipmentIncrements(
+    val bodyweight: Float = 0f,
+    val barbell: Float = 0f,
+    val dumbbell: Float = 0f,
+    val machine: Float = 0f,
+    val cable: Float = 0f,
+) {
+    companion object {
+        fun of(gym: Gym) = EquipmentIncrements(
+            bodyweight = gym.incrementBodyweight,
+            barbell = gym.incrementBarbell,
+            dumbbell = gym.incrementDumbbell,
+            machine = gym.incrementMachine,
+            cable = gym.incrementCable,
+        )
+    }
+}
+
+/**
+ * Records to base suggestions on: the ones from [gymId] (equipment differs between gyms), or all of
+ * them if no gym is selected or nothing was done there yet.
+ */
+fun List<ExerciseRecordAndEquipment>.forGym(gymId: Long?): List<ExerciseRecordAndEquipment> {
+    if (gymId == null) return this
+    val sameGym = filter { it.gymId == gymId }
+    return if (sameGym.any { it.reps.isNotEmpty() }) sameGym else this
+}
+
 data class WorkoutState(
     val workoutStarted: Boolean = false,
     val otherEquipmentDialogOpen: Boolean = false,
@@ -173,6 +205,16 @@ data class WorkoutState(
     val programId: Long = 0L,
     val startDate: ZonedDateTime? = null,
     val userTheme: Theme = Theme.SYSTEM,
+    // increments from the preferences, used when the workout has no gym
+    val defaultIncrements: EquipmentIncrements = EquipmentIncrements(),
+    // gym of the workout, its increments override the default ones
+    val gymId: Long? = null,
+    val gyms: List<Gym> = emptyList(),
+    val gymDialogOpen: Boolean = false,
+    // why the gym of a new workout was picked, and whether the card telling it was dismissed
+    val gymSelectionReason: GymSelectionReason = GymSelectionReason.NONE,
+    val gymCardDismissed: Boolean = false,
+    // effective increments, i.e., of the gym if any, otherwise the default ones
     val incrementBodyweight: Float = 0f,
     val incrementBarbell: Float = 0f,
     val incrementDumbbell: Float = 0f,
@@ -280,6 +322,12 @@ sealed class WorkoutEvent{
     data object RefreshHasPromptedNotificationsAccess: WorkoutEvent()
 
     data class UpdateUserWeight(val weight: Float): WorkoutEvent()
+
+    data object ToggleGymDialog: WorkoutEvent()
+
+    data class SelectGym(val gymId: Long?): WorkoutEvent()
+
+    data object DismissGymCard: WorkoutEvent()
 }
 
 @OptIn(InternalProperty::class, OutOfSyncProperty::class, ExperimentalHorologistApi::class, FlowPreview::class)
@@ -290,8 +338,11 @@ class WorkoutViewModel @Inject constructor(
     private val notificationService: NotificationService,
     private val phoneWorkoutRepository: PhoneWorkoutRepository,
     private val phoneToWatchService: WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineStub,
-    private val onDeviceAi: OnDeviceAiRepository
+    private val onDeviceAi: OnDeviceAiRepository,
+    private val gymLocator: GymLocator,
 ): ViewModel() {
+    // set once the user picks a gym, so that the location lookup does not override their choice
+    private var gymPickedByUser = false
     // when resuming workout, we want to scroll to latest exercise completed.
     // set this flag to do it
     private var resumeAndScrollToLatest = false
@@ -328,6 +379,11 @@ class WorkoutViewModel @Inject constructor(
         workoutState.map { it.suggestRepsWeight }.distinctUntilChanged(),
         workoutState.map { it.suggestWorkoutModifications }.distinctUntilChanged(),
         _recordsWorkoutExercises,
+        workoutState.map { it.gymId }.distinctUntilChanged(),
+        // increments are read from the state below, recompute when they change (e.g., new gym)
+        workoutState.map {
+            listOf(it.incrementBodyweight, it.incrementBarbell, it.incrementDumbbell, it.incrementMachine, it.incrementCable)
+        }.distinctUntilChanged(),
     ) { values ->
         /**
          * Glocal stuff for pages, precompute all so that pager can cache stuff
@@ -343,14 +399,21 @@ class WorkoutViewModel @Inject constructor(
         val suggestRepsWeight = values[6] as Boolean
         val suggestWorkoutModifications = values[7] as Boolean
         val recordsWorkoutExercises = values[8] as Map<Long, WorkoutExercise>
+        val gymId = values[9] as Long?
         val recordsAndOngoingForAllExercises = exercises.mapIndexed { index, exercise ->
             getUpdatedRecords(exercise, records, index, workoutId)
         }
+        // displayed regardless of the gym
         val recordsForAllExercises = recordsAndOngoingForAllExercises.map { it.first }
             // filter out empty records
             .map {
                 it.filter { it.reps.isNotEmpty() }
             }
+        // suggestions instead are based on the latest records of the same gym
+        val suggestionRecordsAndOngoing = recordsAndOngoingForAllExercises.map { (records, ongoing) ->
+            records.forGym(gymId) to ongoing
+        }
+        val suggestionRecordsForAllExercises = recordsForAllExercises.map { it.forGym(gymId) }
         if (resumeAndScrollToLatest) {
             val index = recordsAndOngoingForAllExercises.map { it.second }.indexOfLast {
                 it != null && it.reps.isNotEmpty()
@@ -367,12 +430,12 @@ class WorkoutViewModel @Inject constructor(
             it.second?.reps?.size ?: 0
         }
         // whether program (exercise) changed since last record, if so history should not be copied
-        val programChangedForAllExercises = exercises.zip(recordsForAllExercises).map { (ex, records) ->
+        val programChangedForAllExercises = exercises.zip(suggestionRecordsForAllExercises).map { (ex, records) ->
             val lastRecord = records.firstOrNull()
             hasProgramChanged(ex, lastRecord?.let { recordsWorkoutExercises[it.extWorkoutExerciseId] })
         }
         // check if we can "auto-add" sets to exercises (when user added one last time, re-propose)
-        exercises = exercises.zip(recordsForAllExercises).mapIndexed { index, (ex, records) ->
+        exercises = exercises.zip(suggestionRecordsForAllExercises).mapIndexed { index, (ex, records) ->
             val lastRecord = records.firstOrNull()
             if (
                 !programChangedForAllExercises[index] &&
@@ -393,7 +456,7 @@ class WorkoutViewModel @Inject constructor(
             }
         }
         val exerciseRepsWeights =
-            exercises.zip(recordsAndOngoingForAllExercises).mapIndexed { index, (exercise, records) ->
+            exercises.zip(suggestionRecordsAndOngoing).mapIndexed { index, (exercise, records) ->
                 val ongoingRecord = records.second
                 val allRecords = records.first
                 var lastOne: SetDisplayRow? = null
@@ -507,13 +570,13 @@ class WorkoutViewModel @Inject constructor(
                     }
                 }
             }
-        val exercisesTares = recordsAndOngoingForAllExercises.map {
+        val exercisesTares = suggestionRecordsAndOngoing.map {
             computeExerciseTare(
                 it.first,
                 it.second,
             ) ?: 0f
         }
-        val exercisesBarbellTypes = recordsAndOngoingForAllExercises.map {
+        val exercisesBarbellTypes = suggestionRecordsAndOngoing.map {
             computeExerciseBarbellType(it.first, it.second)
         }
         // compute modifications, this is a bit slow
@@ -601,6 +664,7 @@ class WorkoutViewModel @Inject constructor(
         phoneWorkoutRepository.startOngoingWorkout()
 
         observeUserPreferences()
+        observeGyms()
 
         // listens to relevant changes and sends them to wear
         checkWorkoutDataChangesForWear()
@@ -776,12 +840,22 @@ class WorkoutViewModel @Inject constructor(
                         _workoutState.update { it.copy(programId = programId) }
                         // get workout id
                         var workoutId = 0L
+                        // until the location (if any) is known, assume the gym of the last workout
+                        val gyms = repository.getGyms().first()
+                        val lastGymId = repository.getLastUsedGymId()
+                            ?.takeIf { id -> gyms.any { it.gymId == id } }
                         _workoutState.update {
                             workoutId = repository.addWorkoutRecord(
-                                WorkoutRecord(extProgramId = programId)
+                                WorkoutRecord(extProgramId = programId, extGymId = lastGymId)
                             )
-                            it.copy(workoutId = workoutId)
+                            it.copy(
+                                workoutId = workoutId,
+                                gymId = lastGymId,
+                                gymSelectionReason = if (lastGymId != null) GymSelectionReason.LAST_WORKOUT
+                                    else GymSelectionReason.NONE
+                            )
                         }
+                        selectNearbyGym(gyms)
                         // once we have workout id, retrieve program exercises
                         val exercises = repository.getProgramExercisesAndInfo(programId)
                             .first().sortedBy { it.orderInProgram }
@@ -841,6 +915,19 @@ class WorkoutViewModel @Inject constructor(
             }
             is WorkoutEvent.StartWorkout -> {
                 startWorkout()
+            }
+            is WorkoutEvent.ToggleGymDialog -> {
+                _workoutState.update { it.copy(gymDialogOpen = !it.gymDialogOpen) }
+            }
+            is WorkoutEvent.SelectGym -> {
+                gymPickedByUser = true
+                _workoutState.update {
+                    it.copy(gymId = event.gymId, gymDialogOpen = false, gymCardDismissed = true)
+                }
+                viewModelScope.launch { saveWorkoutGym(event.gymId) }
+            }
+            is WorkoutEvent.DismissGymCard -> {
+                _workoutState.update { it.copy(gymCardDismissed = true) }
             }
             is WorkoutEvent.ToggleRequestNotificationAccessDialog -> {
                 _workoutState.update {
@@ -1899,7 +1986,10 @@ class WorkoutViewModel @Inject constructor(
                     startDate = workout.startDate,
                     programId = workout.extProgramId,
                     workoutStarted = true,
-                    workoutId = workoutId
+                    workoutId = workoutId,
+                    gymId = workout.extGymId,
+                    // the gym was already confirmed when the workout started
+                    gymCardDismissed = true
                 )
             }
             val autoOpenWear = workoutState.mapNotNull { it.autoOpenWear }.first()
@@ -2535,11 +2625,13 @@ class WorkoutViewModel @Inject constructor(
                     it.copy(
                         userTheme = values[0] as Theme,
                         imperialSystem = values[1] as Boolean,
-                        incrementBodyweight = values[2] as Float,
-                        incrementBarbell = values[3] as Float,
-                        incrementDumbbell = values[4] as Float,
-                        incrementMachine = values[5] as Float,
-                        incrementCable = values[6] as Float,
+                        defaultIncrements = EquipmentIncrements(
+                            bodyweight = values[2] as Float,
+                            barbell = values[3] as Float,
+                            dumbbell = values[4] as Float,
+                            machine = values[5] as Float,
+                            cable = values[6] as Float,
+                        ),
                         cantRequestNotificationAccess = values[7] as Boolean,
                         lockHorizontalScroll = values[8] as Boolean,
                         autoOpenWear = values[9] as Boolean,
@@ -2551,6 +2643,60 @@ class WorkoutViewModel @Inject constructor(
                 }
             }.collect()
         }
+    }
+
+    private fun observeGyms() {
+        viewModelScope.launch {
+            repository.getGyms().collect { gyms ->
+                _workoutState.update { state ->
+                    // the selected gym may have been deleted in the meantime
+                    val gymId = state.gymId?.takeIf { id -> gyms.any { it.gymId == id } }
+                    state.copy(gyms = gyms, gymId = gymId)
+                }
+            }
+        }
+        viewModelScope.launch {
+            workoutState
+                .map { state ->
+                    state.gyms.find { it.gymId == state.gymId }?.let { EquipmentIncrements.of(it) }
+                        ?: state.defaultIncrements
+                }
+                .distinctUntilChanged()
+                .collect { increments ->
+                    _workoutState.update {
+                        it.copy(
+                            incrementBodyweight = increments.bodyweight,
+                            incrementBarbell = increments.barbell,
+                            incrementDumbbell = increments.dumbbell,
+                            incrementMachine = increments.machine,
+                            incrementCable = increments.cable,
+                        )
+                    }
+                }
+        }
+    }
+
+    /** Selects the saved gym the user is at, if location permission was granted. */
+    private fun selectNearbyGym(gyms: List<Gym>) {
+        if (gyms.none { it.hasLocation } || !gymLocator.hasPermission()) return
+        viewModelScope.launch {
+            val nearbyGym = gymLocator.findNearbyGym(gyms) ?: return@launch
+            // don't override a gym the user picked or confirmed in the meantime
+            if (gymPickedByUser || workoutState.value.gymCardDismissed) return@launch
+            if (nearbyGym.gymId == workoutState.value.gymId) {
+                _workoutState.update { it.copy(gymSelectionReason = GymSelectionReason.NEARBY) }
+                return@launch
+            }
+            _workoutState.update {
+                it.copy(gymId = nearbyGym.gymId, gymSelectionReason = GymSelectionReason.NEARBY)
+            }
+            saveWorkoutGym(nearbyGym.gymId)
+        }
+    }
+
+    private suspend fun saveWorkoutGym(gymId: Long?) {
+        val workoutId = workoutState.mapNotNull { it.workoutId.takeIf { id -> id != 0L } }.first()
+        repository.setWorkoutGym(workoutId, gymId)
     }
 
     private fun startTimer(){

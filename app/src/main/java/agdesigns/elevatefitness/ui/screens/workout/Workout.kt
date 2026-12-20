@@ -27,6 +27,9 @@ import agdesigns.elevatefitness.ui.navigation.WorkoutRecapDestination
 import agdesigns.elevatefitness.ui.common.CancelWorkoutDialog
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.common.InputOtherEquipmentDialog
+import agdesigns.elevatefitness.ui.common.GymPickerDialog
+import agdesigns.elevatefitness.ui.navigation.EditGymDestination
+import kotlinx.coroutines.flow.filterNotNull
 import agdesigns.elevatefitness.ui.common.MediaViewModel
 import agdesigns.elevatefitness.ui.common.RequestNotificationAccessDialog
 import agdesigns.elevatefitness.ui.common.workoutKey
@@ -150,6 +153,29 @@ fun SharedTransitionScope.Workout(
         deleteData = { viewModel.onEvent(WorkoutEvent.DeleteCurrentRecords) },
         hasRecords = workoutState.hasRecordedExercise
     )
+    GymPickerDialog(
+        dialogIsOpen = workoutState.gymDialogOpen,
+        gyms = workoutState.gyms,
+        selectedGymId = workoutState.gymId,
+        onSelect = { viewModel.onEvent(WorkoutEvent.SelectGym(it)) },
+        onAddGym = {
+            viewModel.onEvent(WorkoutEvent.ToggleGymDialog)
+            navigator.navigate(EditGymDestination(resultOwner = GYM_RESULT_OWNER))
+        },
+        onEditGym = { gym ->
+            viewModel.onEvent(WorkoutEvent.ToggleGymDialog)
+            navigator.navigate(EditGymDestination(gymId = gym.gymId, resultOwner = GYM_RESULT_OWNER))
+        },
+        onDismiss = { viewModel.onEvent(WorkoutEvent.ToggleGymDialog) }
+    )
+    // a gym created (or edited) from the picker becomes the gym of the workout
+    LaunchedEffect(Unit) {
+        val savedGym = navigator.observeResult(EditGymDestination.savedGymKey(GYM_RESULT_OWNER))
+        savedGym.filterNotNull().collect { gymId ->
+            savedGym.value = null
+            viewModel.onEvent(WorkoutEvent.SelectGym(gymId))
+        }
+    }
     InputOtherEquipmentDialog(
         dialogIsOpen = workoutState.otherEquipmentDialogOpen,
         toggleDialog = { viewModel.onEvent(WorkoutEvent.ToggleOtherEquipmentDialog) },
@@ -516,3 +542,5 @@ data class FabItemData(
     val textResId: Int,
     val onClick: () -> Unit
 )
+
+private const val GYM_RESULT_OWNER = "workout"

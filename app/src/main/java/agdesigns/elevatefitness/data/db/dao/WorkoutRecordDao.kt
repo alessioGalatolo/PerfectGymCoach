@@ -20,7 +20,7 @@ private const val RECORD_COLUMNS_NO_HR =
     "workoutrecord.volume, workoutrecord.activeTimeSeconds, workoutrecord.calories, " +
     "workoutrecord.workoutModifications, workoutrecord.healthRecordId, " +
     "workoutrecord.maxHeartRate, workoutrecord.avgHeartRate, workoutrecord.minHeartRate, " +
-    "workoutrecord.watchOffsetSeconds"
+    "workoutrecord.watchOffsetSeconds, workoutrecord.extGymId"
 
 @Dao
 interface WorkoutRecordDao {
@@ -47,13 +47,15 @@ interface WorkoutRecordDao {
 
     @Query(
         "SELECT $RECORD_COLUMNS_NO_HR, `program`.name, `program`.extPlanId, `plan`.name AS planName, " +
+        "gym.name AS gymName, " +
         // reps are stored comma-separated, one entry per set
         "(SELECT COALESCE(SUM(CASE WHEN reps = '' THEN 0 " +
         "ELSE LENGTH(reps) - LENGTH(REPLACE(reps, ',', '')) + 1 END), 0) " +
         "FROM exerciserecord WHERE exerciserecord.extWorkoutId = workoutrecord.workoutId) AS totalSets " +
         "FROM workoutrecord " +
         "LEFT JOIN `program` ON workoutrecord.extProgramId = `program`.programId " +
-        "LEFT JOIN `plan` ON `program`.extPlanId = `plan`.planId "
+        "LEFT JOIN `plan` ON `program`.extPlanId = `plan`.planId " +
+        "LEFT JOIN gym ON workoutrecord.extGymId = gym.gymId "
     )
     fun getRecordsAndName(): Flow<List<WorkoutRecordAndName>>
 

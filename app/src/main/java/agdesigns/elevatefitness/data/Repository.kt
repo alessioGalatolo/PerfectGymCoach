@@ -6,6 +6,7 @@ import agdesigns.elevatefitness.data.db.WorkoutDatabase
 import agdesigns.elevatefitness.data.db.computeWorkoutAchievements
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecord
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.db.entity.ProgramExercise
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseReorder
@@ -514,6 +515,23 @@ class Repository @Inject constructor(
 
     }
 
+
+    /*
+     * GYM
+     */
+    fun getGyms() = db.gymDao.getGyms()
+
+    fun getGym(gymId: Long) = db.gymDao.getGym(gymId)
+
+    suspend fun addGym(gym: Gym) = db.gymDao.insert(gym)
+
+    suspend fun updateGym(gym: Gym) = db.gymDao.update(gym)
+
+    suspend fun deleteGym(gymId: Long) = db.gymDao.delete(gymId)
+
+    suspend fun setWorkoutGym(workoutId: Long, gymId: Long?) = db.gymDao.setWorkoutGym(workoutId, gymId)
+
+    suspend fun getLastUsedGymId() = db.gymDao.getLastUsedGymId()
 
     /*
      * WORKOUT RECORD

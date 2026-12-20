@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
 import agdesigns.elevatefitness.ui.common.CurrentColumnKey
 import agdesigns.elevatefitness.ui.common.highlightSeriesKey
@@ -75,6 +76,7 @@ data class RecapState(
     val aiSummary: String? = null,
     val isGeneratingAiSummary: Boolean = false,
     val aiPersonality: Int = AI_PERSONALITY_DEFAULT,
+    val gyms: List<Gym> = emptyList(),
 )
 
 sealed class RecapEvent{
@@ -84,6 +86,8 @@ sealed class RecapEvent{
     data object RegenerateAiSummary : RecapEvent()
     data class SetAiPersonality(val personality: Int) : RecapEvent()
     data object DisableAi : RecapEvent()
+    // moves the workout to another gym (or none)
+    data class SelectGym(val gymId: Long?) : RecapEvent()
 }
 
 @HiltViewModel
@@ -103,6 +107,9 @@ class RecapViewModel @Inject constructor(
 
 
     init {
+        viewModelScope.launch {
+            repository.getGyms().collect { gyms -> _state.update { it.copy(gyms = gyms) } }
+        }
         viewModelScope.launch {
             preferences.getImperialSystem().collect{ imperialSystem ->
                 _state.update { it.copy(imperialSystem = imperialSystem) }
@@ -147,6 +154,10 @@ class RecapViewModel @Inject constructor(
 
     fun onEvent(event: RecapEvent){
         when (event) {
+            is RecapEvent.SelectGym -> {
+                val workoutId = state.value.workoutId
+                if (workoutId != 0L) viewModelScope.launch { repository.setWorkoutGym(workoutId, event.gymId) }
+            }
             is RecapEvent.SetWorkoutId -> {
                 if (event.workoutId != state.value.workoutId) {
                     _state.update { it.copy(workoutId = event.workoutId) }

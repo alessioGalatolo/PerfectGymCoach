@@ -17,7 +17,7 @@ import java.time.ZonedDateTime
         parentColumns = ["programId"],
         childColumns = ["extProgramId"],
     )],
-    indices = [Index("extProgramId")]
+    indices = [Index("extProgramId"), Index("extGymId")]
 )
 @Parcelize
 data class WorkoutRecord(
@@ -43,6 +43,8 @@ data class WorkoutRecord(
     val watchOffsetSeconds: Long? = null, // offset between workout start and watch data start, in seconds
     // recap written by the on-device model (Gemini Nano) when the workout is finished
     val aiSummary: String? = null,
+    // gym the workout was done at, null if not tagged
+    val extGymId: Long? = null,
 ) : Parcelable {
     enum class WorkoutIntensity(val descriptionResKey: String, val metValue: Float) {
         HIGH_INTENSITY("intensities_high", 6f),
@@ -154,6 +156,8 @@ data class WorkoutRecordAndName(
     val extPlanId: Long? = null,
     val planName: String? = null,
     val totalSets: Int = 0,
+    val extGymId: Long? = null,
+    val gymName: String? = null,
 ) : Parcelable
 
 @Parcelize

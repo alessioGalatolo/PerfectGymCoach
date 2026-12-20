@@ -23,6 +23,10 @@ import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
 import agdesigns.elevatefitness.ui.common.InfoDialog
+import agdesigns.elevatefitness.ui.common.GymChip
+import agdesigns.elevatefitness.ui.common.GymPickerDialog
+import agdesigns.elevatefitness.ui.navigation.EditGymDestination
+import kotlinx.coroutines.flow.filterNotNull
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -123,6 +127,33 @@ fun WorkoutRecap(
     // celebrate the achievements only once, not every time the card is scrolled back into view
     val achievementsCelebrated = rememberSaveable(workoutId) { mutableStateOf(false) }
     val calorieDialogIsOpen = rememberSaveable { mutableStateOf(false) }
+    var gymPickerOpen by rememberSaveable { mutableStateOf(false) }
+    GymPickerDialog(
+        dialogIsOpen = gymPickerOpen,
+        gyms = state.gyms,
+        selectedGymId = state.workoutRecord?.extGymId,
+        onSelect = {
+            gymPickerOpen = false
+            viewModel.onEvent(RecapEvent.SelectGym(it))
+        },
+        onAddGym = {
+            gymPickerOpen = false
+            navigator.navigate(EditGymDestination(resultOwner = GYM_RESULT_OWNER))
+        },
+        onEditGym = { gym ->
+            gymPickerOpen = false
+            navigator.navigate(EditGymDestination(gymId = gym.gymId, resultOwner = GYM_RESULT_OWNER))
+        },
+        onDismiss = { gymPickerOpen = false }
+    )
+    // a gym created (or edited) from the picker becomes the gym of the workout
+    LaunchedEffect(Unit) {
+        val savedGym = navigator.observeResult(EditGymDestination.savedGymKey(GYM_RESULT_OWNER))
+        savedGym.filterNotNull().collect { gymId ->
+            savedGym.value = null
+            viewModel.onEvent(RecapEvent.SelectGym(gymId))
+        }
+    }
     InfoDialog(dialogueIsOpen = volumeDialogIsOpen.value,
         toggleDialogue = { volumeDialogIsOpen.value = !volumeDialogIsOpen.value })
     {
@@ -221,6 +252,24 @@ fun WorkoutRecap(
                                     .padding(16.dp)
                                     .padding(horizontal = 16.dp)
                             )
+                        }
+                    }
+                    item(key = "gym") {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            ) {
+                                GymChip(
+                                    gymName = state.workoutRecord?.extGymId?.let { id ->
+                                        state.gyms.find { it.gymId == id }?.name
+                                    },
+                                    onClick = { gymPickerOpen = true }
+                                )
+                            }
                         }
                     }
                     if (state.achievements.isNotEmpty()) {
@@ -1379,3 +1428,5 @@ private fun WorkoutAiSummaryCard(
         }
     }
 }
+
+private const val GYM_RESULT_OWNER = "recap"

@@ -25,6 +25,9 @@ import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
 import agdesigns.elevatefitness.ui.common.AdaptiveCircularTimer
 import agdesigns.elevatefitness.ui.common.ChangeRepsWeightDialog
 import agdesigns.elevatefitness.ui.common.InfoDialog
+import agdesigns.elevatefitness.ui.common.GymChip
+import agdesigns.elevatefitness.ui.common.GymBadge
+import agdesigns.elevatefitness.ui.common.GymSelectionCard
 import agdesigns.elevatefitness.ui.screens.workout.CurrentExerciseState
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutPagesContent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutState
@@ -143,9 +146,34 @@ fun SharedTransitionScope.ExercisePages(
     onAcceptSuggestion: (Int) -> Unit,
     updateSetType: (Int, Int, SetType) -> Unit,
     finishWorkout: () -> Unit,
+    openGymPicker: () -> Unit,
+    dismissGymCard: () -> Unit,
     updateUserWeight: (Float) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val gymNames = remember(workoutState.gyms) { workoutState.gyms.associate { it.gymId to it.name } }
+    val gymName = workoutState.gymId?.let { gymNames[it] }
+    // the gym is only shown once the user has set up some gym
+    val gymHeader: @Composable ColumnScope.() -> Unit = {
+        if (workoutState.gyms.isNotEmpty()) {
+            val showCard = !workoutState.gymCardDismissed
+            GymSelectionCard(
+                visible = showCard,
+                gymName = gymName,
+                reason = workoutState.gymSelectionReason,
+                onChange = openGymPicker,
+                onDismiss = dismissGymCard,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            if (!showCard) {
+                GymChip(
+                    gymName = gymName,
+                    onClick = openGymPicker,
+                    modifier = Modifier.align(CenterHorizontally)
+                )
+            }
+        }
+    }
 
     var infoDialogOpen by remember { mutableStateOf(false) }
 
@@ -436,7 +464,10 @@ fun SharedTransitionScope.ExercisePages(
                         deleteSet = {},
                         onAcceptSuggestion = {},
                         updateSetType = { _, _ -> },
-                        updateUserWeight = { _ -> }
+                        updateUserWeight = { _ -> },
+                        currentGymId = null,
+                        gymNames = gymNames,
+                        gymHeader = {}
                     )
                 }
             }
@@ -540,7 +571,10 @@ fun SharedTransitionScope.ExercisePages(
                                     setType
                                 )
                             },
-                            updateUserWeight = updateUserWeight
+                            updateUserWeight = updateUserWeight,
+                            currentGymId = workoutState.gymId,
+                            gymNames = gymNames,
+                            gymHeader = gymHeader
                         )
                     }
                 }
@@ -579,9 +613,13 @@ fun ExercisePage(
     deleteSet: (Int) -> Unit,
     onAcceptSuggestion: () -> Unit,
     updateSetType: (Int, SetType) -> Unit,
-    updateUserWeight: (Float) -> Unit
+    updateUserWeight: (Float) -> Unit,
+    currentGymId: Long?,
+    gymNames: Map<Long, String>,
+    gymHeader: @Composable ColumnScope.() -> Unit,
 ) {
     Column (Modifier.padding(horizontal = 16.dp)){
+        gymHeader()
         if (exerciseNote.isNotBlank()) {
             Text(text = buildAnnotatedString {
                 withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
@@ -825,12 +863,21 @@ fun ExercisePage(
                 color = MaterialTheme.colorScheme.primary
             )
             var recordsToShow by remember { mutableIntStateOf(2) }
+            // the latest record of the current gym (the one suggestions are based on) goes first
+            val sortedRecords = remember(records, currentGymId) {
+                val latestOfGym = currentGymId?.let { id -> records.firstOrNull { it.gymId == id } }
+                if (latestOfGym == null) records else listOf(latestOfGym) + (records - latestOfGym)
+            }
 
             // TODO: should maybe become lazy
-            records.subList(0, min(records.size, recordsToShow)).forEach { record ->
+            sortedRecords.subList(0, min(sortedRecords.size, recordsToShow)).forEach { record ->
                 HistoricRecord(
                     record,
                     imperialSystem,
+                    // only tag records when gyms are in use
+                    gymName = record.gymId?.let { gymNames[it] },
+                    showGym = gymNames.isNotEmpty(),
+                    isCurrentGym = currentGymId != null && record.gymId == currentGymId,
                     modifier = Modifier.padding(bottom = dimensionResource(R.dimen.card_space_between)),
                     onRecordRowClick = { reps, weight ->
                         updateBottomBar(
@@ -1065,9 +1112,19 @@ fun HistoricRecord(
     record: ExerciseRecordAndEquipment,
     imperialSystem: Boolean,
     modifier: Modifier = Modifier,
+    gymName: String? = null,
+    // whether to tell the gym of the record, i.e., the user has gyms
+    showGym: Boolean = gymName != null,
+    // records of the gym of the current workout are highlighted
+    isCurrentGym: Boolean = false,
     onRecordRowClick: (Int, Float) -> Unit = { _, _ -> }
 ) {
-    Card(modifier.fillMaxWidth()) {
+    Card(
+        modifier.fillMaxWidth(),
+        colors = if (isCurrentGym) CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ) else CardDefaults.cardColors()
+    ) {
         Column(Modifier.padding(dimensionResource(R.dimen.card_inner_padding))) {
             val formatter = DateTimeFormatter.ofPattern("d MMM (yy)")
             val daysAgo = remember { ChronoUnit.DAYS.between(record.date, ZonedDateTime.now()) }
@@ -1076,6 +1133,13 @@ fun HistoricRecord(
                 style = MaterialTheme.typography.titleMedium,
                 fontStyle = FontStyle.Italic
             )
+            if (showGym) {
+                GymBadge(
+                    gymName = gymName,
+                    isCurrentGym = isCurrentGym,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
             if (record.equipment == Equipment.BARBELL) {
                 val barbellTypeRes = remember {
                     record.barbellTypeResKey.takeIf { it.isNotEmpty() }?.let { resKey ->

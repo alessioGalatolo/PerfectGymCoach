@@ -17,6 +17,8 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.dao.WorkoutProgramDao
 import agdesigns.elevatefitness.data.db.dao.WorkoutRecordDao
 import agdesigns.elevatefitness.data.db.dao.WorkoutAchievementDao
+import agdesigns.elevatefitness.data.db.dao.GymDao
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievement
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseRecordSetTypes
 import agdesigns.elevatefitness.shared.SetType
@@ -52,9 +54,10 @@ import java.util.Locale
         WorkoutRecord::class,
         WorkoutExercise::class,
         Exercise::class,
-        WorkoutAchievement::class
+        WorkoutAchievement::class,
+        Gym::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -67,6 +70,7 @@ abstract class WorkoutDatabase: RoomDatabase() {
     abstract val exerciseDao: ExerciseDao
     abstract val workoutExerciseDao: WorkoutExerciseDao
     abstract val workoutAchievementDao: WorkoutAchievementDao
+    abstract val gymDao: GymDao
 
     companion object {
 
@@ -115,7 +119,8 @@ abstract class WorkoutDatabase: RoomDatabase() {
                     MIGRATION_15_16,
                     MIGRATION_16_17,
                     MIGRATION_17_18,
-                    MIGRATION_18_19
+                    MIGRATION_18_19,
+                    MIGRATION_19_20
                 )
                     .build()
                     .also { instance = it }
@@ -358,6 +363,20 @@ val MIGRATION_18_19 = object : Migration(18, 19) {
     }
 }
 
+val MIGRATION_19_20 = object : Migration(19, 20) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // gyms a workout can be tagged with, each with its own increments
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `Gym` (`gymId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`name` TEXT NOT NULL, `latitude` REAL, `longitude` REAL, " +
+            "`incrementBodyweight` REAL NOT NULL, `incrementBarbell` REAL NOT NULL, " +
+            "`incrementDumbbell` REAL NOT NULL, `incrementMachine` REAL NOT NULL, " +
+            "`incrementCable` REAL NOT NULL)"
+        )
+        db.execSQL("ALTER TABLE `WorkoutRecord` ADD COLUMN `extGymId` INTEGER")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_WorkoutRecord_extGymId` ON `WorkoutRecord` (`extGymId`)")
+    }
+}
 
 class ExerciseDataMigrator(private val context: Context) {
     private val dbVersionKey = intPreferencesKey("Current db version")

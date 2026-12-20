@@ -38,6 +38,7 @@ horologist = "0.8.3-alpha"
 palette = "1.0.0"
 android_shapes = "1.1.0"
 health_connect = "1.2.0-alpha04"
+maplibre = "13.8.0"  # gyms map, tiles from OpenFreeMap (no API key)
 mlkit_genai_prompt = "1.0.0"  # Gemini Nano on-device (ML Kit Prompt API)
 # plots
 graphs = "1.2.5"
@@ -83,6 +84,7 @@ crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyti
 
 
 [libraries]
+maplibre-android = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose_bom" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }

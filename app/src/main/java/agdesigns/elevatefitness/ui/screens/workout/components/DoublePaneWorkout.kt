@@ -770,6 +770,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                             )
                                         },
                                         finishWorkout = completeWorkout,
+                                        openGymPicker = { viewModel.onEvent(WorkoutEvent.ToggleGymDialog) },
+                                        dismissGymCard = { viewModel.onEvent(WorkoutEvent.DismissGymCard) },
                                         updateUserWeight = {
                                             viewModel.onEvent(
                                                 WorkoutEvent.UpdateUserWeight(

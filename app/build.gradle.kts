@@ -126,6 +126,7 @@ dependencies {
     implementation(libs.health.connect)
     implementation(libs.mlkit.genai.prompt)
     implementation(libs.vico.compose)
+    implementation(libs.maplibre.android)
     implementation(libs.vico.compose.m3)
     implementation(project(":shared"))
     implementation(platform(libs.compose.bom))

@@ -26,6 +26,8 @@ import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ProfileDestination
 import agdesigns.elevatefitness.ui.common.GroupedCard
 import agdesigns.elevatefitness.ui.common.InfoDialog
+import agdesigns.elevatefitness.ui.navigation.EditGymDestination
+import agdesigns.elevatefitness.ui.navigation.GymsMapDestination
 import agdesigns.elevatefitness.utils.getLangPreferenceDropdownEntries
 import agdesigns.elevatefitness.utils.plus
 import android.os.Build
@@ -492,6 +494,11 @@ fun Profile(
                         stringResource(R.string.equipment_increments_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        stringResource(R.string.default_increments_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
                     )
                     GroupedCard(
@@ -547,6 +554,53 @@ fun Profile(
                                 onValueChange = { viewModel.onEvent(ProfileEvent.UpdateIncrementMachine(it)) },
                                 keyboardController = keyboardController,
                                 focusManager = focusManager
+                            )
+                        }
+                    }
+                }
+                // Gyms Section
+                item {
+                    Text(
+                        stringResource(R.string.gyms_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        stringResource(R.string.gyms_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = dimensionResource(R.dimen.header_to_content_padding))
+                    )
+                    GroupedCard(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        )
+                    ) {
+                        state.gyms.forEach { gym ->
+                            subCard(onClick = { navigator.navigate(EditGymDestination(gymId = gym.gymId)) }) {
+                                GymRow(
+                                    title = gym.name,
+                                    description = if (gym.hasLocation) stringResource(R.string.gym_has_location) else null,
+                                    icon = sharedR.drawable.ic_location_on,
+                                    trailingIcon = sharedR.drawable.ic_edit,
+                                    trailingDescription = stringResource(R.string.edit_gym)
+                                )
+                            }
+                        }
+                        if (state.gyms.any { it.hasLocation }) {
+                            subCard(onClick = { navigator.navigate(GymsMapDestination) }) {
+                                GymRow(
+                                    title = stringResource(R.string.gyms_map),
+                                    description = null,
+                                    icon = sharedR.drawable.ic_map,
+                                )
+                            }
+                        }
+                        subCard(onClick = { navigator.navigate(EditGymDestination()) }) {
+                            GymRow(
+                                title = stringResource(R.string.add_gym),
+                                description = null,
+                                icon = sharedR.drawable.ic_add,
                             )
                         }
                     }
@@ -1437,6 +1491,38 @@ fun PreferencesContent(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GymRow(
+    title: String,
+    description: String?,
+    @DrawableRes icon: Int,
+    @DrawableRes trailingIcon: Int? = null,
+    trailingDescription: String? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Icon(painterResource(icon), contentDescription = null)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (trailingIcon != null) {
+            Icon(painterResource(trailingIcon), contentDescription = trailingDescription)
         }
     }
 }

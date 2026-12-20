@@ -247,6 +247,15 @@ class PreferenceRepository @Inject constructor(
         dataStore.edit { it.remove(PrefKeys.language) }
     }
 
+    // whether the user was told what map tiles reveal to the map server (shown before the first map)
+    fun getMapNoticeAccepted(): Flow<Boolean> = preferenceFlow {
+        it[PrefKeys.mapNoticeAccepted] ?: false
+    }
+
+    suspend fun setMapNoticeAccepted(newValue: Boolean) = dataStore.edit {
+        it[PrefKeys.mapNoticeAccepted] = newValue
+    }
+
     fun getLockHorizontalScroll(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.lockHorizontalScroll] ?: false
     }
@@ -451,6 +460,7 @@ internal object PrefKeys {
     val incrementCable = floatPreferencesKey("Increment cable")
     val language = stringPreferencesKey("Language")
     val lockHorizontalScroll = booleanPreferencesKey("Lock horizontal scroll")
+    val mapNoticeAccepted = booleanPreferencesKey("Map notice accepted")
     val autoOpenWear = booleanPreferencesKey("Auto open wear")
     val crashReporting = booleanPreferencesKey("Crash reporting")
     val healthConnectBackfillOffered = booleanPreferencesKey("Health connect backfill offered")
