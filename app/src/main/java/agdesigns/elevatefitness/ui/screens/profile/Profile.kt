@@ -18,6 +18,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import agdesigns.elevatefitness.ui.common.HealthConnectRequest
+import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Sex
@@ -34,7 +39,6 @@ import android.os.Build
 import android.text.format.Formatter
 import agdesigns.elevatefitness.ui.common.OnDeviceAiPersonalitySlider
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
-import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.shared.SetType
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -180,6 +184,26 @@ fun Profile(
             viewModel.onEvent(ProfileEvent.ResetHealthConnectBackfillOutcome)
         }
     }
+    if (state.databaseRestored) {
+        // the restored data is only used after a restart: say it worked, then restart
+        AlertDialog(
+            onDismissRequest = { },
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            ),
+            icon = {
+                Icon(painterResource(sharedR.drawable.ic_check_circle_filled), contentDescription = null)
+            },
+            title = { Text(stringResource(R.string.restore_success)) },
+            text = { Text(stringResource(R.string.restore_restart_info)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.onEvent(ProfileEvent.RestartAfterRestore) }) {
+                    Text(stringResource(R.string.restore_restart))
+                }
+            }
+        )
+    }
     // TODO: replace with an expansion of the integration subcard
     state.healthConnectBackfillOffer?.let { count ->
         AlertDialog(
@@ -319,6 +343,29 @@ fun Profile(
                         ) {
                             viewModel.onEvent(ProfileEvent.HealthConnectPermissionsResult)
                         }
+                        // permissions are explained before Health Connect asks for them
+                        var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
+                        var showWeightPermissionsDialog by rememberSaveable { mutableStateOf(false) }
+                        val requestHealthConnect: (HealthConnectRequest) -> Unit = { request ->
+                            showPermissionsDialog = false
+                            showWeightPermissionsDialog = false
+                            viewModel.onEvent(ProfileEvent.SetHealthConnectWeightSync(request.syncWeight))
+                            healthConnectPermissionsLauncher.launch(request.permissions)
+                        }
+                        if (showPermissionsDialog) {
+                            HealthConnectPermissionsDialog(
+                                onConfirm = requestHealthConnect,
+                                onDismiss = { showPermissionsDialog = false },
+                                offerWeight = true
+                            )
+                        }
+                        if (showWeightPermissionsDialog) {
+                            HealthConnectPermissionsDialog(
+                                onConfirm = requestHealthConnect,
+                                onDismiss = { showWeightPermissionsDialog = false },
+                                weightOnly = true
+                            )
+                        }
                         Text(
                             stringResource(R.string.integrations_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -368,13 +415,42 @@ fun Profile(
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
                                         } else {
-                                            TextButton(onClick = {
-                                                healthConnectPermissionsLauncher.launch(
-                                                    HealthConnectRepository.REQUIRED_PERMISSIONS
-                                                )
-                                            }) {
+                                            TextButton(onClick = { showPermissionsDialog = true }) {
                                                 Text(stringResource(R.string.health_connect_connect))
                                             }
+                                        }
+                                    }
+                                    if (state.hasHealthConnectPermissions) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 8.dp)
+                                                .toggleable(
+                                                    value = state.healthConnectWeightSync,
+                                                    role = Role.Switch,
+                                                    onValueChange = { enable ->
+                                                        if (enable) showWeightPermissionsDialog = true
+                                                        else viewModel.onEvent(ProfileEvent.SetHealthConnectWeightSync(false))
+                                                    }
+                                                )
+                                        ) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    stringResource(R.string.health_connect_weight_sync),
+                                                    style = MaterialTheme.typography.bodyMedium
+                                                )
+                                                Text(
+                                                    stringResource(R.string.health_connect_weight_sync_info),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Spacer(Modifier.width(8.dp))
+                                            Switch(
+                                                checked = state.healthConnectWeightSync,
+                                                onCheckedChange = null
+                                            )
                                         }
                                     }
                                     state.healthConnectBackfillProgress?.let { progress ->
@@ -1307,19 +1383,15 @@ fun PreferencesContent(
                 }
             }
             subCard {
-                // Dark Theme Dropdown
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                // Theme selection. The buttons go below the label and take the whole width, so
+                // "Same as system" fits also with large font sizes and narrow screens
+                Column(Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.theme),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
-
-                    // FIXME: "Same as system" overflows
                     ConnectedToggleButtonGroup(
                         options = Theme.entries,
                         selected = profileState.theme,
@@ -1327,9 +1399,7 @@ fun PreferencesContent(
                         label = { stringResource(it.displayRes) },
                         maxLines = 2,
                         edgeAlignedText = true,
-                        modifier = Modifier
-                            .padding(horizontal = 8.dp)
-                            .weight(5.8f),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -2291,7 +2361,7 @@ fun ExternalLink(title: String, description: String, @DrawableRes leadingIcon: I
         if (leadingIcon != null) {
             Icon(
                 painterResource(leadingIcon),
-                title,
+                null,
             )
             Spacer(Modifier.width(16.dp))
         }

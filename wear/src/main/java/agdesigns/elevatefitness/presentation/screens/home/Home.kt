@@ -151,7 +151,7 @@ fun Home(
                         icon = {
                             Icon(
                                 painterResource(sharedR.drawable.ic_mobile_off),
-                                stringResource(R.string.phone_app_version_incompatible),
+                                null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(
                                     ButtonDefaults.LargeIconSize
@@ -248,7 +248,7 @@ fun Home(
                                                 sharedR.drawable.ic_mobile_filled
                                             else
                                                 sharedR.drawable.ic_mobile),
-                                            stringResource(R.string.phone_icon)
+                                            null
                                         )
                                     }
                                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EmptyScreenInfo(
     @DrawableRes icon: Int,
-    @StringRes iconDescriptionRes: Int,
     @StringRes titleRes: Int,
     @StringRes subtitleRes: Int? = null,
     modifier: Modifier = Modifier,
@@ -53,7 +52,7 @@ fun EmptyScreenInfo(
         ) {
             Icon(
                 painter = painterResource(icon),
-                contentDescription = stringResource(iconDescriptionRes),
+                contentDescription = null, // decorative: the title says the same
                 modifier = Modifier
                     .size(120.dp)
                     .padding(24.dp),

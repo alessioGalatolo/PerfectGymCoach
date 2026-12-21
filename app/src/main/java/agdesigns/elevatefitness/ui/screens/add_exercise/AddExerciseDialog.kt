@@ -726,7 +726,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                             Row {
                                 Icon(
                                     painterResource(sharedR.drawable.ic_show_chart),
-                                    stringResource(R.string.chart_icon),
+                                    null,
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.view_exercise_history_and_stats))

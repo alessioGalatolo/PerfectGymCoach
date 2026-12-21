@@ -148,17 +148,11 @@ fun RootDestinationGraph(
                 NavigationSuiteItem(
                     navigationSuiteType = navSuiteType,
                     icon = {
-                        if (selected)
-                            Icon(
-                                painterResource(destination.iconSelected),
-                                contentDescription = stringResource(destination.label) +
-                                        stringResource(R.string.bottom_bar_current)
-                            )
-                        else
-                            Icon(
-                                painterResource(destination.icon),
-                                contentDescription = stringResource(destination.label)
-                            )
+                        // the label is read from the item and the item announces "selected" itself
+                        Icon(
+                            painterResource(if (selected) destination.iconSelected else destination.icon),
+                            contentDescription = null
+                        )
                     },
                     label = { Text(stringResource(destination.label)) },
                     selected = selected,
@@ -213,7 +207,7 @@ fun RootDestinationGraph(
                                 icon = {
                                     Icon(
                                         painter = painterResource(content.icon),
-                                        contentDescription = stringResource(content.labelId),
+                                        contentDescription = null,
                                         modifier = Modifier.size(
                                             FloatingActionButtonDefaults.MediumIconSize
                                         )
@@ -236,7 +230,8 @@ fun RootDestinationGraph(
                         ) {
                             Icon(
                                 painter = painterResource(content.icon),
-                                contentDescription = stringResource(content.labelId),
+                                contentDescription = if (content.showLabel) null
+                                    else stringResource(content.labelId),
                                 modifier = Modifier.size(
                                     FloatingActionButtonDefaults.MediumIconSize
                                 )

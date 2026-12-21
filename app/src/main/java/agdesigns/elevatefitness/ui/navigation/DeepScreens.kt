@@ -184,7 +184,6 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             detailPlaceholder = {
                 EmptyScreenInfo(
                     sharedR.drawable.ic_description,
-                    R.string.no_programs_selected,
                     titleRes = R.string.no_programs_selected,
                     subtitleRes = R.string.no_programs_selected_info
                 )

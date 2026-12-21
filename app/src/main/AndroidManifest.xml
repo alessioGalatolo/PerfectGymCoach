@@ -10,9 +10,9 @@
     <!-- Health Connect permissions -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE"/>
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED"/>
-<!--  TODO: re-enable   -->
-<!--    <uses-permission android:name="android.permission.health.READ_WEIGHT"/>-->
-<!--    <uses-permission android:name="android.permission.health.WRITE_WEIGHT"/>-->
+    <!-- Optional: body weight sync, only requested when the user turns it on -->
+    <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT"/>
     <!--Permission for live update eligibility-->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 

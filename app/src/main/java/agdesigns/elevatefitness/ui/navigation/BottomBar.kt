@@ -73,7 +73,6 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
                 detailPlaceholder = {
                     EmptyScreenInfo(
                         sharedR.drawable.ic_history,
-                        R.string.no_workout_selected,
                         titleRes = R.string.no_workout_selected,
                         subtitleRes = R.string.no_workout_selected_info
                     )

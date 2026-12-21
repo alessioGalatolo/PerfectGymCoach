@@ -646,7 +646,7 @@ fun ExcludeExercisesScreen(
                     ) {
                         Icon(
                             painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
                 },
@@ -680,7 +680,7 @@ fun ExcludeExercisesScreen(
                 trailingIcon = if (searchQuery.isNotEmpty()) {
                     {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(painterResource(sharedR.drawable.ic_close), contentDescription = null)
+                            Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(R.string.clear_search))
                         }
                     }
                 } else null,
@@ -983,7 +983,7 @@ fun CustomSplitEditorScreen(
                                     ) {
                                         Icon(
                                             painter = painterResource(sharedR.drawable.ic_delete),
-                                            contentDescription = null,
+                                            contentDescription = stringResource(R.string.delete_custom_split_day, day.dayIndex + 1),
     //                                        tint = MaterialTheme.colorScheme.error
                                         )
                                     }

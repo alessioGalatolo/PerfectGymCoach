@@ -288,6 +288,26 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.healthConnectBackfillOffered] = newValue
     }
 
+    // whether the body weight is kept in sync with Health Connect, off unless the user turns it on
+    fun getHealthConnectWeightSync(): Flow<Boolean> = preferenceFlow {
+        it[PrefKeys.healthConnectWeightSync] ?: false
+    }
+
+    suspend fun setHealthConnectWeightSync(newValue: Boolean) = dataStore.edit {
+        it[PrefKeys.healthConnectWeightSync] = newValue
+        // the user made a choice: no need to offer weight sync in home anymore
+        it[PrefKeys.healthConnectWeightSyncOffered] = true
+    }
+
+    // whether weight sync was offered to who connected Health Connect before it existed
+    fun getHealthConnectWeightSyncOffered(): Flow<Boolean> = preferenceFlow {
+        it[PrefKeys.healthConnectWeightSyncOffered] ?: false
+    }
+
+    suspend fun setHealthConnectWeightSyncOffered() = dataStore.edit {
+        it[PrefKeys.healthConnectWeightSyncOffered] = true
+    }
+
     fun getSuggestRepsWeight(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.suggestRepsWeight] ?: true
     }
@@ -464,6 +484,8 @@ internal object PrefKeys {
     val autoOpenWear = booleanPreferencesKey("Auto open wear")
     val crashReporting = booleanPreferencesKey("Crash reporting")
     val healthConnectBackfillOffered = booleanPreferencesKey("Health connect backfill offered")
+    val healthConnectWeightSync = booleanPreferencesKey("Health connect weight sync")
+    val healthConnectWeightSyncOffered = booleanPreferencesKey("Health connect weight sync offered")
     val dismissedPlanChangeReminders = stringPreferencesKey("Dismissed plan change reminders")
     val excludedPlanExercises = stringPreferencesKey("Plan generation excluded exercises")
     val suggestRepsWeight = booleanPreferencesKey("Suggest reps weight")

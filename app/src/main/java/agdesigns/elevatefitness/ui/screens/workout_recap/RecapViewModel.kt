@@ -127,7 +127,7 @@ class RecapViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     isHealthConnectAvailable = healthConnectRepository.isAvailable,
-                    hasHealthConnectPermissions = healthConnectRepository.hasAllPermissions()
+                    hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions()
                 )
             }
         }
@@ -396,7 +396,7 @@ class RecapViewModel @Inject constructor(
             is RecapEvent.RefreshHealthConnectPermissions -> {
                 viewModelScope.launch {
                     _state.update {
-                        it.copy(hasHealthConnectPermissions = healthConnectRepository.hasAllPermissions())
+                        it.copy(hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions())
                     }
                 }
             }

@@ -379,7 +379,8 @@ fun Workout(
                                 1 -> RepsTempoPage(
                                     state,
                                     setTrackingPagerState,
-                                    setResult = state.lastSetResult
+                                    setResult = state.lastSetResult,
+                                    imperialSystem = exercisesState.imperialSystem
                                 )
 
                                 else -> WorkoutPage(

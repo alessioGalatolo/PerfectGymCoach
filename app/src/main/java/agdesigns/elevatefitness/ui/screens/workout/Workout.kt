@@ -524,7 +524,6 @@ fun SharedTransitionScope.Workout(
             EmptyScreenInfo(
                 sharedR.drawable.ic_fitness_center,
                 R.string.empty_exercises,
-                R.string.empty_exercises,
                 R.string.workout_empty_exercises,
                 modifier = Modifier.padding(innerPadding)
             )

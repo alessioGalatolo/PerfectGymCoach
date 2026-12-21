@@ -144,7 +144,9 @@ fun SharedTransitionScope.AddProgramExercise(
                 icon = {
                     Icon(
                         painterResource(sharedR.drawable.ic_search),
-                        contentDescription = stringResource(R.string.add_exercise),
+                        // the text is hidden when the FAB is collapsed
+                        contentDescription = if (expandedFab) null
+                            else stringResource(R.string.search_and_add_exercise),
                     )
                 },
                 expanded = expandedFab,
@@ -174,7 +176,6 @@ fun SharedTransitionScope.AddProgramExercise(
                 // if you have no exercises
                 EmptyScreenInfo(
                     sharedR.drawable.ic_fitness_center,
-                    R.string.empty_exercises,
                     titleRes = R.string.empty_exercises,
                     subtitleRes = R.string.empty_exercises_desc
                 )
@@ -241,7 +242,7 @@ fun SharedTransitionScope.AddProgramExercise(
                                     ) {
                                         Icon(
                                             painterResource(sharedR.drawable.ic_add),
-                                            contentDescription = stringResource(R.string.add_here),
+                                            contentDescription = null,
                                         )
                                         Spacer(
                                             Modifier.width(ButtonDefaults.IconSpacing)

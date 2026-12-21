@@ -10,7 +10,6 @@
     <string name="show_settings">Show settings</string>
     <string name="go_back">Go back</string>
     <string name="no_workout_detected">Please start a workout on your phone to begin</string>
-    <string name="phone_icon">Phone</string>
     <string name="open_phone_app">Open phone app</string>
     <string name="get_phone_app">Get phone app</string>
     <string name="workout_detected">We have detected a workout running on your phone</string>
@@ -24,8 +23,10 @@
     <string name="start_exercise_timer">Start timer</string>
     <string name="stop_timer_prompt">✨ Tap the timer to stop it</string>
     <string name="reps">Reps</string>
-    <string name="remove_icon_minus_reps">Decrease reps</string>
-    <string name="add_icon_plus_reps">Increase reps</string>
+    <string name="decrease_value">Decrease %1$s</string>
+    <string name="increase_value">Increase %1$s</string>
+    <string name="previous_value">Previous %1$s</string>
+    <string name="next_value">Next %1$s</string>
     <string name="weight">Weight</string>
     <string name="remove_icon_minus_weight">Decrease weight</string>
     <string name="add_icon_plus_weight">Increase weight</string>
@@ -121,7 +122,6 @@
     <string name="counted_reps">Counted reps:</string>
     <string name="last_set_data">Last set data:</string>
     <string name="tracking_not_supported">Automatic set tracking of this exercise is not supported</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_s">Duration (s)</string>
     <string name="kcal_value">%1$d kcal</string>
     <string name="bpm_value">%1$s bpm</string>

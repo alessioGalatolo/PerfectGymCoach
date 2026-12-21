@@ -95,7 +95,6 @@ fun History(
     if (state.mainList.isEmpty()) {
         EmptyScreenInfo(
             icon = sharedR.drawable.ic_history,
-            iconDescriptionRes = R.string.empty_history_icon,
             titleRes = R.string.empty_history,
             subtitleRes = R.string.start_your_fitness_journey_today
         )
@@ -140,7 +139,7 @@ fun History(
                                 ) {
                                     Icon(
                                         painter = painterResource(sharedR.drawable.ic_calendar_today),
-                                        contentDescription = stringResource(R.string.year_icon),
+                                        contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(24.dp)
                                     )

@@ -20,7 +20,7 @@ private const val RECORD_AND_EQUIPMENT_COLUMNS =
     "exerciserecord.reps, exerciserecord.weights, exerciserecord.tare, " +
     "exerciserecord.barbellTypeResKey, exerciserecord.variation, exerciserecord.variationResKey, " +
     "exerciserecord.rest, exerciserecord.overriddenDurationBased, exerciserecord.setTypes, " +
-    "exercise.equipment, workoutrecord.extGymId AS gymId"
+    "exercise.equipment, exercise.nameResKey, workoutrecord.extGymId AS gymId"
 
 // joins needed by RECORD_AND_EQUIPMENT_COLUMNS
 private const val RECORD_AND_EQUIPMENT_JOINS =

@@ -78,7 +78,6 @@ fun ArchivedPlans(
             // if you have no archived plans (happens if unarchiving all plans)
             EmptyScreenInfo(
                 sharedR.drawable.ic_content_paste,
-                R.string.you_don_t_have_any_archived_plans,
                 R.string.you_don_t_have_any_archived_plans
             )
         } else {

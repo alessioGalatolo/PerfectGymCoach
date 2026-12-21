@@ -30,17 +30,13 @@ private fun ExerciseRecordAndEquipment.workingSets(): List<SetData> =
             val weight = weights.getOrNull(i) ?: return@mapNotNull null
             if (rep <= 0) return@mapNotNull null
             // the tare of body weight exercises is the user's weight, which changes on its own
-            val load = when (equipment) {
-                Equipment.BARBELL, Equipment.DUMBBELL -> weight * 2 + tare
-                Equipment.BODY_WEIGHT -> weight
-                else -> weight + tare
-            }
+            val load = totalLoad(weight, tare, equipment, nameResKey, includeBodyweight = false)
             SetData(rep, weight, load)
         }
 
 private fun ExerciseRecordAndEquipment.workingVolume(): Float {
     val sets = reps.indices.filter { setTypes?.getOrNull(it) != SetType.WARMUP && it < weights.size }
-    return computeVolume(sets.map { weights[it] }, sets.map { reps[it] }, tare, equipment)
+    return computeVolume(sets.map { weights[it] }, sets.map { reps[it] }, tare, equipment, nameResKey)
 }
 
 private fun isWorkoutCountMilestone(count: Int) =

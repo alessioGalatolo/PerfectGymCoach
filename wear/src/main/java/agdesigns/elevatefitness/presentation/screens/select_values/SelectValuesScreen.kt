@@ -374,8 +374,11 @@ fun SelectSingleValue(
                                 sharedR.drawable.ic_arrow_back
                             else
                                 sharedR.drawable.ic_remove),
-                            // FIXME: contentDescription
-                            contentDescription = stringResource(R.string.remove_icon_minus_reps)
+                            // the screen is used for reps, weight and barbell: tell which
+                            contentDescription = if (useArrowButtons)
+                                stringResource(R.string.previous_value, title.lowercase())
+                            else
+                                stringResource(R.string.decrease_value, title.lowercase())
                         )
                     }
                 },
@@ -451,8 +454,10 @@ fun SelectSingleValue(
                                 sharedR.drawable.ic_arrow_forward
                             else
                                 sharedR.drawable.ic_add),
-                            // FIXME: contentDescription
-                            contentDescription = stringResource(R.string.add_icon_plus_reps)
+                            contentDescription = if (useArrowButtons)
+                                stringResource(R.string.next_value, title.lowercase())
+                            else
+                                stringResource(R.string.increase_value, title.lowercase())
                         )
                     }
                 }

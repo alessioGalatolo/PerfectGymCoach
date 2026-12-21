@@ -311,10 +311,7 @@ fun Statistics(
                                             Row {
                                                 Icon(
                                                     painterResource(sharedR.drawable.ic_circle_filled),
-                                                    stringResource(
-                                                        R.string.circle_icon_colored,
-                                                        data.color
-                                                    ),
+                                                    null, // legend dot: the text names the slice
                                                     tint = data.color
                                                 )
                                                 Spacer(Modifier.width(8.dp))
@@ -398,10 +395,7 @@ fun Statistics(
                                                                             Row {
                                                                                 Icon(
                                                                                     painterResource(sharedR.drawable.ic_circle_filled),
-                                                                                    stringResource(
-                                                                                        R.string.circle_icon_colored,
-                                                                                        nameDataPair.second.color
-                                                                                    ),
+                                                                                    null, // legend dot: the text names the slice
                                                                                     tint = nameDataPair.second.color
                                                                                 )
                                                                                 Spacer(Modifier.width(8.dp))

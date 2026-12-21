@@ -107,7 +107,7 @@ fun IconsWithOverflow(
                     state = rememberTooltipState(),
                 ) {
                     IconButton(onClick = item.onClick) {
-                        Icon(painterResource(item.icon), contentDescription = null)
+                        Icon(painterResource(item.icon), contentDescription = item.label)
                     }
                 }
             }.first().measure(constraints.copy(minWidth = 0))

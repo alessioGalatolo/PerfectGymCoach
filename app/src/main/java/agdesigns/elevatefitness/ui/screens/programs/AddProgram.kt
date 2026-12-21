@@ -157,7 +157,6 @@ fun SharedTransitionScope.AddProgram(
                 // if you have no programs
                 EmptyScreenInfo(
                     sharedR.drawable.ic_description,
-                    R.string.empty_no_programs,
                     titleRes = R.string.empty_no_programs,
                     subtitleRes = R.string.empty_home_program
                 )

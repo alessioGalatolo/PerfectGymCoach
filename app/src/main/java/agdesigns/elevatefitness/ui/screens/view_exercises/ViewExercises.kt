@@ -204,9 +204,7 @@ fun SharedTransitionScope.ViewExercises(
                                                     )
                                                 }
                                             } else {
-                                                Icon(painterResource(sharedR.drawable.ic_search), contentDescription = stringResource(
-                                                    R.string.search_icon
-                                                ))
+                                                Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null)
                                             }
                                         },
                                         trailingIcon = {
@@ -306,7 +304,7 @@ fun SharedTransitionScope.ViewExercises(
                                                             Row(Modifier.fillMaxWidth()) {
                                                                 Icon(
                                                                     painterResource(sharedR.drawable.ic_history),
-                                                                    stringResource(R.string.history_icon_recent_search)
+                                                                    null
                                                                 )
                                                                 Spacer(Modifier.width(8.dp))
                                                                 Text(it)
@@ -479,7 +477,7 @@ fun EquipmentFilterChips(
                     {
                         Icon(
                             painter = painterResource(sharedR.drawable.ic_check),
-                            contentDescription = stringResource(R.string.done_icon_item_selected),
+                            contentDescription = null, // the chip announces "selected"
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
                     }
@@ -655,7 +653,7 @@ fun CreateNewExerciseButton(onCreateClick: () -> Unit) {
             modifier = Modifier.align(Center),
             onClick = onCreateClick
         ) {
-            Icon(painterResource(sharedR.drawable.ic_add), stringResource(R.string.create_a_new_exercise))
+            Icon(painterResource(sharedR.drawable.ic_add), null)
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(R.string.create_a_new_exercise))
         }

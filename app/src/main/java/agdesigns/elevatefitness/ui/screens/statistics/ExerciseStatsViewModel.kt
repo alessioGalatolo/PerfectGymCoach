@@ -12,6 +12,7 @@ import agdesigns.elevatefitness.utils.OneRepMaxFormula
 import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.estimate1RM
 import agdesigns.elevatefitness.utils.generateVolumeProgressionData
+import agdesigns.elevatefitness.utils.totalLoad
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.maybeKgToLb
@@ -161,17 +162,15 @@ class ExerciseStatsViewModel @Inject constructor(
 
             // Summary stats
             // weights are stored per side and without tare, show the total load like volume does
-            fun ExerciseRecordAndEquipment.totalLoad(weight: Float) = when (equipment) {
-                Equipment.BARBELL, Equipment.DUMBBELL -> weight * 2 + tare
-                else -> weight + tare
-            }
+            fun ExerciseRecordAndEquipment.loadOf(weight: Float) =
+                totalLoad(weight, tare, equipment, nameResKey)
             val totalSessions = sortedRecords.size
             val personalBestWeight = sortedRecords.maxOfOrNull {
-                maybeKgToLb(it.totalLoad(it.weights.maxOrNull() ?: 0f), imperialSystem)
+                maybeKgToLb(it.loadOf(it.weights.maxOrNull() ?: 0f), imperialSystem)
             } ?: 0f
             val totalVolume = sortedRecords.sumOf { record ->
                 maybeKgToLb(
-                    computeVolume(record.weights, record.reps, record.tare, record.equipment),
+                    computeVolume(record.weights, record.reps, record.tare, record.equipment, record.nameResKey),
                     imperialSystem
                 ).toDouble()
             }.toFloat()
@@ -248,9 +247,9 @@ class ExerciseStatsViewModel @Inject constructor(
                         ProgressMetric.ONE_REP_MAX ->
                             maybeKgToLb(estimate1RM(record, state.value.oneRepMaxFormula), imperialSystem)
                         ProgressMetric.MAX_WEIGHT ->
-                            maybeKgToLb(record.totalLoad(record.weights.maxOrNull() ?: 0f), imperialSystem)
+                            maybeKgToLb(record.loadOf(record.weights.maxOrNull() ?: 0f), imperialSystem)
                         ProgressMetric.AVG_WEIGHT -> maybeKgToLb(
-                            record.totalLoad(if (record.weights.isEmpty()) 0f else record.weights.average().toFloat()),
+                            record.loadOf(if (record.weights.isEmpty()) 0f else record.weights.average().toFloat()),
                             imperialSystem
                         )
                         ProgressMetric.MAX_REPS -> (record.reps.maxOrNull() ?: 0).toFloat()

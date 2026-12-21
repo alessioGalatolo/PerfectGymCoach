@@ -11,7 +11,6 @@
     <string name="show_settings">Mostra impostazioni</string>
     <string name="go_back">Torna indietro</string>
     <string name="no_workout_detected">Inizia un allenamento sul cellulare per iniziare</string>
-    <string name="phone_icon">Cellulare</string>
     <string name="open_phone_app">Apri app del cellulare</string>
     <string name="get_phone_app">Scarica app</string>
     <string name="workout_detected">Abbiamo rilevato un allenamento in corso dal tuo cellulare</string>
@@ -25,8 +24,10 @@
     <string name="start_exercise_timer">Avvia timer</string>
     <string name="stop_timer_prompt">✨ Tappa il timer per fermarlo</string>
     <string name="reps">Ripetizioni</string>
-    <string name="remove_icon_minus_reps">Diminuisci ripetizioni</string>
-    <string name="add_icon_plus_reps">Aumenta ripetizioni</string>
+    <string name="decrease_value">Diminuisci %1$s</string>
+    <string name="increase_value">Aumenta %1$s</string>
+    <string name="previous_value">%1$s precedente</string>
+    <string name="next_value">%1$s successivo</string>
     <string name="weight">Peso</string>
     <string name="remove_icon_minus_weight">Diminuisci peso</string>
     <string name="add_icon_plus_weight">Aumenta peso</string>
@@ -129,7 +130,6 @@
     <string name="counted_reps">Ripetizioni contate:</string>
     <string name="last_set_data">Dati ultima serie:</string>
     <string name="tracking_not_supported">Tracciamento automatico serie non disponibile per questo esercizio</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_s">Tempo (s)</string>
     <string name="kcal_value">%1$d kcal</string>
     <string name="bpm_value">%1$s bpm</string>

@@ -4,6 +4,7 @@ import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.totalLoad
 import android.content.Context
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
@@ -17,7 +18,12 @@ import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata as HealthMetadata
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
@@ -26,16 +32,19 @@ import kotlin.math.max
 
 @Singleton
 class HealthConnectRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    private val preferences: PreferenceRepository
 ) {
     companion object {
+        // needed to export workouts, "connected" means these are granted
         val REQUIRED_PERMISSIONS = setOf(
             HealthPermission.getWritePermission(ExerciseSessionRecord::class),
             HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class),
-            // TODO: re-enable and get google's approval
-//            HealthPermission.getWritePermission(WeightRecord::class),
-//            HealthPermission.getReadPermission(WeightRecord::class),
         )
+        private val READ_WEIGHT = HealthPermission.getReadPermission(WeightRecord::class)
+        private val WRITE_WEIGHT = HealthPermission.getWritePermission(WeightRecord::class)
+        // optional, to keep the body weight in sync. Either one can be granted on its own
+        val WEIGHT_PERMISSIONS = setOf(READ_WEIGHT, WRITE_WEIGHT)
         private const val MAX_KCAL = 1_000_000.0
     }
 
@@ -48,19 +57,29 @@ class HealthConnectRepository @Inject constructor(
 
     val requiredPermissions get() = REQUIRED_PERMISSIONS
 
-    suspend fun hasAllPermissions(): Boolean {
-        if (!isAvailable) return false
-        return healthConnectClient.permissionController
-            .getGrantedPermissions()
-            .containsAll(requiredPermissions)
-    }
+    private suspend fun grantedPermissions(): Set<String> =
+        if (!isAvailable) emptySet()
+        else try {
+            healthConnectClient.permissionController.getGrantedPermissions()
+        } catch (e: Exception) {
+            Log.e("HealthConnectRepository", "Could not read granted permissions", e)
+            emptySet()
+        }
 
-    suspend fun hasSomePermissions(): Boolean {
-        if (!isAvailable) return false
-        return healthConnectClient.permissionController
-            .getGrantedPermissions()
-            .isNotEmpty()
-    }
+    /** Whether workouts can be exported, the weight permissions are optional. */
+    suspend fun hasWorkoutPermissions(): Boolean =
+        grantedPermissions().containsAll(REQUIRED_PERMISSIONS)
+
+    /** Some, but maybe not all, of the permissions needed to export workouts were granted. */
+    suspend fun hasSomeWorkoutPermissions(): Boolean =
+        grantedPermissions().any { it in REQUIRED_PERMISSIONS }
+
+    suspend fun hasSomeWeightPermissions(): Boolean =
+        grantedPermissions().any { it in WEIGHT_PERMISSIONS }
+
+    /** Weight sync was turned on by the user and Health Connect allows at least part of it. */
+    suspend fun isWeightSyncActive(): Boolean =
+        preferences.getHealthConnectWeightSync().first() && hasSomeWeightPermissions()
 
 
     suspend fun writeWorkout(
@@ -83,7 +102,10 @@ class HealthConnectRepository @Inject constructor(
         val zoneOffset = workoutRecord.startDate.offset
         return try {
             val metadata = HealthMetadata.activelyRecorded(
-                device = Device(Device.TYPE_PHONE) // FIXME: change when using watch
+                // heart rate data only comes from the watch: it was used during the workout
+                device = Device(
+                    type = if (workoutRecord.recordedWithWatch) Device.TYPE_WATCH else Device.TYPE_PHONE
+                )
             )
             val title = programName.takeIf { it.isNotBlank() }
                 ?.let { getProgramDisplayName(it, context) }
@@ -172,11 +194,10 @@ class HealthConnectRepository @Inject constructor(
                             // export the total load. For bodyweight exercises the tare is the
                             // user's weight, only export the added weight.
                             // This needs to be non-negative but we allow that
-                            val load = when (record.equipment) {
-                                Equipment.BARBELL, Equipment.DUMBBELL -> it * 2 + record.tare
-                                Equipment.BODY_WEIGHT -> it
-                                else -> it + record.tare
-                            }
+                            val load = totalLoad(
+                                it, record.tare, record.equipment, record.nameResKey,
+                                includeBodyweight = false
+                            )
                             Mass.kilograms(max(0.0, load.toDouble()))
                         },
                         setIndex = index
@@ -186,50 +207,70 @@ class HealthConnectRepository @Inject constructor(
         }
     }
 
+    /** Latest weight in Health Connect, null if there is none or weight sync is off. */
     suspend fun getWeight(): WeightRecord? {
-        return null
-        // TODO: re-enable
-//        return try {
-//            if (!isAvailable) {
-//                return null
-//            }
-//            // get last weight recorded
-//            val records = healthConnectClient.readRecords(
-//                ReadRecordsRequest<WeightRecord>(
-//                    TimeRangeFilter.before(LocalDateTime.now()),
-//                    ascendingOrder = false,
-//                    pageSize = 1
-//                )
-//            ).records
-//            records.getOrNull(0)
-//        } catch (e: Exception) {
-//            null
-//        }
+        if (!preferences.getHealthConnectWeightSync().first()) return null
+        if (READ_WEIGHT !in grantedPermissions()) return null
+        return try {
+            healthConnectClient.readRecords(
+                ReadRecordsRequest<WeightRecord>(
+                    TimeRangeFilter.before(Instant.now()),
+                    ascendingOrder = false,
+                    pageSize = 1
+                )
+            ).records.firstOrNull()
+        } catch (e: Exception) {
+            Log.e("HealthConnectRepository", "Error reading weight from Health Connect", e)
+            null
+        }
     }
 
-    suspend fun writeWeight(weight: Double): Result<Unit> {
-        return Result.success(Unit)
-        // TODO: re-enable
-//        return try {
-//            if (!isAvailable) {
-//                return Result.failure(Exception("Health Connect unavailable"))
-//            }
-//            val now = ZonedDateTime.now()
-//            healthConnectClient.insertRecords(
-//                listOf(
-//                    WeightRecord(
-//                        time = now.toInstant(),
-//                        zoneOffset = now.offset,
-//                        weight = Mass.kilograms(weight),
-//                        metadata = HealthMetadata.manualEntry()
-//                    )
-//                )
-//            )
-//            Result.success(Unit)
-//        } catch (e: Exception) {
-//            Result.failure(e)
-//        }
+    /**
+     * Saves a weight (in kg) the user entered at [time], if weight sync is on. Pass the same time
+     * stored with the weight, so that reading it back is not taken for a newer weight.
+     */
+    suspend fun writeWeight(weight: Double, time: ZonedDateTime): Result<Unit> {
+        if (!preferences.getHealthConnectWeightSync().first()) return Result.success(Unit)
+        if (WRITE_WEIGHT !in grantedPermissions()) return Result.success(Unit)
+        if (!weight.isFinite() || weight <= 0.0) {
+            return Result.failure(IllegalArgumentException("Invalid weight $weight"))
+        }
+        return try {
+            healthConnectClient.insertRecords(
+                listOf(
+                    WeightRecord(
+                        time = time.toInstant(),
+                        zoneOffset = time.offset,
+                        // Health Connect only accepts up to 1000 kg
+                        weight = Mass.kilograms(weight.coerceAtMost(1000.0)),
+                        metadata = HealthMetadata.manualEntry()
+                    )
+                )
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e("HealthConnectRepository", "Error writing weight to Health Connect", e)
+            Result.failure(e)
+        }
     }
 
+    /** Stores a weight (in kg) entered by the user and sends it to Health Connect if synced. */
+    suspend fun updateUserWeight(weight: Float) {
+        // seconds, as stored in the preferences
+        val now = ZonedDateTime.now().withNano(0)
+        preferences.setUserWeight(weight)
+        preferences.setWeightRecordDate(now)
+        writeWeight(weight.toDouble(), now)
+    }
 
+    /** Takes the latest weight from Health Connect if it is newer than the one stored. */
+    suspend fun importNewerWeight() {
+        val weight = getWeight() ?: return
+        val ourDate = preferences.getWeightRecordDate().first()
+        if (weight.time.isAfter(ourDate.toInstant())) {
+            Log.d("HealthConnectRepository", "importNewerWeight: new weight")
+            preferences.setUserWeight(weight.weight.inKilograms.toFloat())
+            preferences.setWeightRecordDate(ZonedDateTime.ofInstant(weight.time, weight.zoneOffset ?: ZoneOffset.UTC))
+        }
+    }
 }

@@ -18,7 +18,6 @@
     <!-- ## generic dialog -->
     <string name="dialog_confirm">Conferma</string>
     <string name="dialog_cancel">Annulla</string>
-    <string name="info">Info</string>
     <string name="more_info">Altre info</string>
     <string name="info_dialog_confirm">OK</string>
     <string name="reset">Reset</string>
@@ -71,10 +70,6 @@
     <string name="magic_generation">Generazione magica</string>
 
     <!-- # icons -->
-    <string name="chart_icon">Icona grafico</string>
-    <string name="achievement_icon">Obiettivo</string>
-    <string name="year_icon">Anno</string>
-    <string name="empty_history_icon">Storico vuoto</string>
     <string name="edit_program_icon">Modifica programma</string>
     <string name="quick_start_icon">Avvio rapido allenamento</string>
     <string name="go_back_icon">Torna indietro</string>
@@ -198,6 +193,8 @@
     <string name="no_exercises_found">Nessun esercizio trovato</string>
     <string name="exclude_all_n_results">Escludi tutti i %d risultati</string>
     <string name="clear_all_excluded">Rimuovi tutto</string>
+    <string name="clear_search">Cancella ricerca</string>
+    <string name="delete_custom_split_day">Elimina giorno %1$d</string>
     <plurals name="n_exercises_excluded">
         <item quantity="one">%d esercizio escluso</item>
         <item quantity="many">%d esercizi esclusi</item>
@@ -341,7 +338,6 @@
     <string name="s_header5_top_exercises">Esercizi principali</string>
     <string name="s_header6_recent_personal_records">Record personali recenti</string>
     <string name="s_header7_equipment_usage">Uso dell\'attrezzatura</string>
-    <string name="circle_icon_colored">Un cerchio %1$s.</string>
     <string name="total_workouts">Allenamenti totali</string>
     <string name="total_volume">Volume totale</string>
     <string name="avg_duration">Durata media</string>
@@ -357,10 +353,8 @@
     </plurals>
     <!-- View exercises -->
     <string name="search_exercise">Cerca esercizio…</string>
-    <string name="search_icon">Cerca</string>
     <string name="close_icon_clear_textfield">Cancella</string>
     <string name="bigger_exercise_image">Immagine esercizio più grande</string>
-    <string name="done_icon_item_selected">Selezionato</string>
     <string name="primary_muscle">"Muscolo principale: "</string>
     <string name="secondary_muscles">"Muscoli secondari: "</string>
     <string name="i_variations_available">%1$s+ varianti disponibili</string>
@@ -546,10 +540,10 @@
     <string name="exercise_dumbbell_deadlift_name">Stacco con manubri</string>
     <string name="exercise_dumbbell_deadlift_description">Per eseguire lo stacco con manubri, inizia stando in piedi con i piedi alla larghezza delle anche, tenendo un manubrio in ciascuna mano davanti alle cosce. I palmi devono essere rivolti verso il corpo. Spingi indietro i fianchi e piega leggermente le ginocchia, abbassando i manubri lungo la parte frontale delle gambe fino a circa metà stinco. Mantieni la schiena dritta e guarda avanti per tenere il collo in posizione neutra. Spingi con i talloni per tornare in piedi, portando i fianchi in avanti e riportando i manubri nella posizione iniziale. Ripeti per il numero desiderato di ripetizioni.</string>
 
-    <string name="exercise_dumbbell_shrug_name">Scrollate con manubri</string>
+    <string name="exercise_dumbbell_shrug_name">Scrollata con manubri</string>
     <string name="exercise_dumbbell_shrug_description">Per eseguire le scrollate con manubri, stai in piedi con i piedi alla larghezza delle spalle e un manubrio in ciascuna mano, braccia lungo i fianchi, palmi rivolti verso l\'interno. Mantieni le braccia dritte e solleva le spalle verso le orecchie in un movimento di scrollata. Tieni la contrazione in alto per un momento, poi abbassa lentamente le spalle nella posizione iniziale. Ripeti l\'esercizio per il numero desiderato di ripetizioni, mantenendo sempre il controllo del movimento.</string>
 
-    <string name="exercise_upright_dumbbell_row_name">Tirate al mento con manubri</string>
+    <string name="exercise_upright_dumbbell_row_name">Tirata al mento con manubri</string>
     <string name="exercise_upright_dumbbell_row_description">Stai con i piedi alla larghezza delle spalle, tenendo i manubri davanti a te con i palmi rivolti al corpo. Solleva i manubri verticalmente fino al petto, tenendoli vicini al corpo e con i gomiti rivolti verso l\'esterno. Abbassa lentamente.</string>
 
     <!-- ABS -->
@@ -737,7 +731,7 @@
     <string name="exercise_bulgarian_split_squat_name">Affondo bulgaro</string>
     <string name="exercise_bulgarian_split_squat_description">Stai con un piede sollevato dietro di te su una panca. Con il piede anteriore avanti, abbassa il corpo piegando il ginocchio anteriore, mantenendo il busto eretto. Spingi con il tallone per tornare all\'inizio.</string>
 
-    <string name="exercise_dumbbell_lunges_name">Affondi con manubri</string>
+    <string name="exercise_dumbbell_lunges_name">Affondo con manubri</string>
     <string name="exercise_dumbbell_lunges_description">Tieni un manubrio in ogni mano con le braccia lungo i fianchi. Fai un passo avanti con una gamba e abbassa il corpo finché il ginocchio anteriore non è a 90°. Spingi per tornare e ripeti con l\'altra gamba.</string>
 
     <string name="exercise_goblet_squat_name">Goblet squat</string>
@@ -935,11 +929,10 @@
     <string name="average">Media</string>
     <string name="_1rm_calculation_method">Metodo per calcolare 1RM</string>
     <string name="this_workout">Questo allenamento</string>
-    <string name="workout_intensity_info">Selezione un valore per finire l\'allenamento. Questo valore verrà utilizzato per avere una stima migliore delle calorie consumate</string>
+    <string name="workout_intensity_info">Seleziona un valore per finire l\'allenamento. Questo valore verrà utilizzato per avere una stima migliore delle calorie consumate</string>
     <string name="workout_intensity_intensity_info">. La freccia indica l\'intensità selezionata nell\'ultimo allenamento.</string>
     <string name="select_secondary_muscle_subtitle">Facoltativo - Seleziona altri muscoli allenati</string>
     <string name="recent_searches">Ricerche recenti</string>
-    <string name="history_icon_recent_search">Icona ricerca recente</string>
     <string name="results">Risultati</string>
     <string name="system_default">Default sistema</string>
     <string name="language">Lingua:</string>
@@ -948,6 +941,8 @@
     <string name="backup_error">Impossibile eseguire il backup, sorry!</string>
     <string name="restore_success">Backup ripristinato con successo!</string>
     <string name="restore_error">Impossibile ripristinare il backup, sorry!</string>
+    <string name="restore_restart_info">L\'app verrà riavviata per caricare i dati ripristinati.</string>
+    <string name="restore_restart">Riavvia</string>
     <string name="backup_and_restore">Backup e ripristino</string>
     <string name="backup_export">Esporta</string>
     <string name="backup_import">Importa</string>
@@ -1129,6 +1124,22 @@
     <string name="health_connect_exported">Esportato in Health Connect</string>
     <string name="health_connect_export_error">Esportazione fallita. Tocca per riprovare.</string>
     <string name="health_connect_retry">Riprova</string>
+    <string name="health_connect_permissions_title">Collega Health Connect</string>
+    <string name="health_connect_permissions_intro">Health Connect ti chiederà questi permessi. Ecco a cosa serve ciascuno:</string>
+    <string name="health_connect_permission_exercise">Allenamento (scrittura)</string>
+    <string name="health_connect_permission_exercise_reason">Salva ogni allenamento completato come sessione di sollevamento pesi, con i suoi esercizi, serie, ripetizioni e pesi.</string>
+    <string name="health_connect_permission_calories">Calorie attive bruciate (scrittura)</string>
+    <string name="health_connect_permission_calories_reason">Salva le calorie bruciate durante ogni allenamento, stimate dalla sua intensità o misurate dal tuo orologio.</string>
+    <string name="health_connect_permission_weight">Peso (lettura e scrittura)</string>
+    <string name="health_connect_permission_weight_optional">Peso (lettura e scrittura), facoltativo</string>
+    <string name="health_connect_permission_weight_reason">Legge il tuo peso più recente, usato per stimare le calorie e il carico degli esercizi a corpo libero, e salva il peso che inserisci nell\'app. Puoi concedere anche solo uno dei due.</string>
+    <string name="health_connect_permissions_footer">Nient\'altro viene letto. I tuoi dati sulla salute restano sul tuo dispositivo e puoi cambiare questi permessi in qualsiasi momento da Health Connect.</string>
+    <string name="health_connect_permissions_continue">Continua</string>
+    <string name="health_connect_weight_sync">Sincronizza peso corporeo</string>
+    <string name="health_connect_weight_sync_info">Mantieni il tuo peso sincronizzato con Health Connect</string>
+    <string name="health_connect_weight_offer_title">Sincronizza il tuo peso</string>
+    <string name="health_connect_weight_offer_text">Elevate Fitness ora può mantenere il tuo peso sincronizzato con Health Connect, così lo inserisci una volta sola.</string>
+    <string name="health_connect_weight_offer_dismiss">Non ora</string>
     <string name="health_connect_backfill_title">Esportare gli allenamenti passati?</string>
     <plurals name="health_connect_backfill_text">
         <item quantity="one">Hai %1$d allenamento non ancora presente in Health Connect. Vuoi esportarlo ora?</item>
@@ -1169,9 +1180,7 @@
         <item quantity="many">" ~ %1$d giorni fa"</item>
         <item quantity="other">" ~ %1$d giorni fa"</item>
     </plurals>
-    <string name="bottom_bar_current">" (attuale)"</string>
     <string name="last_set_tracking_data">Dati tracciati ultima serie</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_ms">Tempo (ms)</string>
     <string name="centimeters_short">cm</string>
     <string name="milliseconds_short">ms</string>

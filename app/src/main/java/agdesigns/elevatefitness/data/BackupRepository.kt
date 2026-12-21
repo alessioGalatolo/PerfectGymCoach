@@ -7,6 +7,7 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -49,6 +50,10 @@ class DatabaseBackupManager @Inject constructor(
     private val database: WorkoutDatabase
 ) {
     private val MAX_DATASTORE_BACKUP_BYTES = 5L * 1024 * 1024 // 5 MB
+
+    // keeps its version in its own (older) preferences, not in dataStore. Replaced by the tests
+    @VisibleForTesting
+    internal var dataMigrator = ExerciseDataMigrator(context)
 
     /**
      * Creates a consistent backup *without* closing the Room database.
@@ -298,15 +303,14 @@ class DatabaseBackupManager @Inject constructor(
             // 8b) An older backup also needs the data migrations of the versions after it,
             // they run when the db is opened after the restart
             if (currentVersion != null && restoredVersion < currentVersion) {
-                runCatching { ExerciseDataMigrator(context).requireDataMigrationFrom(restoredVersion) }
+                runCatching { dataMigrator.requireDataMigrationFrom(restoredVersion) }
             }
 
             // 9) Clean up temp
             runCatching { tempFile.delete() }
 
-            // 10) Restart to reopen and use the db
-             restartApp()
-
+            // The caller must restart the app (restartApp) to drop everything still holding
+            // the old data, after telling the user the restore worked
             Result.success(Unit)
         } catch (e: Exception) {
             // Cleanup temp and return failure
@@ -315,8 +319,8 @@ class DatabaseBackupManager @Inject constructor(
         }
     }
 
-    // restart app when replacing db // TODO: delay app restart to notify user of successful restore
-    private fun restartApp() {
+    // needed after replacing the db, nothing in memory refers to the old data then
+    fun restartApp() {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
         intent?.let {
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -505,9 +509,12 @@ class BackupRepository @Inject constructor(
         return backupManager.backupDatabase(path)
     }
 
+    /** On success the app must be restarted with [restartApp] to use the restored data. */
     suspend fun restoreDb(backupPath: Uri): Result<Unit> {
         return backupManager.restoreDatabase(backupPath)
     }
+
+    fun restartApp() = backupManager.restartApp()
 
     suspend fun backupPreferences(backupPath: Uri): Result<Unit> {
         return backupManager.backupDataStore(backupPath)

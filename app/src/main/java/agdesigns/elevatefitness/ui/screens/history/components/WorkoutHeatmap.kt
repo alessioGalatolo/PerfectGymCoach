@@ -188,7 +188,7 @@ fun WorkoutHeatmap(
                     if (selected != null && selected.workouts > 0) {
                         Icon(
                             painter = painterResource(achievementIcon(selected.workouts)),
-                            contentDescription = stringResource(R.string.achievement_icon),
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )

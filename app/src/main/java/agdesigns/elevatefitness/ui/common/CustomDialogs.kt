@@ -419,7 +419,7 @@ fun InfoDialog(dialogueIsOpen: Boolean, toggleDialogue: () -> Unit, infoText: @C
             onDismissRequest = {
                 toggleDialogue()
             },
-            icon = { Icon(painterResource(sharedR.drawable.ic_info), stringResource(R.string.info))},
+            icon = { Icon(painterResource(sharedR.drawable.ic_info), null) },
             text = {
                 infoText()
             },
@@ -488,7 +488,7 @@ fun ChangeRepsWeightDialog(
                         ) {
                             Icon(
                                 painterResource(sharedR.drawable.ic_delete),
-                                stringResource(R.string.delete),
+                                null,
                                 Modifier.size(ButtonDefaults.IconSize)
                             )
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))

@@ -239,7 +239,7 @@ class StatisticsViewModel @Inject constructor(
             _state.update { it.copy(progressTextRes = R.string.stats_loading_computing) }
             val totalWorkouts = workoutsDateFiltered.size
             val rawVolumeKg = recordsDateFiltered.sumOf {
-                computeVolume(it.weights, it.reps, it.tare, it.equipment).toDouble()
+                computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey).toDouble()
             }
             val totalVolume = maybeKgToLb(rawVolumeKg, source.useImperialSystem)
             val volumeComparison = getVolumeComparison(rawVolumeKg, false)
@@ -403,7 +403,8 @@ class StatisticsViewModel @Inject constructor(
                     record.weights,
                     record.reps,
                     record.tare,
-                    record.equipment
+                    record.equipment,
+                    record.nameResKey
                 )
 
                 val current = exerciseStats[record.extExerciseId]

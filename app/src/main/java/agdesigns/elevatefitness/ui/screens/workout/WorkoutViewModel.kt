@@ -4,6 +4,7 @@ import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.GymLocator
 import agdesigns.elevatefitness.data.db.entity.Gym
@@ -28,6 +29,7 @@ import agdesigns.elevatefitness.service.WorkoutNotificationState
 import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.estimate1RM
 import agdesigns.elevatefitness.utils.getMetFromIntensity
+import agdesigns.elevatefitness.utils.loadsPerSet
 import android.os.Build
 import android.text.format.DateUtils
 import android.util.Log
@@ -340,6 +342,7 @@ class WorkoutViewModel @Inject constructor(
     private val phoneToWatchService: WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineStub,
     private val onDeviceAi: OnDeviceAiRepository,
     private val gymLocator: GymLocator,
+    private val healthConnectRepository: HealthConnectRepository,
 ): ViewModel() {
     // set once the user picks a gym, so that the location lookup does not override their choice
     private var gymPickedByUser = false
@@ -1488,7 +1491,8 @@ class WorkoutViewModel @Inject constructor(
             }
             is WorkoutEvent.UpdateUserWeight -> {
                 viewModelScope.launch {
-                    preferences.setUserWeight(event.weight)
+                    // also stores the date and sends it to health connect, like the profile does
+                    healthConnectRepository.updateUserWeight(event.weight)
                 }
             }
         }
@@ -1652,10 +1656,7 @@ class WorkoutViewModel @Inject constructor(
             .maxByOrNull { estimate1RM(it) } ?: return null
         // total load, invert it (Epley) and go back to per side without tare
         val totalOneRepMax = estimate1RM(bestRecord)
-        val sides = when (bestRecord.equipment) {
-            Equipment.BARBELL, Equipment.DUMBBELL -> 2
-            else -> 1
-        }
+        val sides = loadsPerSet(bestRecord.equipment, bestRecord.nameResKey)
         val totalWeight = totalOneRepMax / (1 + targetReps / 30f)
         val weight = maybeKgToLb(
             max(0f, (totalWeight - bestRecord.tare) / sides),
@@ -2550,7 +2551,8 @@ class WorkoutViewModel @Inject constructor(
                         it.weights,
                         it.reps,
                         it.tare,
-                        it.equipment
+                        it.equipment,
+                        it.nameResKey
                     ).toDouble() },
                 activeTimeSeconds = max(0L, workoutTimeSeconds -
                         exercises.sumOf { it.rest.sum() }),

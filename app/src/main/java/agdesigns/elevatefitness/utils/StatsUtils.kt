@@ -18,17 +18,54 @@ import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.pow
 
-fun computeVolume(weights: List<Float>, reps: List<Int>, tare: Float, equipment: Equipment): Float {
+// Built-in exercises that move two separate loads at once, e.g. one cable per hand: the weight
+// entered is that of a single load
+private val TWO_LOAD_EXERCISES = setOf(
+    "exercise_cable_crossover_name",
+    "exercise_cable_rear_delt_fly_name",
+)
+
+fun isTwoLoadExercise(nameResKey: String) = nameResKey in TWO_LOAD_EXERCISES
+
+/**
+ * How many times the weight entered for a set is lifted at once: the plates go on both sides of
+ * a barbell, a dumbbell is entered per hand, and some cable exercises use one cable per hand.
+ */
+fun loadsPerSet(equipment: Equipment, nameResKey: String): Int = when {
+    equipment == Equipment.BARBELL || equipment == Equipment.DUMBBELL -> 2
+    isTwoLoadExercise(nameResKey) -> 2
+    else -> 1
+}
+
+/**
+ * Total weight of a set, from the weight entered (per load and without tare). With
+ * [includeBodyweight] false body weight exercises only count the added weight, since their tare
+ * is the user's weight, which changes on its own.
+ */
+fun totalLoad(
+    weight: Float,
+    tare: Float,
+    equipment: Equipment,
+    nameResKey: String,
+    includeBodyweight: Boolean = true
+): Float {
+    val added = weight * loadsPerSet(equipment, nameResKey)
+    return if (equipment == Equipment.BODY_WEIGHT && !includeBodyweight) added else added + tare
+}
+
+fun computeVolume(
+    weights: List<Float>,
+    reps: List<Int>,
+    tare: Float,
+    equipment: Equipment,
+    nameResKey: String
+): Float {
     if (weights.size != reps.size)
         throw Exception("Weights and reps must be the same size")
+    val loads = loadsPerSet(equipment, nameResKey)
     var volume = 0f
     volume += tare * reps.sum()
-    volume += weights.zip(reps) { weight, rep ->
-        when (equipment) {
-            Equipment.BARBELL, Equipment.DUMBBELL -> weight * rep * 2
-            else -> weight * rep  // FIXME: some cables exercise should be multiplied by 2 e.g., cable fly
-        }
-    }.sum()
+    volume += weights.zip(reps) { weight, rep -> weight * rep * loads }.sum()
     return volume
 }
 
@@ -49,7 +86,7 @@ fun generateVolumeProgressionData(
     // Pre-compute volumes per record in the working zone
     val dateVolumePairs: List<Pair<ZonedDateTime, Float>> = records.map {
         it.date.withZoneSameInstant(zone) to maybeKgToLb(
-            computeVolume(it.weights, it.reps, it.tare, it.equipment),
+            computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey),
             useImperialSystem
         )
     }
@@ -127,10 +164,7 @@ enum class OneRepMaxFormula(val displayName: String) {
 /** Estimated 1RM as total load: both sides (barbell/dumbbell) plus tare. */
 fun estimate1RM(record: ExerciseRecordAndEquipment, formula: OneRepMaxFormula = OneRepMaxFormula.EPLEY): Float {
     return record.reps.zip(record.weights).maxOfOrNull { (reps, weight) ->
-        val totalWeight = when (record.equipment) {
-            Equipment.BARBELL, Equipment.DUMBBELL -> weight * 2 + record.tare
-            else -> weight + record.tare
-        }
+        val totalWeight = totalLoad(weight, record.tare, record.equipment, record.nameResKey)
         oneRepMax(totalWeight, reps, formula)
     } ?: 0f
 }

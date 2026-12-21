@@ -27,7 +27,8 @@ import androidx.health.connect.client.records.ExerciseSegment.Companion.EXERCISE
 import androidx.health.connect.client.records.ExerciseSegment.Companion.EXERCISE_SEGMENT_TYPE_SQUAT
 import androidx.health.connect.client.records.ExerciseSegment.Companion.EXERCISE_SEGMENT_TYPE_UPPER_TWIST
 
-// TODO: Fix general spelling and capitalisation
+// Names are string resources (exercise_*_name). When renaming one in English, add its old name to
+// LEGACY_EXERCISE_NAMES (WorkoutDatabase.kt)
 val INITIAL_EXERCISE_DATA = listOf(
     /*
     CHEST

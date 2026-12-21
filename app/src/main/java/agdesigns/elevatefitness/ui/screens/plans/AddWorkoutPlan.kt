@@ -286,7 +286,6 @@ fun AddWorkoutPlan(
             // if you have no plans
             EmptyScreenInfo(
                 icon = sharedR.drawable.ic_content_paste,
-                iconDescriptionRes = R.string.empty_home,
                 titleRes = R.string.empty_home,
                 subtitleRes = R.string.empty_plans
             ) {
@@ -596,7 +595,7 @@ fun AddWorkoutPlan(
                                     horizontalArrangement = Arrangement.Start,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(painterResource(sharedR.drawable.ic_archive), contentDescription = "")
+                                    Icon(painterResource(sharedR.drawable.ic_archive), contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(stringResource(R.string.archived_plans_title), style = MaterialTheme.typography.headlineSmall)
                                 }
@@ -804,7 +803,7 @@ fun LazyItemScope.PlanCard(
                         shapes = ButtonDefaults.shapes(),
                         enabled = canBeSwiped
                     ) {
-                        Icon(painterResource(primaryActionIcon), primaryActionDescription)
+                        Icon(painterResource(primaryActionIcon), null)
                         if (primaryActionDescription != null) {
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                             Text(primaryActionDescription)
@@ -839,7 +838,7 @@ fun ColumnScope.GeneratePlanButton(navigator: DestinationsNavigator){
         },
         modifier = Modifier.align(Alignment.CenterHorizontally))
     {
-        Icon(painterResource(sharedR.drawable.ic_auto_awesome), stringResource(R.string.generate_a_new_plan))
+        Icon(painterResource(sharedR.drawable.ic_auto_awesome), null)
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(R.string.generate_a_new_plan))
     }

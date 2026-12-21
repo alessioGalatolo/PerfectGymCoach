@@ -46,6 +46,10 @@ data class WorkoutRecord(
     // gym the workout was done at, null if not tagged
     val extGymId: Long? = null,
 ) : Parcelable {
+    // heart rate only comes from the watch, so it was used to track the workout
+    val recordedWithWatch: Boolean
+        get() = !heartRates.isNullOrEmpty()
+
     enum class WorkoutIntensity(val descriptionResKey: String, val metValue: Float) {
         HIGH_INTENSITY("intensities_high", 6f),
         NORMAL_INTENSITY("intensities_medium", 4.5f),

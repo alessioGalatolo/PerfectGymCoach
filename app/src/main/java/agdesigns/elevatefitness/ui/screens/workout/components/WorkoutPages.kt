@@ -111,6 +111,7 @@ import kotlin.collections.forEachIndexed
 import kotlin.collections.isNotEmpty
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
+import agdesigns.elevatefitness.shared.metersToCmOrIn
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -668,8 +669,7 @@ fun ExercisePage(
         }
         GroupedCard(Modifier.fillMaxWidth()) {
             subCard {
-                Text(stringResource(R.string.rest) + // FIXME: loose string
-                        ": ${exerciseRest}s", Modifier.align(Alignment.Start))
+                Text(stringResource(R.string.rest_seconds, exerciseRest), Modifier.align(Alignment.Start))
 
                 // if barbell, allow to add barbell weight (used for volume)
                 AnimatedVisibility(
@@ -690,7 +690,7 @@ fun ExercisePage(
                 }
 
                 if (trackingResult != null && trackingResult.detectedReps > 0) {
-                    SetTrackingChart(trackingResult)
+                    SetTrackingChart(trackingResult, imperialSystem)
                 }
 
             }
@@ -862,7 +862,9 @@ fun ExercisePage(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            var recordsToShow by remember { mutableIntStateOf(2) }
+            // pager pages are not keyed: a page can show another exercise after one is removed
+            // or reordered, start from the first records again then
+            var recordsToShow by rememberSaveable(records.first().extExerciseId) { mutableIntStateOf(2) }
             // the latest record of the current gym (the one suggestions are based on) goes first
             val sortedRecords = remember(records, currentGymId) {
                 val latestOfGym = currentGymId?.let { id -> records.firstOrNull { it.gymId == id } }
@@ -871,28 +873,29 @@ fun ExercisePage(
 
             // TODO: should maybe become lazy
             sortedRecords.subList(0, min(sortedRecords.size, recordsToShow)).forEach { record ->
-                HistoricRecord(
-                    record,
-                    imperialSystem,
-                    // only tag records when gyms are in use
-                    gymName = record.gymId?.let { gymNames[it] },
-                    showGym = gymNames.isNotEmpty(),
-                    isCurrentGym = currentGymId != null && record.gymId == currentGymId,
-                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.card_space_between)),
-                    onRecordRowClick = { reps, weight ->
-                        updateBottomBar(
-                            reps,
-                            maybeKgToLb(
-                                weight,
-                                imperialSystem
+                // keyed, so that what a card remembers follows its record when the order changes
+                key(record.recordId) {
+                    HistoricRecord(
+                        record,
+                        imperialSystem,
+                        // only tag records when gyms are in use
+                        gymName = record.gymId?.let { gymNames[it] },
+                        showGym = gymNames.isNotEmpty(),
+                        isCurrentGym = currentGymId != null && record.gymId == currentGymId,
+                        modifier = Modifier.padding(bottom = dimensionResource(R.dimen.card_space_between)),
+                        onRecordRowClick = { reps, weight ->
+                            updateBottomBar(
+                                reps,
+                                maybeKgToLb(
+                                    weight,
+                                    imperialSystem
+                                )
                             )
-                        )
-                    }
-                )
+                        }
+                    )
+                }
             }
-            // FIXME: works initially, but at some point tapping it doesn't work
-            //  and no more records are shown. This happens if records are odd
-            if (recordsToShow < records.size) {
+            if (recordsToShow < sortedRecords.size) {
                 TextButton(
                     onClick = { recordsToShow += 2 },
                     modifier = Modifier.align(CenterHorizontally)
@@ -1127,7 +1130,7 @@ fun HistoricRecord(
     ) {
         Column(Modifier.padding(dimensionResource(R.dimen.card_inner_padding))) {
             val formatter = DateTimeFormatter.ofPattern("d MMM (yy)")
-            val daysAgo = remember { ChronoUnit.DAYS.between(record.date, ZonedDateTime.now()) }
+            val daysAgo = remember(record.date) { ChronoUnit.DAYS.between(record.date, ZonedDateTime.now()) }
             Text(
                 record.date.format(formatter) + pluralStringResource(R.plurals.days_ago, daysAgo.toInt(), daysAgo.toInt()),
                 style = MaterialTheme.typography.titleMedium,
@@ -1777,23 +1780,26 @@ fun LazyListScope.exercisesOverviewItems(
 @Composable
 private fun SetTrackingChart(
     result: TrackingResult,
+    imperialSystem: Boolean,
     baseShape: CornerBasedShape = MaterialTheme.shapes.small,
     baseColor: Color = MaterialTheme.colorScheme.secondary,
     thickness: Dp = 25.dp,
     columnCollectionSpacing: Dp = 4.dp,
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(result) {
+    LaunchedEffect(result, imperialSystem) {
         // no reps were detected: the chart throws if a series is empty
         if (result.repMetrics.isEmpty()) return@LaunchedEffect
-        val romValues = result.repMetrics.map { it.rangeOfMotionM * 100.0 }
+        val romValues = result.repMetrics.map { metersToCmOrIn(it.rangeOfMotionM, imperialSystem) }
         val durationValues = result.repMetrics.map { (it.concentricMs + it.eccentricMs) }
         modelProducer.runTransaction {
             columnSeries { series(romValues) }
             lineSeries { series(durationValues) }
         }
     }
-    val cmString = stringResource(R.string.centimeters_short)
+    val cmString = stringResource(
+        if (imperialSystem) sharedR.string.inches_short else R.string.centimeters_short
+    )
     val msString = stringResource(R.string.milliseconds_short)
     val repFormatter = CartesianValueFormatter { _, x, _ -> "R${(x.toInt() + 1)}" }
     val romFormatter = CartesianValueFormatter { _, y, _ -> "${"%.0f".format(y)}$cmString" }
@@ -1818,8 +1824,10 @@ private fun SetTrackingChart(
                         MaterialTheme.colorScheme.secondary,
                         MaterialTheme.shapes.extraSmall
                     ))
-                // TODO: convert cm to in when imperial?
-                Text(stringResource(R.string.rom_cm), style = MaterialTheme.typography.labelSmall)
+                Text(
+                    stringResource(if (imperialSystem) sharedR.string.rom_in else sharedR.string.rom_cm),
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier

@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.health.connect.client.PermissionController
+import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -216,7 +220,6 @@ fun SharedTransitionScope.Home(
         if (state.currentPlan == null) {
             EmptyScreenInfo(
                 icon = sharedR.drawable.ic_home,
-                iconDescriptionRes = R.string.home,
                 titleRes = R.string.empty_home,
                 subtitleRes = R.string.empty_home_subtitle
             ) {
@@ -226,7 +229,6 @@ fun SharedTransitionScope.Home(
         } else if (state.programs?.isEmpty() == true) {
             EmptyScreenInfo(
                 icon = sharedR.drawable.ic_description,
-                iconDescriptionRes = R.string.empty_home_program,
                 titleRes = R.string.empty_no_programs,
                 subtitleRes = R.string.empty_home_program
             ) {
@@ -345,6 +347,39 @@ fun SharedTransitionScope.Home(
                             navigator = navigator,
                             onDismiss = { viewModel.onEvent(HomeEvent.DismissPlanChangeReminder) },
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                        )
+                    }
+                }
+                // Health Connect weight sync, for who connected before it was available
+                item {
+                    val weightPermissionsLauncher = rememberLauncherForActivityResult(
+                        PermissionController.createRequestPermissionResultContract()
+                    ) {
+                        viewModel.onEvent(HomeEvent.HealthConnectWeightPermissionsResult)
+                    }
+                    var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
+                    if (showPermissionsDialog) {
+                        HealthConnectPermissionsDialog(
+                            onConfirm = { request ->
+                                showPermissionsDialog = false
+                                viewModel.onEvent(HomeEvent.EnableHealthConnectWeightSync)
+                                weightPermissionsLauncher.launch(request.permissions)
+                            },
+                            onDismiss = { showPermissionsDialog = false },
+                            weightOnly = true
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = state.offerHealthConnectWeightSync,
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
+                    ) {
+                        HealthConnectWeightSyncOffer(
+                            onEnable = { showPermissionsDialog = true },
+                            onDismiss = { viewModel.onEvent(HomeEvent.DismissHealthConnectWeightSyncOffer) },
+                            modifier = Modifier
+                                .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                                .padding(top = 16.dp)
                         )
                     }
                 }
@@ -686,7 +721,7 @@ fun SharedTransitionScope.Home(
                                 ) {
                                     Icon(
                                         painterResource(sharedR.drawable.ic_add),
-                                        contentDescription = "",
+                                        contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -764,6 +799,72 @@ fun SharedTransitionScope.Home(
                             Spacer(modifier = Modifier.height(fabHeight() + 16.dp))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HealthConnectWeightSyncOffer(
+    onEnable: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    painter = painterResource(sharedR.drawable.ic_monitor_weight),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.health_connect_weight_offer_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.health_connect_weight_offer_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+            ) {
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Text(stringResource(R.string.health_connect_weight_offer_dismiss))
+                }
+                Button(onClick = onEnable) {
+                    Text(stringResource(R.string.health_connect_weight_sync))
                 }
             }
         }

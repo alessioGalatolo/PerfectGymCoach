@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.home
 
+import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
@@ -28,12 +29,18 @@ data class HomeState(
     val currentWorkout: Long? = null,
     val planCycleCount: Int = 0,
     val showPlanChangeReminder: Boolean = false,
-    val resumedWorkoutExercises: List<ExerciseRecordAndInfo> = emptyList()
+    val resumedWorkoutExercises: List<ExerciseRecordAndInfo> = emptyList(),
+    // connected to Health Connect before weight sync existed, and never asked about it
+    val offerHealthConnectWeightSync: Boolean = false
 )
 
 sealed class HomeEvent{
     data object ResetCurrentWorkout: HomeEvent()
     data object DismissPlanChangeReminder: HomeEvent()
+    data object DismissHealthConnectWeightSyncOffer: HomeEvent()
+    // sent before the weight permissions are requested
+    data object EnableHealthConnectWeightSync: HomeEvent()
+    data object HealthConnectWeightPermissionsResult: HomeEvent()
 }
 
 @OptIn(ExperimentalHorologistApi::class)
@@ -41,7 +48,8 @@ sealed class HomeEvent{
 class HomeViewModel @Inject constructor(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
-    private val phoneWorkoutRepository: PhoneWorkoutRepository
+    private val phoneWorkoutRepository: PhoneWorkoutRepository,
+    private val healthConnectRepository: HealthConnectRepository
 ): ViewModel() {
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
@@ -121,6 +129,15 @@ class HomeViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            preferences.getHealthConnectWeightSyncOffered().collect { offered ->
+                // who connects now is asked about the weight in the permissions dialog
+                val offer = !offered && healthConnectRepository.isAvailable &&
+                        healthConnectRepository.hasWorkoutPermissions() &&
+                        !healthConnectRepository.isWeightSyncActive()
+                _state.update { it.copy(offerHealthConnectWeightSync = offer) }
+            }
+        }
+        viewModelScope.launch {
             preferences.getCurrentWorkout().collect{ workout ->
                 _state.update {
                     it.copy(
@@ -156,6 +173,26 @@ class HomeViewModel @Inject constructor(
                         preferences.dismissPlanChangeReminder(planId)
                     }
                     _state.update { it.copy(showPlanChangeReminder = false) }
+                }
+            }
+            is HomeEvent.DismissHealthConnectWeightSyncOffer -> {
+                viewModelScope.launch {
+                    preferences.setHealthConnectWeightSyncOffered()
+                }
+            }
+            is HomeEvent.EnableHealthConnectWeightSync -> {
+                viewModelScope.launch {
+                    preferences.setHealthConnectWeightSync(true)
+                }
+            }
+            is HomeEvent.HealthConnectWeightPermissionsResult -> {
+                viewModelScope.launch {
+                    if (healthConnectRepository.hasSomeWeightPermissions()) {
+                        healthConnectRepository.importNewerWeight()
+                    } else {
+                        // every weight permission denied: sync stays off (it can be turned on in profile)
+                        preferences.setHealthConnectWeightSync(false)
+                    }
                 }
             }
         }

@@ -14,6 +14,7 @@ import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import agdesigns.elevatefitness.utils.OneRepMaxFormula
 import agdesigns.elevatefitness.utils.oneRepMax
+import agdesigns.elevatefitness.utils.totalLoad
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
@@ -493,8 +494,8 @@ class OnDeviceAiRepository @Inject constructor(
                     appendLine("  Last time $where (${daysAgo(workoutDates[last.extWorkoutId] ?: last.date)}): $lastSets")
                     // progression over the last sessions, in the same program if possible
                     val trend = (previousInThisProgram.ifEmpty { previous }).takeLast(TREND_SESSIONS - 1)
-                        .map { bestSet(it.reps, it.weights, it.setTypes, it.tare, it.equipment, it.overriddenDurationBased) } +
-                        bestSet(exercise.reps, exercise.weights, exercise.setTypes, exercise.tare, exercise.equipment, exercise.overriddenDurationBased)
+                        .map { bestSet(it.reps, it.weights, it.setTypes, it.tare, it.equipment, exercise.nameResKey, it.overriddenDurationBased) } +
+                        bestSet(exercise.reps, exercise.weights, exercise.setTypes, exercise.tare, exercise.equipment, exercise.nameResKey, exercise.overriddenDurationBased)
                     val validTrend = trend.filterNotNull()
                     if (validTrend.size == trend.size && trend.size >= 3) {
                         val metric = validTrend.first().first
@@ -597,12 +598,13 @@ class OnDeviceAiRepository @Inject constructor(
         setTypes: List<SetType>?,
         tare: Float,
         equipment: Equipment,
+        nameResKey: String,
         durationBased: Boolean
     ): Pair<BestSet, Double>? {
         val working = reps.indices.filter { setTypes?.getOrNull(it) != SetType.WARMUP && reps[it] > 0 }
         if (working.isEmpty()) return null
         if (durationBased) return BestSet.SECONDS to working.maxOf { reps[it] }.toDouble()
-        val loads = working.map { i -> i to load(weights.getOrNull(i) ?: 0f, tare, equipment) }
+        val loads = working.map { i -> i to load(weights.getOrNull(i) ?: 0f, tare, equipment, nameResKey) }
         if (loads.all { it.second <= 0f }) return BestSet.REPS to working.maxOf { reps[it] }.toDouble()
         return BestSet.ONE_REP_MAX to loads.maxOf { (i, load) ->
             oneRepMax(load, reps[i], OneRepMaxFormula.EPLEY).toDouble()
@@ -610,11 +612,8 @@ class OnDeviceAiRepository @Inject constructor(
     }
 
     // same rules as the achievements: only the added weight counts for body weight exercises
-    private fun load(weight: Float, tare: Float, equipment: Equipment) = when (equipment) {
-        Equipment.BARBELL, Equipment.DUMBBELL -> weight * 2 + tare
-        Equipment.BODY_WEIGHT -> weight
-        else -> weight + tare
-    }
+    private fun load(weight: Float, tare: Float, equipment: Equipment, nameResKey: String) =
+        totalLoad(weight, tare, equipment, nameResKey, includeBodyweight = false)
 
     /** e.g. "3 sets: 8 x 60 kg, 8 x 60 kg, 6 x 65 kg (barbell, total weight including the bar)" */
     private fun setsText(

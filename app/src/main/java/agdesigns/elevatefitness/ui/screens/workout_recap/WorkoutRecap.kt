@@ -17,9 +17,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
-import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
 import agdesigns.elevatefitness.ui.common.InfoDialog
@@ -818,6 +818,18 @@ fun WorkoutRecap(
                             ) {
                                 viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
                             }
+                            // permissions are explained before Health Connect asks for them,
+                            // weight sync is left to the profile
+                            var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
+                            if (showPermissionsDialog) {
+                                HealthConnectPermissionsDialog(
+                                    onConfirm = { request ->
+                                        showPermissionsDialog = false
+                                        healthConnectPermissionsLauncher.launch(request.permissions)
+                                    },
+                                    onDismiss = { showPermissionsDialog = false }
+                                )
+                            }
                             Card(
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
@@ -896,11 +908,7 @@ fun WorkoutRecap(
                                                     Text(stringResource(R.string.health_connect_export))
                                                 }
                                             } else {
-                                                TextButton(onClick = {
-                                                    healthConnectPermissionsLauncher.launch(
-                                                        HealthConnectRepository.REQUIRED_PERMISSIONS
-                                                    )
-                                                }) {
+                                                TextButton(onClick = { showPermissionsDialog = true }) {
                                                     Text(stringResource(R.string.health_connect_connect_and_export))
                                                 }
                                             }
@@ -1096,7 +1104,7 @@ private fun StatCard(
                     IconButton(onClick = onHelpClick, modifier = Modifier.size(32.dp)) {
                         Icon(
                             painterResource(sharedR.drawable.ic_help),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.more_info),
                             modifier = Modifier.size(16.dp)
                         )
                     }

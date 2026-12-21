@@ -250,7 +250,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         leadingIcon = {
                                             Icon(
                                                 painterResource(sharedR.drawable.ic_arrow_upward),
-                                                contentDescription = stringResource(R.string.move_up)
+                                                contentDescription = null
                                             )
                                         }
                                     )
@@ -265,7 +265,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         leadingIcon = {
                                             Icon(
                                                 painterResource(sharedR.drawable.ic_arrow_downward),
-                                                contentDescription = stringResource(R.string.move_down)
+                                                contentDescription = null
                                             )
                                         }
                                     )
@@ -286,7 +286,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         leadingIcon = {
                                             Icon(
                                                 painterResource(sharedR.drawable.ic_edit),
-                                                contentDescription = stringResource(R.string.edit)
+                                                contentDescription = null
                                             )
                                         }
                                     )
@@ -300,7 +300,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         leadingIcon = {
                                             Icon(
                                                 painterResource(sharedR.drawable.ic_content_copy),
-                                                contentDescription = null // FIXME
+                                                contentDescription = null // the item's text describes it
                                             )
                                         }
                                     )
@@ -314,7 +314,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         leadingIcon = {
                                             Icon(
                                                 painterResource(sharedR.drawable.ic_delete),
-                                                contentDescription = stringResource(R.string.delete)
+                                                contentDescription = null
                                             )
                                         }
                                     )

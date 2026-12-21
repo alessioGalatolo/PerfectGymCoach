@@ -185,7 +185,7 @@ fun WorkoutCard(
                             ) {
                                 Icon(
                                     painterResource(sharedR.drawable.ic_rocket_launch),
-                                    stringResource(R.string.quick_start_icon)
+                                    null
                                 )
                                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                                 Text(stringResource(R.string.quick_start))

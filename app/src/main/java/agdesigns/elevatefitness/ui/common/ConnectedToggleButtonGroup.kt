@@ -1,6 +1,9 @@
 package agdesigns.elevatefitness.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -46,13 +49,15 @@ fun <T> ConnectedToggleButtonGroup(
     edgeAlignedText: Boolean = false,
 ) {
     Row(
-        modifier = modifier.selectableGroup(),
+        // all buttons as tall as the tallest one (a label wrapping on two lines)
+        modifier = modifier.height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         options.forEachIndexed { index, option ->
             val checked = option == selected
             val buttonModifier = Modifier
                 .weight(if (checked) 1f + ButtonGroupDefaults.ExpandedRatio else 1f)
+                .fillMaxHeight()
                 .semantics { role = Role.RadioButton }
             val shapes = when (index) {
                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

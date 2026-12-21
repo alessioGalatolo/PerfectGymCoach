@@ -112,6 +112,9 @@ interface WorkoutRecordDao {
     @Update(entity = WorkoutRecord::class)
     suspend fun updateHealthId(workoutRecordHealthId: WorkoutRecordHealthId)
 
+    @Query("UPDATE workoutrecord SET volume = :volume WHERE workoutId = :workoutId")
+    suspend fun updateVolume(workoutId: Long, volume: Double)
+
     @Query("UPDATE workoutrecord SET aiSummary = :aiSummary WHERE workoutId = :workoutId")
     suspend fun updateAiSummary(workoutId: Long, aiSummary: String?)
 }

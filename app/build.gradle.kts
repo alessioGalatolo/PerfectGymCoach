@@ -142,7 +142,11 @@ dependencies {
     implementation(libs.reorderable)
 
     implementation(libs.wearable.play.services)
-    implementation(libs.graphs)
+    implementation(libs.graphs) {
+        // the library wrongly declares its test dependency as a runtime one: it would ship in
+        // the app and pin the instrumented tests to an old androidx.test version
+        exclude(group = "androidx.test.ext")
+    }
     implementation(libs.palette.ktx)
     implementation(libs.coil.compose)
 
@@ -171,7 +175,11 @@ dependencies {
     implementation(libs.horologist.datalayer.phone)
     implementation(libs.horologist.datalayer)
     implementation(libs.horologist.datalayer.grpc)
+    testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.room.testing)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.test.manifest)
