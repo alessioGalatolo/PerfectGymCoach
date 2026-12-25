@@ -200,4 +200,21 @@
     <string name="saving_on_phone">Saving on your phone…</string>
     <string name="phone_summary_unavailable">Volume and records will be on your phone</string>
     <string name="view_on_phone">View on phone</string>
+
+    <!-- widget -->
+    <string name="widget_label">Next workout</string>
+    <!-- short, above the name of the workout -->
+    <string name="widget_next">Next workout</string>
+    <string name="widget_description">The upcoming workout of your plan, ready to start</string>
+    <string name="widget_workout_in_progress">Workout in progress</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_resume">Resume</string>
+    <string name="widget_no_workout">No workout to show</string>
+    <string name="widget_no_workout_info">Open the app on your phone to set up a plan</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <!-- workouts done out of the ones planned for the week, e.g., 2/3 this week -->
+    <string name="widget_week_progress">%1$d/%2$d this week</string>
 </resources>

@@ -175,6 +175,11 @@ dependencies {
     implementation(libs.horologist.datalayer.phone)
     implementation(libs.horologist.datalayer)
     implementation(libs.horologist.datalayer.grpc)
+    // widgets
+    implementation(libs.compose.remote.creation)
+    implementation(libs.compose.remote.core)
+    implementation(libs.compose.remote.player.view)
+    implementation(libs.compose.remote.player.core)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

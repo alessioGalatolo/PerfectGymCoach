@@ -195,6 +195,23 @@ message AchievementSummary {
   bool is_personal_record = 3;
 }
 
+// what the watch widget shows, pushed by the phone so that it is available when the phone is not
+message WidgetData {
+  // the upcoming program of the plan, 0 if there is no plan or it has no programs
+  int64 next_program_id = 1;
+  string next_program_name = 2;
+  repeated string exercise_names = 3;
+  // the phone has a workout in progress: it should be resumed, starting another would replace it
+  bool workout_in_progress = 4;
+  // the week the three fields below refer to, they are outdated once it is over
+  int64 week_start_epoch_day = 5;
+  int32 workouts_this_week = 6;
+  // workouts needed to keep the streak
+  int32 weekly_target = 7;
+  // weeks
+  int32 current_streak = 8;
+}
+
 // programs of the current plan, so that the watch can start a workout
 message ProgramList {
   string plan_name = 1;

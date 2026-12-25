@@ -74,6 +74,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun Home(
     openWorkoutScreen: () -> Unit,
+    // asked by the widget
+    programToStart: Long? = null,
+    onProgramStartHandled: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val homeState by viewModel.state.collectAsState()
@@ -107,6 +110,15 @@ fun Home(
         onPauseOrDispose { }
     }
     var showConfirmation by remember { mutableStateOf(false) }
+    LaunchedEffect(programToStart) {
+        if (programToStart == null) return@LaunchedEffect
+        // if it can't be started, home shows why (e.g., workout in progress, phone unreachable)
+        if (viewModel.canStartProgram(programToStart)) {
+            remoteActivityHelper.startRemoteActivity(startWorkoutIntent(programToStart))
+            showConfirmation = true
+        }
+        onProgramStartHandled()
+    }
     val text = OpenOnPhoneDialogDefaults.text
     val style = OpenOnPhoneDialogDefaults.curvedTextStyle
     val listState = rememberScalingLazyListState()

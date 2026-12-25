@@ -1268,4 +1268,27 @@
         <item quantity="one">New PR: %2$s</item>
         <item quantity="other">%1$d new PRs: %2$s</item>
     </plurals>
+
+    <!-- ## home screen widgets-->
+    <string name="widget_next_workout_label">Next workout</string>
+    <string name="widget_next_workout_description">The upcoming workout of your plan, ready to start</string>
+    <string name="widget_week_label">This week</string>
+    <string name="widget_week_description">The workouts of this week and your streak</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_workout_in_progress">Workout in progress</string>
+    <string name="widget_no_plan">No plan yet</string>
+    <string name="widget_no_plan_info">Tap to create one</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <!-- ## workouts done out of the ones planned for the week, e.g., 2 of 3 workouts-->
+    <plurals name="widget_week_progress">
+        <item quantity="one">%1$d of %2$d workout</item>
+        <item quantity="other">%1$d of %2$d workouts</item>
+    </plurals>
+    <plurals name="widget_streak">
+        <item quantity="one">%1$d-week streak</item>
+        <item quantity="other">%1$d-week streak</item>
+    </plurals>
 </resources>

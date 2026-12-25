@@ -2,6 +2,7 @@ package agdesigns.elevatefitness.di
 
 import agdesigns.elevatefitness.shared.MediaSerializer
 import agdesigns.elevatefitness.shared.PairedWatch
+import agdesigns.elevatefitness.shared.WidgetDataSerializer
 import android.content.Context
 import agdesigns.elevatefitness.shared.WorkoutDataDynamicSerializer
 import agdesigns.elevatefitness.shared.WorkoutDataStaticSerializer
@@ -54,6 +55,8 @@ object DatalayerModule {
         registerSerializer(WorkoutDataDynamicSerializer)
 
         registerSerializer(MediaSerializer)
+
+        registerSerializer(WidgetDataSerializer)
     }
 
     @Singleton

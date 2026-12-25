@@ -215,4 +215,19 @@
     <string name="saving_on_phone">Salvataggio sul cellulare…</string>
     <string name="phone_summary_unavailable">Volume e record saranno sul cellulare</string>
     <string name="view_on_phone">Apri sul cellulare</string>
+
+    <!-- widget -->
+    <string name="widget_label">Prossimo allenamento</string>
+    <string name="widget_next">Prossimo</string>
+    <string name="widget_description">Il prossimo allenamento del tuo piano, pronto da iniziare</string>
+    <string name="widget_workout_in_progress">Allenamento in corso</string>
+    <string name="widget_start">Inizia</string>
+    <string name="widget_resume">Riprendi</string>
+    <string name="widget_no_workout">Nessun allenamento da mostrare</string>
+    <string name="widget_no_workout_info">Apri l\'app sul cellulare per creare un piano</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <string name="widget_week_progress">%1$d/%2$d questa sett.</string>
 </resources>

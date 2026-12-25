@@ -34,6 +34,10 @@ wear_compose_material3 = "1.7.2"
 wear_tooling_preview = "1.0.0"
 core_splashscreen = "1.2.0"
 horologist = "0.8.3-alpha"
+# widgets (keep these three in sync: glance wear and remote material3 pin a remote compose version)
+compose_remote = "1.0.0-alpha26"
+glance_wear = "1.0.0-alpha25"
+wear_compose_remote_material3 = "1.0.0-alpha18"
 # other
 palette = "1.0.0"
 android_shapes = "1.1.0"
@@ -138,6 +142,13 @@ wear-phone-interactions = { group = "androidx.wear", name = "wear-phone-interact
 wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wear_compose_material3" }
 wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wear_compose" }
 wear-compose-ui-tooling = { group = "androidx.wear.compose", name = "compose-ui-tooling", version.ref = "wear_compose_material3" }
+compose-remote-creation = { group = "androidx.compose.remote", name = "remote-creation-compose", version.ref = "compose_remote" }
+compose-remote-core = { group = "androidx.compose.remote", name = "remote-core", version.ref = "compose_remote" }
+compose-remote-player-view = { group = "androidx.compose.remote", name = "remote-player-view", version.ref = "compose_remote" }
+compose-remote-player-core = { group = "androidx.compose.remote", name = "remote-player-core", version.ref = "compose_remote" }
+glance-wear = { group = "androidx.glance.wear", name = "wear", version.ref = "glance_wear" }
+glance-wear-core = { group = "androidx.glance.wear", name = "wear-core", version.ref = "glance_wear" }
+wear-compose-remote-material3 = { group = "androidx.wear.compose.remote", name = "remote-material3", version.ref = "wear_compose_remote_material3" }
 wear-tooling-preview = { group = "androidx.wear", name = "wear-tooling-preview", version.ref = "wear_tooling_preview" }
 horologist-datalayer = { group = "com.google.android.horologist", name = "horologist-datalayer", version.ref = "horologist" }
 horologist-datalayer-grpc = { group = "com.google.android.horologist", name = "horologist-datalayer-grpc", version.ref = "horologist" }

@@ -69,6 +69,8 @@ class HomeViewModel @Inject constructor(
     private val workoutService: WorkoutServiceGrpcKt.WorkoutServiceCoroutineStub,
 ): ViewModel() {
     private var loadProgramsJob: Job? = null
+    // answer to the last request, null if it failed
+    private var latestPrograms: Workout.ProgramList? = null
 
     val permissionsNeeded = buildList {
         add(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -136,6 +138,18 @@ class HomeViewModel @Inject constructor(
             Log.w("HomeViewModel", "Phone did not confirm the stored workout in time")
         }
 
+    /**
+     * Asks the phone, as the widget may be outdated: the program may not exist anymore, or a
+     * workout may be in progress (starting another one would replace it).
+     */
+    suspend fun canStartProgram(programId: Long): Boolean {
+        loadPrograms()
+        loadProgramsJob?.join()
+        // on failure the state keeps the last list, which cannot be trusted
+        val programs = latestPrograms ?: return false
+        return !programs.workoutInProgress && programs.programsList.any { it.programId == programId }
+    }
+
     private fun loadPrograms() {
         if (loadProgramsJob?.isActive == true) return
         loadProgramsJob = viewModelScope.launch {
@@ -152,6 +166,7 @@ class HomeViewModel @Inject constructor(
                     null
                 }
             }
+            latestPrograms = programList
             _state.update {
                 // keep the last list if the phone is temporarily unreachable
                 val list = programList ?: it.programList

@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Only used by the widgets, which are disabled where it is not supported (see
+         @bool/widgets_supported) -->
+    <uses-sdk tools:overrideLibrary="androidx.compose.remote.creation.compose" />
+
     <!--Permission for posting notifications-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- map tiles of the gyms map (OpenFreeMap) -->
@@ -229,6 +233,31 @@
 
 
         </activity>
+
+        <receiver
+            android:name=".widget.NextWorkoutWidgetProvider"
+            android:enabled="@bool/widgets_supported"
+            android:exported="false"
+            android:label="@string/widget_next_workout_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_workout_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WeekWidgetProvider"
+            android:enabled="@bool/widgets_supported"
+            android:exported="false"
+            android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

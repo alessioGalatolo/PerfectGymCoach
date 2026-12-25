@@ -108,6 +108,35 @@
 
 
 
+        <!-- Shown as a full screen tile where widgets are not supported (Wear OS 4 to 6, and some
+             watches with Wear OS 7), see the BIND_TILE_PROVIDER action and the tiles metadata -->
+        <service
+            android:name=".widget.WorkoutWidgetService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/widget_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.glance.wear.action.BIND_WIDGET_PROVIDER" />
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.glance.wear.widget.provider"
+                android:resource="@xml/workout_widget_info" />
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/widget_preview_tile" />
+            <meta-data
+                android:name="tiles_schema_major_version"
+                android:value="1" />
+            <meta-data
+                android:name="tiles_schema_minor_version"
+                android:value="600" />
+        </service>
+        <receiver
+            android:name=".widget.WeekEndReceiver"
+            android:exported="false" />
+
         <service
             android:name=".service.WearInfoService"
             android:exported="true"

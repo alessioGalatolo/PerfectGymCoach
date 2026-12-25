@@ -1278,4 +1278,26 @@
         <item quantity="one">Nuovo record: %2$s</item>
         <item quantity="other">%1$d nuovi record: %2$s</item>
     </plurals>
+
+    <!-- ## home screen widgets-->
+    <string name="widget_next_workout_label">Prossimo allenamento</string>
+    <string name="widget_next_workout_description">Il prossimo allenamento del tuo piano, pronto da iniziare</string>
+    <string name="widget_week_label">Questa settimana</string>
+    <string name="widget_week_description">Gli allenamenti di questa settimana e la tua serie</string>
+    <string name="widget_start">Inizia</string>
+    <string name="widget_workout_in_progress">Allenamento in corso</string>
+    <string name="widget_no_plan">Ancora nessun piano</string>
+    <string name="widget_no_plan_info">Tocca per crearne uno</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <plurals name="widget_week_progress">
+        <item quantity="one">%1$d di %2$d allenamento</item>
+        <item quantity="other">%1$d di %2$d allenamenti</item>
+    </plurals>
+    <plurals name="widget_streak">
+        <item quantity="one">%1$d settimana di fila</item>
+        <item quantity="other">%1$d settimane di fila</item>
+    </plurals>
 </resources>

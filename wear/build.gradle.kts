@@ -159,6 +159,13 @@ dependencies {
     implementation(libs.wear.tooling.preview)
     implementation(libs.wear.ongoing)
 
+    // widgets
+    implementation(libs.glance.wear)
+    implementation(libs.glance.wear.core)
+    implementation(libs.compose.remote.creation)
+    implementation(libs.compose.remote.core)
+    implementation(libs.wear.compose.remote.material3)
+
     implementation(libs.android.shapes)
 
     implementation(libs.core.splashscreen)
