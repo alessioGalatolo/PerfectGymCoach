@@ -12,6 +12,7 @@ import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseReorder
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseSuperset
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -567,6 +568,9 @@ class Repository @Inject constructor(
         db.workoutAchievementDao.getAllWithInfo().mapInBackground {
             it.map { achievement -> resolveResources(achievement) }
         }
+
+    /** For text built outside of the UI, e.g., the workout summary sent to the watch. */
+    fun getString(@StringRes resId: Int): String = context.getString(resId)
 
     fun resolveResources(achievement: WorkoutAchievementAndInfo): WorkoutAchievementAndInfo {
         if (achievement.name == null || achievement.userDefined != false)

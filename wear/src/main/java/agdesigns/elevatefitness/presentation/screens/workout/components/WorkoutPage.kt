@@ -92,6 +92,8 @@ fun WorkoutPage(
     onDismissHint: () -> Unit,
     onAddSet: () -> Unit,
     onExtendRest: () -> Unit,
+    onOpenOverview: () -> Unit,
+    onEditLastSet: () -> Unit,
 ) {
     val setsDone = remember (workoutState.currentExerciseIndex, exercisesState.exercisesSetsDone) {
         exercisesState.exercisesSetsDone.getOrNull(workoutState.currentExerciseIndex) ?: 0
@@ -135,6 +137,8 @@ fun WorkoutPage(
             skipRest = resetRest,
             onAddSet = onAddSet,
             onExtendRest = onExtendRest,
+            canEditLastSet = workoutState.lastSentSet?.confirmed == true,
+            onEditLastSet = onEditLastSet,
         )
     } else {
         ExercisePage(
@@ -161,6 +165,7 @@ fun WorkoutPage(
                 it.programExerciseId == workoutState.currentExercise?.supersetExercise
             },
             bottomText = workoutState.currentExercise?.note ?: "",
+            onOpenOverview = onOpenOverview,
             startRest = startRest,
             isDurationBased = workoutState.currentExercise?.isDurationBased == true,
             ongoingExercisePrepSecs = workoutState.ongoingExercisePrepSecs,
@@ -205,6 +210,7 @@ fun ExercisePage(
     exerciseSubtitle: String,
     isSuperset: Boolean,
     bottomText: String,
+    onOpenOverview: () -> Unit,
     hasPrevious: Boolean,
     hasNext: Boolean,
     ambientMode: AmbientMode,
@@ -272,7 +278,13 @@ fun ExercisePage(
             TextHeaderWithMarquee(
                 title = exerciseName + " (${setsDone + 1}/$totalSets)",
                 subtitle = exerciseSubtitle,
-                ambientMode = ambientMode
+                ambientMode = ambientMode,
+                titleIcon = sharedR.drawable.ic_format_list_bulleted,
+                modifier = Modifier.clickable(
+                    enabled = ambientMode is AmbientMode.Interactive,
+                    onClickLabel = stringResource(R.string.open_workout_overview),
+                    onClick = onOpenOverview
+                )
             )
         },
         controlButtons = {

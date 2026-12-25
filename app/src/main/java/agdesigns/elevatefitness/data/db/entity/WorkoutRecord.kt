@@ -50,6 +50,10 @@ data class WorkoutRecord(
     val recordedWithWatch: Boolean
         get() = !heartRates.isNullOrEmpty()
 
+    // the duration is only written when the workout is finished
+    val isFinished: Boolean
+        get() = durationSeconds > 0L
+
     enum class WorkoutIntensity(val descriptionResKey: String, val metValue: Float) {
         HIGH_INTENSITY("intensities_high", 6f),
         NORMAL_INTENSITY("intensities_medium", 4.5f),

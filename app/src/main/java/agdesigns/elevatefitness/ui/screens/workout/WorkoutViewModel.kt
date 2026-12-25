@@ -49,6 +49,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -75,6 +76,8 @@ private const val DEFAULT_NEW_SET_REPS = 8
 private const val DEFAULT_NEW_SET_REST = 90
 private const val WATCH_HEALTH_DATA_TIMEOUT_MILLIS = 5_000L
 private const val IMAGES_SYNC_DEBOUNCE_MS = 500L
+// past executions of each exercise shown on the watch
+private const val WATCH_HISTORY_SIZE = 2
 
 // elements that change frequently e.g., current exercise, reps, timer, etc.
 data class CurrentExerciseState(
@@ -656,15 +659,26 @@ class WorkoutViewModel @Inject constructor(
     private var phoneCompleteSetJob: Job? = null
     private val completeSetMutex = Mutex()
 
+    // set once the workout is saved: from then on nothing must reach the watch or the notification,
+    // even if this view model lives on (e.g., the phone is locked and the screen cannot be left)
+    @Volatile
+    private var workoutFinished = false
+
     override fun onCleared() {
         super.onCleared()
-        phoneWorkoutRepository.stopOngoingWorkout()
+        shutDownOngoingWorkout()
+    }
+
+    /** Ends the ongoing workout (watch, notification), unless a newer workout took over. */
+    private fun shutDownOngoingWorkout() {
         timerJob?.cancel()
-        notificationService.stop()
+        // the notification service is shared too: only the owner of the workout may stop it
+        if (phoneWorkoutRepository.stopOngoingWorkout(this))
+            notificationService.stop()
     }
 
     init {
-        phoneWorkoutRepository.startOngoingWorkout()
+        phoneWorkoutRepository.startOngoingWorkout(this)
 
         observeUserPreferences()
         observeGyms()
@@ -675,6 +689,7 @@ class WorkoutViewModel @Inject constructor(
         observeWorkoutCompletionsFromWear()
         observeAcceptedModificationsFromWear()
         observeAddSetFromWear()
+        observeEditSetFromWear()
         observeExtendRestFromWear()
 
         /*
@@ -793,7 +808,7 @@ class WorkoutViewModel @Inject constructor(
                     currentExerciseImage = exercises.getOrNull(currentPage)?.imageResource
                 )
             }.collect {
-                if (it.workoutStarted) {
+                if (it.workoutStarted && !workoutFinished) {
                     it.currentExerciseImage?.let { image -> notificationService.preloadExerciseImage(image) }
                     notificationService.updateNotification(it)
                 }
@@ -1082,12 +1097,14 @@ class WorkoutViewModel @Inject constructor(
                             phoneToWatchService.scrollToExercise(
                                 Workout.ExerciseToScrollTo.newBuilder()
                                     .setExerciseIndex(exerciseToScrollTo)
+                                    .setWorkoutId(workoutState.value.workoutId)
                                     .build()
                             )
                             phoneToWatchService.setRest(
                                 Workout.RestPhone2Watch.newBuilder()
                                     .setRest(exerciseRest)
                                     .setRestTimestamp(restTimestamp.toProtoTimestamp())
+                                    .setWorkoutId(workoutState.value.workoutId)
                                     .build()
                             )
                         }
@@ -1126,7 +1143,8 @@ class WorkoutViewModel @Inject constructor(
                 }
             }
             is WorkoutEvent.CancelWorkout -> {
-                viewModelScope.launch {
+                // the screen is left right away, which cancels the scope
+                viewModelScope.launch(NonCancellable) {
                     preferences.setCurrentWorkout(null)
                 }
             }
@@ -1233,42 +1251,7 @@ class WorkoutViewModel @Inject constructor(
             }
             is WorkoutEvent.EditSetRecord -> {
                 viewModelScope.launch {
-                    // not the current page's record: the page may have changed in the meantime
-                    val record = pagesContent.value.ongoingRecords.getOrNull(event.exerciseInWorkout)
-
-                    if (record == null) {
-                        // There is a problem
-                        Log.e("WorkoutViewModel", "Tried to edit a record that does not exist")
-                        return@launch
-                    }
-                    val reps = record.reps.toMutableList()
-                    val weights = record.weights.toMutableList()
-                    if (event.set >= reps.size || event.set >= weights.size) {
-                        Log.e("WorkoutViewModel", "Tried to edit a set that does not exist")
-                        return@launch
-                    }
-                    reps[event.set] = event.reps
-                    weights[event.set] = event.weight
-                    repository.addExerciseRecord(
-                        ExerciseRecord(
-                            recordId = record.recordId,
-                            extExerciseId = record.extExerciseId,
-                            extWorkoutId = record.extWorkoutId,
-                            extWorkoutExerciseId = record.extWorkoutExerciseId,
-                            exerciseInWorkout = record.exerciseInWorkout,
-                            date = record.date,
-                            reps = reps,
-                            weights = weights,
-                            variation = record.variation,
-                            variationResKey = record.variationResKey,
-                            rest = record.rest,
-                            tare = record.tare,
-                            barbellTypeResKey = record.barbellTypeResKey,
-                            overriddenDurationBased = record.overriddenDurationBased,
-                            setTypes = record.setTypes,
-                            trackingResults = record.trackingResults
-                        )
-                    )
+                    editSetRecord(event.exerciseInWorkout, event.set, event.reps, event.weight)
                 }
             }
             is WorkoutEvent.DeleteSetRecord -> {
@@ -1963,17 +1946,14 @@ class WorkoutViewModel @Inject constructor(
     private suspend fun resumeWorkout() {
         val workoutId = preferences.getCurrentWorkout().first()
         if (workoutId != null) {
-            _workoutState.update {
-                it.copy(
-                    workoutId = workoutId
-                )
-            }
+            // the id is only set below, together with the start date: requests from the watch wait
+            // for it, and must not find a workout that looks like it has not started
             // the record may have been deleted (e.g. restored backup)
             val workout = repository.getWorkoutRecord(
                 workoutId
             ).first()
-            if (workout == null) {
-                Log.e("WorkoutViewModel", "Tried to resume workout $workoutId that does not exist.")
+            if (workout == null || workout.isFinished) {
+                Log.e("WorkoutViewModel", "Tried to resume workout $workoutId that does not exist or is finished.")
                 preferences.setCurrentWorkout(null)
                 _effects.trySend(
                     WorkoutEffect.ShowErrorAndBack(
@@ -2196,6 +2176,7 @@ class WorkoutViewModel @Inject constructor(
                 val suggestedBarbellTypes = values[18] as List<BarbellType?>
 
                 val startDateTimestamp = startDate.toProtoTimestamp()
+                if (workoutFinished) return@combine
                 try {
                     phoneWorkoutRepository.wearWorkoutStores()?.static?.urgentUpdateData { _ ->
                         Workout.WorkoutStaticData.newBuilder()
@@ -2239,8 +2220,18 @@ class WorkoutViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 pagesContent.map { it.exerciseRepsWeightRows }.distinctUntilChanged(),
-                pagesContent.map { it.exerciseSetsDone }.distinctUntilChanged()
-            ) { repsWeightRows, setsDone ->
+                pagesContent.map { it.exerciseSetsDone }.distinctUntilChanged(),
+                pagesContent.map { content ->
+                    // latest past records of each exercise (records are sorted newest first)
+                    content.exerciseRecords.map { it.take(WATCH_HISTORY_SIZE) } to content.imperialSystem
+                }.distinctUntilChanged(),
+                pagesContent.map { content ->
+                    content.ongoingRecords.filterNotNull().sumOf {
+                        computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey).toDouble()
+                    }.toFloat()
+                }.distinctUntilChanged()
+            ) { repsWeightRows, setsDone, (pastRecords, imperialSystem), volume ->
+                if (workoutFinished) return@combine
                 try {
                     phoneWorkoutRepository.wearWorkoutStores()?.dynamic?.urgentUpdateData { _ ->
                         Workout.WorkoutDynamicData.newBuilder()
@@ -2257,6 +2248,22 @@ class WorkoutViewModel @Inject constructor(
                                 }
                             )
                             .addAllSetsDone(setsDone)
+                            .setVolumeKg(volume)
+                            .addAllExerciseHistory(
+                                pastRecords.map { records ->
+                                    Workout.ExerciseHistory.newBuilder()
+                                        .addAllExecutions(records.map { record ->
+                                            Workout.PreviousPerformance.newBuilder()
+                                                .addAllReps(record.reps)
+                                                .addAllWeights(record.weights.map {
+                                                    maybeKgToLb(it, imperialSystem)
+                                                })
+                                                .setDateEpochMillis(record.date.toInstant().toEpochMilli())
+                                                .build()
+                                        })
+                                        .build()
+                                }
+                            )
                             .build()
                     }
                 } catch (e: Exception) {
@@ -2271,6 +2278,7 @@ class WorkoutViewModel @Inject constructor(
                 .debounce(IMAGES_SYNC_DEBOUNCE_MS.milliseconds)
                 .distinctUntilChanged().collect {
                 images ->
+                    if (workoutFinished) return@collect
                     try {
                         phoneWorkoutRepository.wearWorkoutStores()?.images?.setBitmaps(
                             withContext(Dispatchers.IO) {
@@ -2422,14 +2430,22 @@ class WorkoutViewModel @Inject constructor(
 
     private fun observeWorkoutCompletionsFromWear() {
         viewModelScope.launch {
-            for (workout in phoneWorkoutRepository.workoutCompletions) {
+            for (pending in phoneWorkoutRepository.workoutCompletions) {
+                val workout = pending.request
+                // the request may have been waiting since before this screen was opened
+                val workoutId = workoutState.map { it.workoutId }.first { it != 0L }
+                if (workout.workoutId != 0L && workout.workoutId != workoutId) {
+                    Log.e("WorkoutViewModel", "Received completion from wear for wrong workout")
+                    pending.respond(Workout.WorkoutSummary.getDefaultInstance())
+                    continue
+                }
                 if (workoutState.value.startDate == null) {
                     // user completed workout from watch before starting workout, weird but anyway
                     startWorkout()
                     // StartWorkout is async, need to wait for it to finish
                     startWorkoutJob?.join()
                 }
-                finishWorkout(
+                val summary = finishWorkout(
                     intensity = workout.intensity,
                     calories = if (workout.calories != 0f) workout.calories else null,
                     maxHeartRate = if (workout.maxHeartRate != 0) workout.maxHeartRate else null,
@@ -2438,6 +2454,7 @@ class WorkoutViewModel @Inject constructor(
                     heartRates = if (workout.heartRatesCount > 0) workout.heartRatesList.toList() else null,
                     watchExerciseStartEpochMillis = if (workout.watchExerciseStartEpochMillis != 0L) workout.watchExerciseStartEpochMillis else null
                 )
+                pending.respond(summary)
             }
         }
     }
@@ -2484,6 +2501,7 @@ class WorkoutViewModel @Inject constructor(
                             Workout.RestPhone2Watch.newBuilder()
                                 .setRest(newRestTotal)
                                 .setRestTimestamp(newTimestamp.toProtoTimestamp())
+                                .setWorkoutId(workoutState.value.workoutId)
                                 .build()
                         )
                     }
@@ -2494,6 +2512,74 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Replaces reps and weight (kg) of a set already recorded. [exerciseInWorkout] is the index
+     * of the exercise, not the current page's: the page may have changed in the meantime.
+     * Returns false if the set does not exist.
+     */
+    private suspend fun editSetRecord(exerciseInWorkout: Int, set: Int, reps: Int, weight: Float): Boolean {
+        val record = pagesContent.value.ongoingRecords.getOrNull(exerciseInWorkout)
+        if (record == null) {
+            Log.e("WorkoutViewModel", "Tried to edit a record that does not exist")
+            return false
+        }
+        val newReps = record.reps.toMutableList()
+        val newWeights = record.weights.toMutableList()
+        if (set !in newReps.indices || set !in newWeights.indices) {
+            Log.e("WorkoutViewModel", "Tried to edit a set that does not exist")
+            return false
+        }
+        newReps[set] = reps
+        newWeights[set] = weight
+        repository.addExerciseRecord(
+            ExerciseRecord(
+                recordId = record.recordId,
+                extExerciseId = record.extExerciseId,
+                extWorkoutId = record.extWorkoutId,
+                extWorkoutExerciseId = record.extWorkoutExerciseId,
+                exerciseInWorkout = record.exerciseInWorkout,
+                date = record.date,
+                reps = newReps,
+                weights = newWeights,
+                variation = record.variation,
+                variationResKey = record.variationResKey,
+                rest = record.rest,
+                tare = record.tare,
+                barbellTypeResKey = record.barbellTypeResKey,
+                overriddenDurationBased = record.overriddenDurationBased,
+                setTypes = record.setTypes,
+                trackingResults = record.trackingResults
+            )
+        )
+        return true
+    }
+
+    private fun observeEditSetFromWear() {
+        viewModelScope.launch {
+            for (pending in phoneWorkoutRepository.editSetRequests) {
+                val request = pending.request
+                val exerciseIndex = pagesContent.value.exercises.indexOfFirst {
+                    it.workoutExerciseId == request.exerciseId
+                }
+                val success = request.workoutId == workoutState.value.workoutId &&
+                        exerciseIndex != -1 && request.reps > 0 &&
+                        editSetRecord(
+                            exerciseInWorkout = exerciseIndex,
+                            set = request.setIndex,
+                            reps = request.reps,
+                            // weight from watch is in the user's unit
+                            weight = maybeLbToKg(request.weight, pagesContent.value.imperialSystem)
+                        )
+                if (!success)
+                    Log.e("WorkoutViewModel", "Could not edit set from watch: $request")
+                pending.respond(success)
+            }
+        }
+    }
+
+    /**
+     * Finishes the workout and returns what was recorded, for the recap on the watch.
+     */
     private suspend fun finishWorkout(
         intensity: Float,
         calories: Float? = null,
@@ -2502,7 +2588,7 @@ class WorkoutViewModel @Inject constructor(
         avgHeartRate: Int? = null,
         heartRates: List<Int>? = emptyList(),
         watchExerciseStartEpochMillis: Long? = null
-    ) {
+    ): Workout.WorkoutSummary {
         val exercises = repository.getWorkoutExerciseRecordsAndInfo(workoutState.value.workoutId).first().distinct()
         // add all exercises with no records to modifications as skipped
         val skippedExs = pagesContent.value.exercises.filter { original ->
@@ -2540,20 +2626,22 @@ class WorkoutViewModel @Inject constructor(
             } else calories
         } else calories
 
+        val volume = exercises.sumOf {
+            computeVolume(
+                it.weights,
+                it.reps,
+                it.tare,
+                it.equipment,
+                it.nameResKey
+            ).toDouble()
+        }
         repository.completeWorkoutRecord(
             WorkoutRecordFinish(
                 workoutId = workoutState.value.workoutId,
                 intensity = WorkoutRecord.WorkoutIntensity.NORMAL_INTENSITY, // deprecated
                 intensityPercent = intensity,
                 durationSeconds = workoutTimeSeconds,
-                volume = exercises.sumOf {
-                    computeVolume(
-                        it.weights,
-                        it.reps,
-                        it.tare,
-                        it.equipment,
-                        it.nameResKey
-                    ).toDouble() },
+                volume = volume,
                 activeTimeSeconds = max(0L, workoutTimeSeconds -
                         exercises.sumOf { it.rest.sum() }),
                 calories = adjustedCalories ?: (intensityMet *
@@ -2567,6 +2655,8 @@ class WorkoutViewModel @Inject constructor(
                 watchOffsetSeconds = watchOffsetSeconds
             )
         )
+        // it is saved: what follows may be slow or interrupted, do not offer to resume it meanwhile
+        preferences.setCurrentWorkout(null)
         try {
             repository.computeWorkoutAchievements(
                 workoutState.value.workoutId,
@@ -2576,6 +2666,31 @@ class WorkoutViewModel @Inject constructor(
             // achievements are a nice-to-have, never prevent the workout from being finished
             Log.e("WorkoutViewModel", "Failed to compute workout achievements", e)
         }
+        val achievements = try {
+            repository.getWorkoutAchievements(workoutState.value.workoutId).first()
+        } catch (e: Exception) {
+            Log.e("WorkoutViewModel", "Failed to read workout achievements", e)
+            emptyList()
+        }
+        // the screen may not be left until the phone is unlocked: end the workout right away
+        workoutFinished = true
+        shutDownOngoingWorkout()
+        val summary = Workout.WorkoutSummary.newBuilder()
+            .setAvailable(true)
+            .setDurationSeconds(workoutTimeSeconds)
+            .setSets(exercises.sumOf { it.reps.size })
+            .setVolumeKg(volume.toFloat())
+            .addAllAchievements(
+                // records first, the same order as the recap on the phone
+                achievements.sortedByDescending { it.type.isPersonalRecord }.map {
+                    Workout.AchievementSummary.newBuilder()
+                        .setTitle(repository.getString(it.type.titleResource))
+                        .setSubtitle(it.name ?: "")
+                        .setIsPersonalRecord(it.type.isPersonalRecord)
+                        .build()
+                }
+            )
+            .build()
         // written in the background (if on-device AI is on), shown in the recap when ready
         onDeviceAi.generateWorkoutSummary(workoutState.value.workoutId)
         val planPrograms = repository.getPlanMapPrograms().first().entries.find {
@@ -2600,8 +2715,8 @@ class WorkoutViewModel @Inject constructor(
                 )
             )
         }
-        preferences.setCurrentWorkout(null)
         _effects.trySend(WorkoutEffect.ShutDown)
+        return summary
     }
 
 

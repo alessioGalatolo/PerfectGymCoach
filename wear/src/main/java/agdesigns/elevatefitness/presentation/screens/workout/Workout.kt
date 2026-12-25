@@ -1,5 +1,10 @@
 package agdesigns.elevatefitness.presentation.screens.workout
 
+import agdesigns.elevatefitness.presentation.screens.workout.components.EditLastSetDialog
+import agdesigns.elevatefitness.presentation.screens.workout.components.ExerciseHistoryPage
+import agdesigns.elevatefitness.presentation.screens.workout.components.WorkoutOverviewDialog
+import agdesigns.elevatefitness.presentation.screens.workout.components.WorkoutRecapScreen
+
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.BuildConfig
@@ -27,9 +32,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.wear.compose.material3.VerticalPageIndicator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -53,6 +62,7 @@ import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.FailureConfirmationDialog
+import androidx.wear.compose.material3.SuccessConfirmationDialog
 import androidx.wear.compose.material3.HorizontalPageIndicator
 import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.Icon
@@ -95,22 +105,33 @@ fun Workout(
 
     DisposableEffect(Unit) {
         onDispose {
+            // leaving the workout (e.g., swiping back) closes the app, so that the next workout
+            // starts with a new view model. No coroutine here: the scope is being cancelled too
             if (!state.settingSetValues) {
-                scope.launch {
-                    viewModel.onEvent(WorkoutEvent.StopActivity)
-                    delay(500L)
-                    terminate()
-                }
+                viewModel.onEvent(WorkoutEvent.StopActivity)
+                terminate()
             }
         }
     }
     var nonRetriableErrorDialogShown by rememberSaveable { mutableStateOf(false) }
     var retriableErrorDialogShown by rememberSaveable { mutableStateOf(false) }
+    var overviewShown by rememberSaveable { mutableStateOf(false) }
+    var editLastSetShown by rememberSaveable { mutableStateOf(false) }
+    var lastSetEditedShown by remember { mutableStateOf(false) }
 
     val confirmLabel = stringResource(R.string.gesture_confirm)
     val closeLabel = stringResource(R.string.close)
     val curvedTextStyle = ConfirmationDialogDefaults.curvedTextStyle
     val text = stringResource(R.string.non_retriable_error_with_phone)
+    val lastSetUpdatedText = stringResource(R.string.last_set_updated)
+    SuccessConfirmationDialog(
+        visible = lastSetEditedShown,
+        onDismissRequest = { lastSetEditedShown = false },
+        curvedText = { confirmationDialogCurvedText(
+            text = lastSetUpdatedText,
+            style = curvedTextStyle
+        )},
+    )
     FailureConfirmationDialog(
         visible = nonRetriableErrorDialogShown,
         onDismissRequest = { nonRetriableErrorDialogShown = false },
@@ -201,13 +222,47 @@ fun Workout(
                 is WorkoutEffect.HeartRateRecovered -> {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 }
+                is WorkoutEffect.LastSetEdited -> {
+                    lastSetEditedShown = true
+                }
             }
         }
     }
-    LaunchedEffect(exercisesState.activeWorkout) {
-        if (!exercisesState.activeWorkout) {
+    val recap = state.recap
+    LaunchedEffect(exercisesState.activeWorkout, recap == null) {
+        // ending the workout from the watch stops it on the phone too: keep showing the recap
+        if (!exercisesState.activeWorkout && recap == null) {
             terminate()
         }
+    }
+    if (recap != null) {
+        var recapOpenOnPhone by remember { mutableStateOf(false) }
+        val openOnPhoneText = OpenOnPhoneDialogDefaults.text
+        val openOnPhoneStyle = OpenOnPhoneDialogDefaults.curvedTextStyle
+        // the dialog sits on top of the recap: its gestures must not scroll or close it
+        CompositionLocalProvider(LocalOneHandedGestureEnabled provides !recapOpenOnPhone) {
+        WorkoutRecapScreen(
+            recap = recap,
+            ambientMode = LocalAmbientModeManager.current?.currentAmbientMode ?: AmbientMode.Interactive,
+            onViewOnPhone = {
+                val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    data = "${BuildConfig.PHONE_SCHEME}://bringtoforeground".toUri()
+                }
+                RemoteActivityHelper(context).startRemoteActivity(openAppIntent)
+                recapOpenOnPhone = true
+            },
+            onDone = terminate,
+        )
+        }
+        OpenOnPhoneDialog(
+            visible = recapOpenOnPhone,
+            onDismissRequest = { recapOpenOnPhone = false },
+            curvedText = {
+                openOnPhoneDialogCurvedText(text = openOnPhoneText, style = openOnPhoneStyle)
+            }
+        )
+        return
     }
     val showCalibrationOverlay = state.needsCalibration || state.calibrationInProgress || state.calibrationComplete
     val recovery = state.recovery
@@ -217,11 +272,11 @@ fun Workout(
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
         val mainPagerState = rememberPagerState(initialPage = 1) { 3 }
-        val setTrackingPagerState = rememberPagerState {
-            if (exercisesState.tempoRomTrackingEnabled)
-                2
-            else
-                1
+        // vertical pages: set tracking (if enabled) above the workout, exercise history below
+        val trackingEnabled = exercisesState.tempoRomTrackingEnabled
+        val workoutVerticalPage = if (trackingEnabled) 1 else 0
+        val setTrackingPagerState = key(trackingEnabled) {
+            rememberPagerState(initialPage = workoutVerticalPage) { workoutVerticalPage + 2 }
         }
 
         // hint at user that we have a set tracking page, but only once
@@ -230,18 +285,15 @@ fun Workout(
         }
         val isInRest = state.ongoingRestSecs?.let { it > 0L } ?: false
         LaunchedEffect(isInRest, hasHintedAtSetTrackingPager) {
-            if (!hasHintedAtSetTrackingPager && setTrackingPagerState.pageCount > 1) {
+            if (!hasHintedAtSetTrackingPager && trackingEnabled) {
                 if (isInRest) {
                     delay(2000)
-                    setTrackingPagerState.animateScrollToPage(1, -0.5f)
-                    setTrackingPagerState.animateScrollToPage(0)
+                    setTrackingPagerState.animateScrollToPage(0, 0.5f)
+                    setTrackingPagerState.animateScrollToPage(workoutVerticalPage)
                     hasHintedAtSetTrackingPager = true
                 }
             }
         }
-        val text = OpenOnPhoneDialogDefaults.text
-        val style = OpenOnPhoneDialogDefaults.curvedTextStyle
-        var openOnPhone by remember { mutableStateOf(false) }
         val ambientModeManager = LocalAmbientModeManager.current
         val ambientMode = ambientModeManager?.currentAmbientMode ?: AmbientMode.Interactive
         var showIntensityDialog by rememberSaveable { mutableStateOf(false) }
@@ -252,26 +304,38 @@ fun Workout(
             onDismissRequest = { showIntensityDialog = false },
             onConfirm = { intensity ->
                 showIntensityDialog = false
-                scope.launch {
-                    viewModel.onEvent(WorkoutEvent.EndWorkout(workoutIntensity = intensity))
-                    openOnPhone = true
-                    val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
-                        addCategory(Intent.CATEGORY_BROWSABLE)
-                        data = "${BuildConfig.PHONE_SCHEME}://bringtoforeground".toUri()
-                    }
-                    val remoteActivityHelper = RemoteActivityHelper(context)
-                    remoteActivityHelper.startRemoteActivity(openAppIntent)
-                    delay(OpenOnPhoneDialogDefaults.DurationMillis)
-                    delay(500L)
-                    terminate()
-                }
+                // the recap replaces the workout pages
+                viewModel.onEvent(WorkoutEvent.EndWorkout(workoutIntensity = intensity))
             }
         )
-        OpenOnPhoneDialog(
-            visible = openOnPhone,
-            onDismissRequest = { openOnPhone = false },
-            curvedText = { openOnPhoneDialogCurvedText(text = text, style = style) }
+        WorkoutOverviewDialog(
+            visible = overviewShown,
+            exercises = exercisesState.exercises,
+            setsDone = exercisesState.exercisesSetsDone,
+            currentExerciseIndex = state.currentExerciseIndex,
+            onSelectExercise = { index ->
+                overviewShown = false
+                viewModel.onEvent(WorkoutEvent.GoToExercise(index))
+            },
+            onDismissRequest = { overviewShown = false },
         )
+        val lastSentSet = state.lastSentSet
+        EditLastSetDialog(
+            visible = editLastSetShown,
+            lastSet = lastSentSet,
+            weightIncrement = lastSentSet?.let { viewModel.weightIncrement(it.exerciseIndex) } ?: 1f,
+            imperialSystem = exercisesState.imperialSystem,
+            ambientMode = ambientMode,
+            onConfirm = { reps, weight ->
+                editLastSetShown = false
+                viewModel.onEvent(WorkoutEvent.EditLastSet(reps, weight))
+            },
+            onDismissRequest = { editLastSetShown = false },
+        )
+        // the rest is over or another set was completed: nothing to edit anymore
+        LaunchedEffect(isInRest, lastSentSet?.confirmed) {
+            if (!isInRest || lastSentSet?.confirmed != true) editLastSetShown = false
+        }
 
         val hint = state.inRestHints.firstOrNull()
 
@@ -336,7 +400,8 @@ fun Workout(
         // the workout pages below them must not react to the same gesture
         val pagesCoveredByDialog = nonRetriableErrorDialogShown || retriableErrorDialogShown ||
                 state.showOtherAppExerciseDialog || (state.showHintDialog && hint != null) ||
-                openOnPhone || showIntensityDialog || showCalibrationOverlay || showRecoveryWarning
+                showIntensityDialog || showCalibrationOverlay || showRecoveryWarning ||
+                overviewShown || editLastSetShown || lastSetEditedShown
         CompositionLocalProvider(LocalOneHandedGestureEnabled provides !pagesCoveredByDialog) {
         ScreenScaffold(
             modifier = Modifier.background(Color.Transparent),
@@ -372,11 +437,22 @@ fun Workout(
                             }
                         )
 
-                        1 -> VerticalPager(
+                        1 -> Box(Modifier.fillMaxSize()) {
+                        VerticalPager(
                             state = setTrackingPagerState,
                         ) { verticalPage ->
-                            when (verticalPage) {
-                                1 -> RepsTempoPage(
+                            when {
+                                verticalPage > workoutVerticalPage -> ExerciseHistoryPage(
+                                    exercise = state.currentExercise,
+                                    history = exercisesState.exerciseHistory
+                                        .getOrNull(state.currentExerciseIndex),
+                                    setsDone = exercisesState.exercisesSetsDone
+                                        .getOrNull(state.currentExerciseIndex) ?: 0,
+                                    imperialSystem = exercisesState.imperialSystem,
+                                    ambientMode = ambientMode,
+                                )
+
+                                verticalPage < workoutVerticalPage -> RepsTempoPage(
                                     state,
                                     setTrackingPagerState,
                                     setResult = state.lastSetResult,
@@ -422,8 +498,17 @@ fun Workout(
                                     onExtendRest = {
                                         viewModel.onEvent(WorkoutEvent.ExtendRest())
                                     },
+                                    onOpenOverview = { overviewShown = true },
+                                    onEditLastSet = { editLastSetShown = true },
                                 )
                             }
+                        }
+                        if (ambientMode is AmbientMode.Interactive) {
+                            VerticalPageIndicator(
+                                pagerState = setTrackingPagerState,
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                            )
+                        }
                         }
 
                         2 -> MediaPlayingPage(

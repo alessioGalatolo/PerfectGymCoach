@@ -97,10 +97,39 @@ class PhoneWorkoutRepository(
     )
     val setCompletions: ReceiveChannel<PendingSetCompletion> = _setCompletions
 
-    private val _workoutCompletions = Channel<Workout.CompleteWorkout>(
+    /**
+     * A request from the watch that waits for the phone to answer it, see [awaitResponse].
+     * If the watch stops waiting, the request is still processed and the response dropped.
+     */
+    class PendingRequest<Req, Res>(val request: Req) {
+        internal val response = CompletableDeferred<Res>()
+
+        fun respond(value: Res) {
+            response.complete(value)
+        }
+    }
+
+    private suspend fun <Req, Res> Channel<PendingRequest<Req, Res>>.awaitResponse(
+        request: Req,
+        timeoutMillis: Long
+    ): Res? {
+        val pending = PendingRequest<Req, Res>(request)
+        send(pending)
+        return withTimeoutOrNull(timeoutMillis) { pending.response.await() }
+    }
+
+    private val _workoutCompletions = Channel<PendingRequest<Workout.CompleteWorkout, Workout.WorkoutSummary>>(
         capacity = Channel.UNLIMITED
     )
-    val workoutCompletions: ReceiveChannel<Workout.CompleteWorkout> = _workoutCompletions
+    /** Workouts finished from the watch, respond with what was recorded. */
+    val workoutCompletions: ReceiveChannel<PendingRequest<Workout.CompleteWorkout, Workout.WorkoutSummary>> =
+        _workoutCompletions
+
+    private val _editSetRequests = Channel<PendingRequest<Workout.EditSetRequest, Boolean>>(
+        capacity = Channel.UNLIMITED
+    )
+    /** Sets corrected from the watch, respond with whether the set was updated. */
+    val editSetRequests: ReceiveChannel<PendingRequest<Workout.EditSetRequest, Boolean>> = _editSetRequests
 
     private val _acceptedModifications = Channel<Int>(
         capacity = Channel.UNLIMITED
@@ -118,7 +147,12 @@ class PhoneWorkoutRepository(
     val extendRestRequests: ReceiveChannel<Long> = _extendRestRequests
 
 
-    var ongoingWorkout: Boolean = false
+    // the workout screen (view model) whose workout is ongoing. A screen may be destroyed long
+    // after its workout ended (e.g., the phone was locked), possibly once the next workout has
+    // started: only the owner can stop the ongoing workout
+    @Volatile
+    private var ongoingWorkoutOwner: Any? = null
+    val ongoingWorkout: Boolean get() = ongoingWorkoutOwner != null
 
     suspend fun apiIsAvailable() = datalayerHelper.isAvailable()
 
@@ -138,9 +172,16 @@ class PhoneWorkoutRepository(
         return true
     }
 
-    fun handleCompleteWorkout(completion: Workout.CompleteWorkout) {
-        _workoutCompletions.trySend(completion)
-    }
+    /**
+     * Returns what the phone recorded, or a summary that is not available if the workout could
+     * not be finished in time (it is still finished afterwards).
+     */
+    suspend fun handleCompleteWorkout(completion: Workout.CompleteWorkout): Workout.WorkoutSummary =
+        _workoutCompletions.awaitResponse(completion, WORKOUT_COMPLETION_TIMEOUT_MILLIS)
+            ?: Workout.WorkoutSummary.getDefaultInstance()
+
+    suspend fun handleEditSet(request: Workout.EditSetRequest): Boolean =
+        _editSetRequests.awaitResponse(request, EDIT_SET_TIMEOUT_MILLIS) ?: false
 
     fun handleAcceptModification(modificationIndex: Int) {
         _acceptedModifications.trySend(modificationIndex)
@@ -166,29 +207,65 @@ class PhoneWorkoutRepository(
         remoteActivityHelper.startRemoteActivity(openWearIntent)
     }
 
-    fun startOngoingWorkout() {
-        ongoingWorkout = true
+    fun startOngoingWorkout(owner: Any) {
+        ongoingWorkoutOwner = owner
     }
 
-    fun stopOngoingWorkout() {
-        ongoingWorkout = false
+    /**
+     * Stops the ongoing workout on the watch too. Does nothing if [owner] is not the one that
+     * started the ongoing workout, returns whether it was.
+     */
+    fun stopOngoingWorkout(owner: Any): Boolean {
+        if (ongoingWorkoutOwner !== owner) return false
+        ongoingWorkoutOwner = null
         secondaryScope.launch {
             if (!datalayerHelper.isAvailable())
                 return@launch
+            // a new workout may have started in the meantime, it must not be stopped
+            if (ongoingWorkout) return@launch
             try {
                 phoneToWatchService.stopWorkout(Empty.getDefaultInstance())
             } catch (e: StatusException) {
                 Log.e("PhoneWorkoutRepository", "Error stopping ongoing workout", e)
             }
-            wearWorkoutStores()?.static?.urgentUpdateData {
-                Workout.WorkoutStaticData.newBuilder()
-                    .setActiveWorkout(false)
-                    .build()
+            clearWatchWorkout()
+        }
+        return true
+    }
+
+    /**
+     * Tells the watch that no workout is open, unless one is. Checked under the store's lock, so a
+     * workout screen that opens meanwhile (and claims [ongoingWorkout] before writing) always wins.
+     */
+    private suspend fun clearWatchWorkout() {
+        wearWorkoutStores()?.static?.urgentUpdateData { current ->
+            if (ongoingWorkout) current
+            else Workout.WorkoutStaticData.newBuilder()
+                .setActiveWorkout(false)
+                .build()
+        }
+    }
+
+    /**
+     * Called when the app process starts. A workout screen can only exist in a running process, so
+     * an "active workout" left on the watch now is stale: the process was killed (or the phone
+     * rebooted) before the screen could clear it.
+     */
+    fun clearStaleWatchWorkout() {
+        secondaryScope.launch {
+            try {
+                if (!datalayerHelper.isAvailable()) return@launch
+                clearWatchWorkout()
+            } catch (e: Exception) {
+                Log.e("PhoneWorkoutRepository", "Error clearing stale watch workout", e)
             }
         }
     }
 
     companion object {
         private const val SET_COMPLETION_TIMEOUT_MILLIS = 2_200L
+        // finishing writes the workout and computes its achievements
+        private const val WORKOUT_COMPLETION_TIMEOUT_MILLIS = 8_000L
+        private const val EDIT_SET_TIMEOUT_MILLIS = 2_200L
     }
 }

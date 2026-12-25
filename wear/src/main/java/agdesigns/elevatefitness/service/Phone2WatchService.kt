@@ -29,7 +29,7 @@ class Phone2WatchService: BaseGrpcDataService<WorkoutWearServiceGrpcKt.WorkoutWe
     override fun buildService(): WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineImplBase {
         return object : WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineImplBase() {
             override suspend fun scrollToExercise(request: Workout.ExerciseToScrollTo): Empty {
-                wearRepository.handleScrollToExercise(request.exerciseIndex)
+                wearRepository.handleScrollToExercise(request)
                 return Empty.newBuilder().build()
             }
 

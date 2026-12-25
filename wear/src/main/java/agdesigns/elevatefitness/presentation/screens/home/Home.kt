@@ -36,8 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.ListHeader
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.wear.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -83,6 +90,21 @@ fun Home(
     val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
         addCategory(Intent.CATEGORY_BROWSABLE)
         data = "${BuildConfig.PHONE_SCHEME}://autoopenworkout".toUri()
+    }
+    val resumeWorkoutIntent = Intent(Intent.ACTION_VIEW).apply {
+        addCategory(Intent.CATEGORY_BROWSABLE)
+        data = "${BuildConfig.PHONE_SCHEME}://resumeworkout".toUri()
+    }
+    // the phone starts the workout right away, then the watch follows it (see activeWorkout)
+    fun startWorkoutIntent(programId: Long) = Intent(Intent.ACTION_VIEW).apply {
+        addCategory(Intent.CATEGORY_BROWSABLE)
+        data = "${BuildConfig.PHONE_SCHEME}://workout/$programId?start=true".toUri()
+    }
+
+    // refresh whenever home is shown: e.g., the upcoming program changes after a workout
+    LifecycleResumeEffect(Unit) {
+        viewModel.onEvent(HomeEvent.LoadPrograms)
+        onPauseOrDispose { }
     }
     var showConfirmation by remember { mutableStateOf(false) }
     val text = OpenOnPhoneDialogDefaults.text
@@ -206,10 +228,151 @@ fun Home(
                         // but will create problems with google's review process
                         //                autoCentering = null
                     ) {
-                        if (!homeState.workoutRunningFromPhone) {
+                        val programList = homeState.programList
+                        // shown under every state but the fallback one, which has its own button
+                        val openPhoneAppItem: () -> Unit = {
+                            item {
+                                TextButton(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        remoteActivityHelper.startRemoteActivity(openAppIntent)
+                                        showConfirmation = true
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.open_phone_app), maxLines = 1)
+                                }
+                            }
+                        }
+                        if (homeState.loadingPrograms && programList == null) {
+                            item {
+                                CircularProgressIndicator(Modifier.size(32.dp))
+                            }
                             item {
                                 Text(
-                                    text = stringResource(R.string.no_workout_detected),
+                                    text = stringResource(R.string.loading_programs),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                                )
+                            }
+                            openPhoneAppItem()
+                        } else if (homeState.programsUnreachable) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.phone_unreachable),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
+                            item {
+                                FilledTonalButton(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { viewModel.onEvent(HomeEvent.LoadPrograms) },
+                                    icon = { Icon(painterResource(sharedR.drawable.ic_refresh), null) },
+                                    label = { Text(stringResource(R.string.retriable_error_retry)) }
+                                )
+                            }
+                            openPhoneAppItem()
+                        } else if (programList != null && programList.workoutInProgress) {
+                            // starting another workout would replace the one on the phone
+                            item {
+                                Text(
+                                    text = stringResource(R.string.workout_in_progress_on_phone),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            item {
+                                Spacer(Modifier.height(16.dp))
+                            }
+                            item {
+                                Button(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        remoteActivityHelper.startRemoteActivity(resumeWorkoutIntent)
+                                        showConfirmation = true
+                                    },
+                                    icon = {
+                                        Icon(painterResource(sharedR.drawable.ic_play_arrow_filled), null)
+                                    },
+                                    label = { Text(stringResource(R.string.resume_workout)) }
+                                )
+                            }
+                            openPhoneAppItem()
+                        } else if (programList != null && programList.programsCount > 0) {
+                            item {
+                                ListHeader {
+                                    Text(
+                                        stringResource(R.string.start_workout_title),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                            // the upcoming program first, then the following ones in plan order
+                            val nextIndex = programList.programsList.indexOfFirst { it.isNext }
+                                .coerceAtLeast(0)
+                            val programs = programList.programsList.drop(nextIndex) +
+                                    programList.programsList.take(nextIndex)
+                            items(programs.size) { index ->
+                                val program = programs[index]
+                                val exerciseCount = program.exerciseNamesCount
+                                val startAction = rememberOneHandedAction()
+                                val startInteractionSource = remember { MutableInteractionSource() }
+                                val onStart = {
+                                    remoteActivityHelper.startRemoteActivity(
+                                        startWorkoutIntent(program.programId)
+                                    )
+                                    showConfirmation = true
+                                }
+                                Button(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            // the double pinch starts the upcoming workout
+                                            if (program.isNext) Modifier.oneHandedAction(
+                                                startAction,
+                                                label = program.name,
+                                                interactionSource = startInteractionSource,
+                                                onGesture = onStart
+                                            ) else Modifier
+                                        ),
+                                    interactionSource = startInteractionSource,
+                                    colors = if (program.isNext && ambientMode is AmbientMode.Interactive)
+                                        ButtonDefaults.buttonColors()
+                                    else
+                                        ButtonDefaults.filledTonalButtonColors(),
+                                    onClick = onStart,
+                                    icon = if (program.isNext) {
+                                        {
+                                            OneHandedActionIndicator(startAction) {
+                                                Icon(painterResource(sharedR.drawable.ic_play_arrow_filled), null)
+                                            }
+                                        }
+                                    } else null,
+                                    secondaryLabel = {
+                                        Text(
+                                            (if (program.isNext)
+                                                stringResource(R.string.up_next) + " · "
+                                            else "") + pluralStringResource(
+                                                R.plurals.exercise_count, exerciseCount, exerciseCount
+                                            ),
+                                            // "Up next · 7 exercises" does not fit one line
+                                            maxLines = 2,
+                                        )
+                                    },
+                                    label = {
+                                        Text(program.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                )
+                            }
+                            openPhoneAppItem()
+                        } else if (!homeState.workoutRunningFromPhone) {
+                            item {
+                                Text(
+                                    text = stringResource(
+                                        if (programList != null && programList.planName.isNotEmpty())
+                                            R.string.no_programs_in_plan
+                                        else
+                                            R.string.no_workout_detected
+                                    ),
                                     textAlign = TextAlign.Center
                                 )
                             }

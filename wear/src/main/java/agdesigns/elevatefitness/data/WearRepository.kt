@@ -414,14 +414,14 @@ class WearRepository @Inject constructor(
         private set
 
     // conflated: only the latest request matters, and it is kept until the ViewModel reads it
-    val scrollToExerciseChannel = Channel<Int>(Channel.CONFLATED)
+    val scrollToExerciseChannel = Channel<Workout.ExerciseToScrollTo>(Channel.CONFLATED)
     val setRestChannel = Channel<Workout.RestPhone2Watch>(Channel.CONFLATED)
 
     // what the ongoing workout notification shows, set by the workout screen, posted by the service
     val workoutNotificationState = MutableStateFlow(WorkoutNotificationState())
 
-    fun handleScrollToExercise(exerciseIndex: Int) {
-        scrollToExerciseChannel.trySend(exerciseIndex)
+    fun handleScrollToExercise(request: Workout.ExerciseToScrollTo) {
+        scrollToExerciseChannel.trySend(request)
     }
 
     fun handleSetRest(rest: Workout.RestPhone2Watch) {
@@ -463,7 +463,8 @@ class WearRepository @Inject constructor(
         service.value?.stopWorkout() ?: withService { it.stopWorkout() }
         unregisterAlarmReceivers()
         workoutNotificationState.value = WorkoutNotificationState()
-        // phone requests meant for this workout must not reach the next one
+        // phone requests meant for this workout must not reach the next one (the ones that arrive
+        // later are recognized by their workout id)
         scrollToExerciseChannel.tryReceive()
         setRestChannel.tryReceive()
     }

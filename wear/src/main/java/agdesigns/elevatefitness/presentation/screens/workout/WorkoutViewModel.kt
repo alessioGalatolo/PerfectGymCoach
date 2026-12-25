@@ -50,6 +50,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.concurrent.CancellationException
@@ -77,6 +80,10 @@ data class ExercisesState(
     val defaultIncrements: Workout.DefaultIncrements = Workout.DefaultIncrements.getDefaultInstance(),
     val exercisesSetsDone: List<Int> = emptyList(),
     val suggestedRepsWeight: List<Workout.SuggestedRepsWeight> = emptyList(),
+    // by exercise, its latest executions in past workouts, newest first
+    val exerciseHistory: List<Workout.ExerciseHistory> = emptyList(),
+    // volume of the sets done so far, from the phone (0 with phone apps that do not send it)
+    val volumeKg: Float = 0f,
     val suggestedTare: List<Float> = emptyList(),
     val suggestedBarbellTypes: List<String> = emptyList(),
     val imperialSystem: Boolean = false,
@@ -122,6 +129,44 @@ data class RecoveryState(
         get() = if (peak != null && target != null && smoothedHeartRate != null)
             HeartRateRecovery.progress(peak, target, smoothedHeartRate)
         else null
+}
+
+/** The latest set completed from the watch, which can still be corrected during the rest. */
+data class LastSentSet(
+    val exerciseIndex: Int,
+    val workoutExerciseId: Long,
+    val setIndex: Int,
+    val reps: Int,
+    // in the user's unit, without tare
+    val weight: Float,
+    val isDurationBased: Boolean,
+    // the phone recorded it: it can only be edited then
+    val confirmed: Boolean = false,
+)
+
+/**
+ * Shown once the workout is ended from the watch. Watch metrics are known right away, what the
+ * phone recorded (volume, records) arrives with [summary].
+ */
+data class WorkoutRecap(
+    val workoutId: Long,
+    val durationSecs: Long?,
+    val calories: Double?,
+    val averageHeartRate: Int?,
+    val maxHeartRate: Int?,
+    // one value per second
+    val heartRates: List<Int>,
+    // as known by the watch, used until the phone answers
+    val setsDone: Int,
+    val exercisesDone: Int,
+    val imperialSystem: Boolean,
+    // as last synced from the phone, replaced by the saved workout's when the phone answers
+    val volumeKg: Float,
+    // null while waiting for the phone
+    val summary: Workout.WorkoutSummary? = null,
+) {
+    val waitingForPhone: Boolean get() = summary == null
+    val phoneSummary: Workout.WorkoutSummary? get() = summary?.takeIf { it.available }
 }
 
 data class WorkoutState(
@@ -178,6 +223,9 @@ data class WorkoutState(
     val lastHeartRateSecs: Long? = null,
     // non-null while tracking heart rate recovery between sets
     val recovery: RecoveryState? = null,
+    val lastSentSet: LastSentSet? = null,
+    // non-null once the workout has been ended from the watch
+    val recap: WorkoutRecap? = null,
 )
 
 sealed class WorkoutEvent {
@@ -194,6 +242,9 @@ sealed class WorkoutEvent {
     data object StopExerciseTimer: WorkoutEvent()
     data object NextExercise: WorkoutEvent()
     data object PreviousExercise: WorkoutEvent()
+    data class GoToExercise(val index: Int): WorkoutEvent()
+    // weight in the user's unit, without tare
+    data class EditLastSet(val reps: Int, val weight: Float): WorkoutEvent()
     data object RetrySendSetCompleted: WorkoutEvent()
 
     data object PlayPauseMedia: WorkoutEvent()
@@ -223,6 +274,7 @@ sealed class WorkoutEffect {
     data object NonRetriableError: WorkoutEffect()
     data object NavigateToSelectValues: WorkoutEffect()
     data object HeartRateRecovered: WorkoutEffect()
+    data object LastSetEdited: WorkoutEffect()
 }
 
 /**
@@ -256,6 +308,8 @@ class WorkoutViewModel
             defaultIncrements = staticData.defaultIncrements,
             exercisesSetsDone = dynamicData.setsDoneList,
             suggestedRepsWeight = dynamicData.suggestedRepsWeightList,
+            exerciseHistory = dynamicData.exerciseHistoryList,
+            volumeKg = dynamicData.volumeKg,
             imperialSystem = staticData.imperialSystem,
             activeWorkout = staticData.activeWorkout,
             suggestedTare = staticData.suggestedTaresList,
@@ -286,6 +340,8 @@ class WorkoutViewModel
 
     // This should always be empty unless there is an error communicating with the phone
     private val setCompletedQueue = mutableListOf<Workout.SetCompleted>()
+    // request of state.lastSentSet, to know when the phone has recorded it
+    private var lastSentSetRequest: Workout.SetCompleted? = null
 
     // effects to happen in the UI
     private val _effects = Channel<WorkoutEffect>(capacity = Channel.BUFFERED)
@@ -308,6 +364,45 @@ class WorkoutViewModel
     MediaPlayingState()
     )
     private var timerJob: Job? = null
+    // the workout that state refers to, 0 until known
+    private var stateWorkoutId = 0L
+
+    /**
+     * This view model belongs to the activity, which should be closed after a workout. It may
+     * still be around when the next one starts (e.g., started right after the previous one was
+     * left, or while showing a recap): then start from scratch.
+     */
+    private suspend fun onActiveWorkout(workoutId: Long) {
+        if (workoutId == 0L || workoutId == stateWorkoutId) return
+        val isNewWorkout = stateWorkoutId != 0L
+        stateWorkoutId = workoutId
+        if (!isNewWorkout) return
+        Log.w("WorkoutViewModel", "Workout $workoutId started while still on another one")
+        val hadEnded = _state.value.recap != null
+        setCompletedQueue.clear()
+        lastSentSetRequest = null
+        repository.cancelRestAlarm()
+        repository.cancelHintAlarm()
+        repository.cancelExerciseTimerAlarm()
+        _state.update {
+            // keep what is not about the workout, it is only set when it changes
+            WorkoutState(
+                needsCalibration = it.needsCalibration,
+                showOtherAppExerciseDialog = it.showOtherAppExerciseDialog,
+                autoRepsCount = it.autoRepsCount,
+            )
+        }
+        // otherwise the tracking of the previous workout was never stopped
+        if (hadEnded) repository.startWorkout()
+    }
+
+    /** Suspends until [workoutId] is the ongoing workout. Older phone apps do not send it (0). */
+    private suspend fun awaitWorkout(workoutId: Long) {
+        if (workoutId == 0L) return
+        exercisesState.first { it.activeWorkout && it.workoutId == workoutId }
+        // make sure a reset for the new workout comes before the request, not after
+        onActiveWorkout(workoutId)
+    }
 
     init {
         viewModelScope.launch {
@@ -317,6 +412,10 @@ class WorkoutViewModel
         }
         viewModelScope.launch {
             repository.startWorkout()
+        }
+        viewModelScope.launch {
+            exercisesState.map { it.workoutId to it.activeWorkout }.distinctUntilChanged()
+                .collect { (workoutId, active) -> if (active) onActiveWorkout(workoutId) }
         }
         viewModelScope.launch {
             // feed the ongoing workout notification. Only changes on set completion, exercise
@@ -341,15 +440,21 @@ class WorkoutViewModel
         }
         viewModelScope.launch {
             // listen for scroll to exercise requests from phone
-            for (event in repository.scrollToExerciseChannel) {
+            // latest: a request for a workout that is over waits forever, until a newer one arrives
+            repository.scrollToExerciseChannel.receiveAsFlow().collectLatest { event ->
+                awaitWorkout(event.workoutId)
                 _state.update {
-                    it.copy(currentExerciseIndex = event, lastCompletedExerciseIndex = null)
+                    it.copy(
+                        currentExerciseIndex = event.exerciseIndex,
+                        lastCompletedExerciseIndex = null
+                    )
                 }
             }
         }
         viewModelScope.launch {
             // listen for set rest requests from phone
-            for (event in repository.setRestChannel) {
+            repository.setRestChannel.receiveAsFlow().collectLatest { event ->
+                awaitWorkout(event.workoutId)
                 repository.markSensorRecording(
                     "phone_set_rest",
                     JSONObject().put("rest_secs", event.rest)
@@ -361,6 +466,8 @@ class WorkoutViewModel
                     val isOngoingRest = it.recovery != null && !it.recovery.showWarning &&
                         (it.ongoingRestSecs ?: 0L) > 0L
                     (if (isOngoingRest) it else startRecoveryTracking(it, event.rest)).copy(
+                        // an echo of a set from the watch keeps it editable, a set from the phone does not
+                        lastSentSet = if (isOngoingRest) it.lastSentSet else null,
                         currentExerciseRest = event.rest,
                         restTimestamp = event.restTimestamp.toZonedDateTime(),
                         successfullySetValues = true
@@ -566,19 +673,7 @@ class WorkoutViewModel
                 repository.cancelHintAlarm()
             }
             is WorkoutEvent.ChangeWeight -> {
-                val currentExercise = exercisesState.value.exercises.getOrNull(
-                    state.value.currentExerciseIndex
-                )
-                val equipment = Equipment.fromResKey(currentExercise?.equipment)
-                val increment = when (equipment) {
-                    Equipment.BARBELL -> exercisesState.value.defaultIncrements.barbell
-                    Equipment.BODY_WEIGHT -> exercisesState.value.defaultIncrements.bodyweight
-                    Equipment.CABLES -> exercisesState.value.defaultIncrements.cable
-                    Equipment.DUMBBELL -> exercisesState.value.defaultIncrements.dumbbell
-                    Equipment.MACHINE -> exercisesState.value.defaultIncrements.machine
-                    else -> 1f
-                }
-                val deincrement = increment * event.change.toFloat()
+                val deincrement = weightIncrement(state.value.currentExerciseIndex) * event.change.toFloat()
                 _state.update { it.copy(currentWeight = it.currentWeight + deincrement) }
             }
             is WorkoutEvent.FineGrainedChangeWeight -> {
@@ -669,11 +764,20 @@ class WorkoutViewModel
                     .setSetTracking(protoTrackingResults)
                     .build()
                 setCompletedQueue.add(queuedSetCompleted)
+                lastSentSetRequest = if (completedSetIndex >= 0) queuedSetCompleted else null
                 _state.update {
                     it.copy(
                         settingSetValues = false,
                         successfullySetValues = true,
-                        lastCompletedExerciseIndex = completedExerciseIndex
+                        lastCompletedExerciseIndex = completedExerciseIndex,
+                        lastSentSet = if (completedSetIndex >= 0) LastSentSet(
+                            exerciseIndex = completedExerciseIndex,
+                            workoutExerciseId = currentExercise.workoutExerciseId,
+                            setIndex = completedSetIndex,
+                            reps = queuedSetCompleted.reps,
+                            weight = queuedSetCompleted.weight,
+                            isDurationBased = currentExercise.isDurationBased,
+                        ) else null
                     )
                 }
                 viewModelScope.launch {
@@ -691,6 +795,7 @@ class WorkoutViewModel
                             return@launch
                         }
                         setCompletedQueue.remove(queuedSetCompleted)
+                        markSetConfirmed(queuedSetCompleted)
                     } catch (e: StatusException) {
                         Log.e(
                             "WorkoutViewModel",
@@ -714,31 +819,57 @@ class WorkoutViewModel
                 }
             }
             is WorkoutEvent.EndWorkout -> {
+                if (state.value.recap != null) return
+                val heartRates = state.value.heartRateBySecond.toList().sortedBy {
+                    it.first
+                }.interpolateMissingValues().map { it.second }
+                Log.d("WorkoutViewModel", "Recap: ${heartRates.size} heart rate seconds " +
+                        "(${state.value.heartRateBySecond.size} samples)")
+                val startDate = exercisesState.value.startDate
+                val endedWorkoutId = exercisesState.value.workoutId
+                _state.update {
+                    it.copy(
+                        recap = WorkoutRecap(
+                            workoutId = endedWorkoutId,
+                            durationSecs = startDate?.let { start ->
+                                max(0L, (System.currentTimeMillis() - start.toInstant().toEpochMilli()) / 1000L)
+                            },
+                            calories = it.totalCalories,
+                            averageHeartRate = it.averageHeartRate,
+                            maxHeartRate = it.maxHeartRate,
+                            heartRates = heartRates,
+                            setsDone = exercisesState.value.exercisesSetsDone.sum(),
+                            exercisesDone = exercisesState.value.exercisesSetsDone.count { sets -> sets > 0 },
+                            imperialSystem = exercisesState.value.imperialSystem,
+                            volumeKg = exercisesState.value.volumeKg,
+                        )
+                    )
+                }
                 viewModelScope.launch {
-                    try {
-                        workoutService.completeWorkout(
+                    // an unreachable phone only fails the call after about a minute
+                    val summary = try {
+                        withTimeoutOrNull(COMPLETE_WORKOUT_TIMEOUT_MILLIS) { workoutService.completeWorkout(
                             Workout.CompleteWorkout.newBuilder()
+                                .setWorkoutId(endedWorkoutId)
                                 .setIntensity(event.workoutIntensity * 100f) // phone expects values 0-100
                                 .setAvgHeartRate(state.value.averageHeartRate ?: 0)
                                 .setMaxHeartRate(state.value.maxHeartRate ?: 0)
                                 .setMinHeartRate(state.value.minHeartRate ?: 0)
                                 .setCalories(state.value.totalCalories?.toFloat() ?: 0f)
-                                .addAllHeartRates(
-                                    state.value.heartRateBySecond.toList().sortedBy {
-                                        it.first
-                                    }.interpolateMissingValues().map { it.second }
-                                )
+                                .addAllHeartRates(heartRates)
                                 .setWatchExerciseStartEpochMillis(
                                     state.value.exerciseStartEpochMillis ?: 0L
                                 )
                                 .build()
-                        )
+                        ) }
                     } catch (e: StatusException) {
                         Log.e(
                             "WorkoutViewModel",
                             "Error completing workout with error: ${e.message}"
                         )
-                    }
+                        null
+                    } ?: Workout.WorkoutSummary.getDefaultInstance()
+                    _state.update { it.copy(recap = it.recap?.copy(summary = summary)) }
                     repository.stopWorkout()
                     repository.cancelRestAlarm()
                     repository.cancelHintAlarm()
@@ -887,6 +1018,59 @@ class WorkoutViewModel
                     )
                 }
             }
+            is WorkoutEvent.GoToExercise -> {
+                if (event.index !in exercisesState.value.exercises.indices ||
+                    event.index == state.value.currentExerciseIndex
+                ) return
+                repository.cancelExerciseTimerAlarm()
+                _state.update {
+                    it.copy(
+                        currentExerciseIndex = event.index,
+                        lastCompletedExerciseIndex = null,
+                        exercisePrepTimestamp = null,
+                        ongoingExercisePrepSecs = null,
+                        exerciseTimerTimestamp = null,
+                        exerciseTimerTotalSecs = null,
+                        ongoingExerciseTimerSecs = null,
+                        ongoingExerciseTimerProgression = null,
+                        ongoingExerciseStopwatchSecs = null,
+                    )
+                }
+            }
+            is WorkoutEvent.EditLastSet -> {
+                val lastSet = state.value.lastSentSet ?: return
+                if (!lastSet.confirmed || !isValidSet(event.reps, event.weight)) return
+                if (lastSet.reps == event.reps && lastSet.weight == event.weight) return
+                viewModelScope.launch {
+                    val success = try {
+                        workoutService.editSet(
+                            Workout.EditSetRequest.newBuilder()
+                                .setWorkoutId(exercisesState.value.workoutId)
+                                .setExerciseId(lastSet.workoutExerciseId)
+                                .setSetIndex(lastSet.setIndex)
+                                .setReps(event.reps)
+                                .setWeight(event.weight)
+                                .build()
+                        ).success
+                    } catch (e: StatusException) {
+                        Log.e("WorkoutViewModel", "Error editing set with error: ${e.message}")
+                        false
+                    }
+                    if (success) {
+                        _state.update {
+                            // another set may have been completed in the meantime
+                            if (it.lastSentSet?.workoutExerciseId == lastSet.workoutExerciseId &&
+                                it.lastSentSet.setIndex == lastSet.setIndex
+                            )
+                                it.copy(lastSentSet = it.lastSentSet.copy(reps = event.reps, weight = event.weight))
+                            else it
+                        }
+                        _effects.trySend(WorkoutEffect.LastSetEdited)
+                    } else {
+                        _effects.trySend(WorkoutEffect.NonRetriableError)
+                    }
+                }
+            }
             is WorkoutEvent.PlayPauseMedia -> {
                 viewModelScope.launch {
                     try {
@@ -952,6 +1136,8 @@ class WorkoutViewModel
                                     "Error completing set with message: ${result.message}"
                                 )
                                 failedSets.add(set)
+                            } else {
+                                markSetConfirmed(set)
                             }
                         } catch (e: StatusException) {
                             Log.e(
@@ -1122,6 +1308,24 @@ class WorkoutViewModel
                     )
                 }
             }
+        }
+    }
+
+    private fun markSetConfirmed(request: Workout.SetCompleted) {
+        if (request !== lastSentSetRequest) return
+        _state.update { it.copy(lastSentSet = it.lastSentSet?.copy(confirmed = true)) }
+    }
+
+    /** Weight step of the exercise's equipment, in the user's unit. */
+    fun weightIncrement(exerciseIndex: Int): Float {
+        val increments = exercisesState.value.defaultIncrements
+        return when (Equipment.fromResKey(exercisesState.value.exercises.getOrNull(exerciseIndex)?.equipment)) {
+            Equipment.BARBELL -> increments.barbell
+            Equipment.BODY_WEIGHT -> increments.bodyweight
+            Equipment.CABLES -> increments.cable
+            Equipment.DUMBBELL -> increments.dumbbell
+            Equipment.MACHINE -> increments.machine
+            else -> 1f
         }
     }
 
@@ -1777,5 +1981,7 @@ class WorkoutViewModel
         const val TIME_REFRESH_DELAY_MILLIS = 500L  // how much delay before currentTime is updated
         // duration of the "get ready" countdown shown before a duration-based exercise's hold timer starts
         const val EXERCISE_TIMER_PREP_SECS = 3L
+        // the phone answers within 8 s (PhoneWorkoutRepository), plus the round trip
+        private const val COMPLETE_WORKOUT_TIMEOUT_MILLIS = 12_000L
     }
 }

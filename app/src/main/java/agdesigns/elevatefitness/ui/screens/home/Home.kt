@@ -164,7 +164,7 @@ fun SharedTransitionScope.Home(
 
     LaunchedEffect(state.currentWorkout){
         // done in order to avoid double dialog showing especially when slow transitioning into workout
-        delay(500)
+        if (state.currentWorkout != null) delay(500)
         resumeWorkoutPossible = state.currentWorkout != null
     }
     // add dynamic launcher shortcuts based on current plan
@@ -301,7 +301,9 @@ fun SharedTransitionScope.Home(
                 // Resume workout if available
                 item {
                     AnimatedVisibility(
-                        resumeWorkoutPossible,
+                        // this screen may come back after the workout ended elsewhere (e.g., opened
+                        // from the watch in another activity): hide it right away then
+                        resumeWorkoutPossible && state.currentWorkout != null,
                         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
                         exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
@@ -324,7 +326,8 @@ fun SharedTransitionScope.Home(
                                 resumeWorkoutPossible = false
                             },
                             onResume = {
-                                navigator.navigate(
+                                // still clickable while it is animating out
+                                if (state.currentWorkout != null) navigator.navigate(
                                     WorkoutDestination(
                                         programId = 0L,
                                         resumeWorkout = true

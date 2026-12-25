@@ -3,6 +3,9 @@ package agdesigns.elevatefitness.service
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
+import agdesigns.elevatefitness.data.PreferenceRepository
+import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
 import android.util.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
@@ -12,6 +15,8 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
+import kotlin.math.min
 
 @OptIn(ExperimentalHorologistApi::class)
 class WearWorkoutDataService: BaseGrpcDataService<WorkoutServiceGrpcKt.WorkoutServiceCoroutineImplBase>() {
@@ -21,6 +26,8 @@ class WearWorkoutDataService: BaseGrpcDataService<WorkoutServiceGrpcKt.WorkoutSe
     interface WorkoutServiceEntryPoint {
         fun registry(): WearDataLayerRegistry
         fun workoutRepository(): PhoneWorkoutRepository
+        fun repository(): Repository
+        fun preferences(): PreferenceRepository
     }
 
     private val entryPoint: WorkoutServiceEntryPoint by lazy {
@@ -54,9 +61,18 @@ class WearWorkoutDataService: BaseGrpcDataService<WorkoutServiceGrpcKt.WorkoutSe
                     .build()
             }
 
-            override suspend fun completeWorkout(request: Workout.CompleteWorkout): Empty {
-                repository.handleCompleteWorkout(request)
-                return Empty.newBuilder().build()
+            override suspend fun completeWorkout(request: Workout.CompleteWorkout): Workout.WorkoutSummary {
+                return repository.handleCompleteWorkout(request)
+            }
+
+            override suspend fun editSet(request: Workout.EditSetRequest): Workout.EditSetResponse {
+                return Workout.EditSetResponse.newBuilder()
+                    .setSuccess(repository.handleEditSet(request))
+                    .build()
+            }
+
+            override suspend fun getPrograms(request: Empty): Workout.ProgramList {
+                return buildProgramList()
             }
 
             override suspend fun acceptModification(request: Workout.AcceptedModification): Empty {
@@ -77,4 +93,39 @@ class WearWorkoutDataService: BaseGrpcDataService<WorkoutServiceGrpcKt.WorkoutSe
         }
     }
 
+    /** The programs of the current plan, in plan order, for the watch to start one of them. */
+    private suspend fun buildProgramList(): Workout.ProgramList {
+        val repository = entryPoint.repository()
+        val preferences = entryPoint.preferences()
+        val builder = Workout.ProgramList.newBuilder()
+        // a stale id (e.g., deleted by a restore, or already finished) is not a workout in progress
+        val currentWorkoutId = preferences.getCurrentWorkout().first()
+        builder.workoutInProgress = currentWorkoutId != null &&
+                repository.getWorkoutRecord(currentWorkoutId).first()?.isFinished == false
+        val planId = preferences.getCurrentPlan().first() ?: return builder.build()
+        val plan = repository.getPlan(planId).first() ?: return builder.build()
+        val programs = repository.getPrograms(planId).first().sortedBy { it.orderInWorkoutPlan }
+        if (programs.isEmpty())
+            return builder.setPlanName(plan.name).build()
+        val exercisesByProgram = repository.getProgramExercisesAndInfo(programs.map { it.programId })
+            .first()
+            .groupBy { it.extProgramId }
+        // same rule as WorkoutViewModel.inferProgramId
+        val nextIndex = min(plan.currentProgram, programs.size - 1)
+        return builder
+            .setPlanName(plan.name)
+            .addAllPrograms(programs.mapIndexed { index, program ->
+                Workout.ProgramSummary.newBuilder()
+                    .setProgramId(program.programId)
+                    .setName(getProgramDisplayName(program.name, applicationContext))
+                    .addAllExerciseNames(
+                        exercisesByProgram[program.programId].orEmpty()
+                            .sortedBy { it.orderInProgram }
+                            .map { it.name }
+                    )
+                    .setIsNext(index == nextIndex)
+                    .build()
+            })
+            .build()
+    }
 }

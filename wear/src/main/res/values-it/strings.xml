@@ -155,4 +155,64 @@
     <string name="media_next">Brano successivo</string>
     <string name="media_play">Riproduci</string>
     <string name="media_pause">Pausa</string>
+    <!-- start a workout from the watch -->
+    <string name="start_workout_title">Inizia un allenamento</string>
+    <string name="up_next">Il prossimo</string>
+    <string name="no_programs_in_plan">Il piano attuale non ha allenamenti</string>
+    <string name="workout_in_progress_on_phone">C\'è un allenamento in corso sul cellulare</string>
+    <string name="resume_workout">Riprendi allenamento</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="many">%1$d esercizi</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+
+    <!-- workout overview and exercise details -->
+    <string name="workout_overview">Panoramica allenamento</string>
+    <string name="open_workout_overview">Apri panoramica allenamento</string>
+    <string name="current_exercise">In corso</string>
+    <string name="exercise_completed">Completato</string>
+    <plurals name="sets_progress">
+        <item quantity="one">%1$d/%2$d serie</item>
+        <item quantity="many">%1$d/%2$d serie</item>
+        <item quantity="other">%1$d/%2$d serie</item>
+    </plurals>
+    <string name="exercise_history">Storico</string>
+    <string name="no_exercise_history">Ancora nessuno storico per questo esercizio</string>
+    <plurals name="sets_above">
+        <item quantity="one">%d serie sopra</item>
+        <item quantity="many">%d serie sopra</item>
+        <item quantity="other">%d serie sopra</item>
+    </plurals>
+    <plurals name="sets_below">
+        <item quantity="one">%d serie sotto</item>
+        <item quantity="many">%d serie sotto</item>
+        <item quantity="other">%d serie sotto</item>
+    </plurals>
+    <string name="loading_programs">Recupero degli allenamenti dal cellulare…</string>
+    <string name="phone_unreachable">Impossibile raggiungere il cellulare. Assicurati che sia vicino e connesso.</string>
+    <string name="scroll_down">Scorri in basso</string>
+    <string name="edit_last_set">Modifica ultima serie</string>
+    <string name="last_set_updated">Serie aggiornata</string>
+
+    <!-- workout recap -->
+    <string name="workout_complete">Allenamento completato</string>
+    <plurals name="sets_label">
+        <item quantity="one">serie</item>
+        <item quantity="many">serie</item>
+        <item quantity="other">serie</item>
+    </plurals>
+    <plurals name="exercises_label">
+        <item quantity="one">esercizio</item>
+        <item quantity="many">esercizi</item>
+        <item quantity="other">esercizi</item>
+    </plurals>
+    <string name="kcal">kcal</string>
+    <string name="avg_max_bpm">Media %1$d · max %2$d bpm</string>
+    <string name="heart_rate">Frequenza cardiaca</string>
+    <string name="personal_records">Record personali</string>
+    <string name="achievements">Traguardi</string>
+    <string name="saving_on_phone">Salvataggio sul cellulare…</string>
+    <string name="phone_summary_unavailable">Volume e record saranno sul cellulare</string>
+    <string name="view_on_phone">Apri sul cellulare</string>
 </resources>

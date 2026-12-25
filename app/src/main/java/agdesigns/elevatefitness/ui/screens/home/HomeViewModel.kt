@@ -12,6 +12,11 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.shared.grpc.Workout
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +48,7 @@ sealed class HomeEvent{
     data object HealthConnectWeightPermissionsResult: HomeEvent()
 }
 
-@OptIn(ExperimentalHorologistApi::class)
+@OptIn(ExperimentalHorologistApi::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val repository: Repository,
@@ -138,7 +143,13 @@ class HomeViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            preferences.getCurrentWorkout().collect{ workout ->
+            preferences.getCurrentWorkout().flatMapLatest { id ->
+                // only offer to resume workouts that exist and are not finished
+                if (id == null) flowOf(null)
+                else repository.getWorkoutRecord(id).map { record ->
+                    id.takeIf { record?.isFinished == false }
+                }
+            }.distinctUntilChanged().collect { workout ->
                 _state.update {
                     it.copy(
                         currentWorkout = workout
