@@ -1,12 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.view_exercises
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -109,7 +107,7 @@ fun SharedTransitionScope.ExercisesByMuscle(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -164,7 +162,7 @@ fun SharedTransitionScope.ExercisesByMuscle(
                             ) },
                             placeholder = { Text(stringResource(R.string.search_exercise)) },
                             leadingIcon = {
-                                Icon(Icons.Default.Search, contentDescription = null)
+                                Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null)
                             }
                         )
                         Spacer(modifier = Modifier.height(16.dp))

@@ -54,8 +54,8 @@ android {
         applicationId = "agdesigns.elevatefitness"
         minSdk = 30
         targetSdk = 37
-        versionCode = 42  // cannot match app version
-        versionName = "0.1.5" // match phone app version + eventual revisions
+        versionCode = 44  // cannot match app version
+        versionName = "0.1.6" // match phone app version + eventual revisions
 
         // Deep link schemes used between phone and watch. Debug builds use their own so that
         // debug and release installed side by side don't both match a link: the system would
@@ -142,7 +142,6 @@ dependencies {
     implementation(libs.wear.phone.interactions)
 
     implementation(libs.wear.compose.ui.tooling)
-    implementation(libs.compose.icons)
 
     implementation(libs.wear.compose.material3)
     implementation(libs.grpc.stub)
@@ -159,6 +158,13 @@ dependencies {
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.tooling.preview)
     implementation(libs.wear.ongoing)
+
+    // widgets
+    implementation(libs.glance.wear)
+    implementation(libs.glance.wear.core)
+    implementation(libs.compose.remote.creation)
+    implementation(libs.compose.remote.core)
+    implementation(libs.wear.compose.remote.material3)
 
     implementation(libs.android.shapes)
 

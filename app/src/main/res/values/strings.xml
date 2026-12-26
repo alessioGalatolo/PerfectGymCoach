@@ -3,7 +3,7 @@
     <string name="home">Home</string>
     <string name="history">History</string>
     <string name="statistics">Statistics</string>
-    <string name="profile">Profile</string>
+    <string name="you">You</string>
     <string name="workout_empty_exercises">You have no exercises added to this program, use the button below to add some!</string>
     <string name="volume_info">Volume info: The term \'volume\' in this context is used to indicate the total amount of weight lifted: Exercises x Sets x Reps x Weight. Many studies have shown the direct correlation between total volume lifted and growth in muscle. This means that in order to build bigger muscles the volume must increase either by increasing the weights, the number of reps, etc. </string>
     <string name="calories_info">Unless you have tracked this workout through a compatible watch, the calorie consumption is calculated based on the workout time, its intensity, your body weight and some research-backed values for weight training energy consumption. \nNB: this calorie consumption is only approximated and may not reflect the actual consumption.</string>
@@ -18,7 +18,6 @@
     <!-- ## generic dialog -->
     <string name="dialog_confirm">Confirm</string>
     <string name="dialog_cancel">Cancel</string>
-    <string name="info">Info</string>
     <string name="more_info">More info</string>
     <string name="info_dialog_confirm">OK</string>
     <string name="reset">Reset</string>
@@ -71,10 +70,6 @@
     <string name="magic_generation">Magic generation</string>
 
     <!-- # icons -->
-    <string name="chart_icon">Chart icon</string>
-    <string name="achievement_icon">Achievement</string>
-    <string name="year_icon">Year</string>
-    <string name="empty_history_icon">Empty history</string>
     <string name="edit_program_icon">Edit program</string>
     <string name="quick_start_icon">Quick start workout</string>
     <string name="go_back_icon">Go back</string>
@@ -198,6 +193,8 @@
     <string name="no_exercises_found">No exercises found</string>
     <string name="exclude_all_n_results">Exclude all %d results</string>
     <string name="clear_all_excluded">Clear all</string>
+    <string name="clear_search">Clear search</string>
+    <string name="delete_custom_split_day">Delete day %1$d</string>
     <plurals name="n_exercises_excluded">
         <item quantity="one">%d exercise excluded</item>
         <item quantity="other">%d exercises excluded</item>
@@ -210,16 +207,117 @@
     <string name="generating_plan_waiting_text3">Arranging days split…</string>
     <string name="generating_plan_waiting_text4">Getting exercises for your strength…</string>
     <string name="generating_plan_waiting_text5">Finalising the plan…</string>
-    <!-- Profile -->
+    <!-- Profile ("You" tab) -->
+    <string name="training_since">Training since %1$s</string>
+    <string name="weight_history_title">Weight history</string>
+    <string name="weight_history_empty">Update your weight over time to see how it changes.</string>
+    <string name="weight_trend_up">+%1$s since %2$s</string>
+    <string name="weight_trend_down">−%1$s since %2$s</string>
+    <string name="weight_trend_stable">No change since %1$s</string>
+    <string name="weight_delete_description">Delete the weight of %1$s</string>
+    <string name="weight_delete_title">Delete weight?</string>
+    <string name="weight_delete_text">%1$s, %2$s</string>
+    <string name="weight_delete_health_connect">It stays in Health Connect, you can delete it from there.</string>
+    <string name="milestones_title">Milestones</string>
+    <string name="milestones_workouts">Workouts</string>
+    <string name="milestones_volume">Total volume</string>
+    <string name="milestones_biggest_workout">Biggest workout</string>
+    <string name="milestone_volume_to_go">%1$s to go to reach %2$s</string>
+    <string name="data_privacy_summary_backup_due">Time to back up your workouts</string>
+    <string name="last_backup">Last backup of plans and workouts: %1$s</string>
+    <string name="backup_never">Your plans and workouts have no recent backup.</string>
+    <string name="data_privacy_summary_auto_backup_failed">Automatic backup needs your attention</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_info">Regularly saves your workouts and preferences to a folder you choose, keeping the last %1$d backups. Copy the folder somewhere else too, in case you lose your phone.</string>
+    <string name="auto_backup_daily">Daily</string>
+    <string name="auto_backup_weekly">Weekly</string>
+    <string name="auto_backup_folder">Folder: %1$s</string>
+    <string name="auto_backup_folder_missing">The backup folder can\'t be opened anymore. Choose it again.</string>
+    <string name="auto_backup_failed">The last backup to %1$s didn\'t work. It will be tried again.</string>
+    <string name="auto_backup_change_folder">Change folder</string>
+    <plurals name="milestone_workouts_to_go">
+        <item quantity="one">%1$d workout to go to reach %2$d</item>
+        <item quantity="other">%1$d workouts to go to reach %2$d</item>
+    </plurals>
+    <string name="personal_details_title">Personal details</string>
+    <string name="training_title">Training</string>
+    <string name="training_summary">Suggestions and default increments</string>
+    <string name="suggestions_title">Suggestions</string>
+    <string name="gyms_summary_empty">Add the gyms you train at</string>
+    <string name="ai_coach_title">AI coach</string>
+    <string name="ai_coach_summary_unavailable">Not available on this device</string>
+    <string name="summary_on">On</string>
+    <string name="summary_off">Off</string>
+    <string name="watch_title">Watch</string>
+    <string name="watch_connected">Connected</string>
+    <string name="app_settings_title">App</string>
+    <string name="app_settings_summary">Units, theme and language</string>
+    <string name="data_privacy_title">Data and privacy</string>
+    <string name="data_privacy_summary">Backup and crash reports</string>
+    <string name="data_privacy_summary_connected">Health Connect connected</string>
+    <string name="data_privacy_summary_not_connected">Health Connect, backup and crash reports</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="about_title">About</string>
+    <string name="about_summary">Feedback, source code and acknowledgements</string>
+    <string name="profile_summary">%1$s · %2$s · BMI %3$s</string>
+    <plurals name="gyms_summary">
+        <item quantity="one">%1$d gym</item>
+        <item quantity="other">%1$d gyms</item>
+    </plurals>
     <string name="personal_information_title">Personal Information</string>
     <string name="physical_measurements_title">Physical Measurements</string>
-    <string name="preferences_title">Preferences</string>
     <string name="equipment_increments_title">Equipment Increments</string>
     <string name="barbell_increment">Barbell increment</string>
     <string name="bodyweight_increment">Bodyweight increment</string>
     <string name="cable_increment">Cable increment</string>
     <string name="dumbbell_increment">Dumbbell increment</string>
     <string name="machine_increment">Machine increment</string>
+    <string name="default_increments_description">Used for workouts without a gym.</string>
+    <string name="gyms_title">Gyms</string>
+    <string name="gyms_description">Tag workouts with the gym you train at. Each gym has its own increments, and weight suggestions are based on your latest workouts at the same gym.</string>
+    <string name="no_gym">No gym</string>
+    <string name="select_gym">Gym</string>
+    <string name="select_gym_description">Suggestions will be based on your latest workouts at this gym. Older records are still shown.</string>
+    <string name="new_gym">New gym</string>
+    <string name="gym_dialog_close">Close</string>
+    <string name="add_gym">Add gym</string>
+    <string name="edit_gym">Edit gym</string>
+    <string name="delete_gym">Delete gym</string>
+    <string name="gym_location">Location (optional)</string>
+    <string name="gym_location_description">Save the gym\'s location to select it automatically when you start a workout there. Your location is only used on your device.</string>
+    <string name="gym_location_saved">Location saved. This gym is selected automatically when you start a workout nearby.</string>
+    <string name="use_current_location">Use current location</string>
+    <string name="location_unavailable">Could not get your location. Make sure location is turned on.</string>
+    <string name="location_permission_denied">Location permission is needed to save the gym\'s location.</string>
+    <string name="gym_has_location">Location saved</string>
+    <string name="gym_location_updated">Location saved</string>
+    <string name="gym_location_not_saved">No location saved</string>
+    <string name="update_gym_location">Update location</string>
+    <string name="gym_name">Gym name</string>
+    <string name="gym_name_placeholder">e.g. Downtown gym</string>
+    <string name="gym_increments_description">How much the weight changes with each step at this gym, e.g., its lightest plates or the steps of its machines.</string>
+    <string name="use_default_increments">Use defaults</string>
+    <string name="delete_gym_question">Delete %1$s?</string>
+    <string name="delete_gym_description">Workouts done at this gym are kept, but they will no longer be tagged with it.</string>
+    <string name="training_at_gym">Training at %1$s</string>
+    <string name="which_gym_question">Which gym are you at?</string>
+    <string name="gym_selection_none">Pick a gym to base weight suggestions and increments on its equipment.</string>
+    <string name="gym_selection_nearby">Selected automatically because you are nearby. Weight suggestions and increments are based on this gym.</string>
+    <string name="gym_selection_last_workout">Same gym as your last workout. Weight suggestions and increments are based on this gym.</string>
+    <string name="change_gym">Change</string>
+    <string name="choose_gym">Choose</string>
+    <string name="no_gym_description">Uses the default increments</string>
+    <string name="edit_gym_named">Edit %1$s</string>
+    <string name="this_gym">%1$s · this gym</string>
+    <string name="gyms_map">Gyms map</string>
+    <string name="gyms_map_empty">None of your gyms has a saved location yet.</string>
+    <string name="pick_on_map">Choose on map</string>
+    <string name="pick_gym_location">Gym location</string>
+    <string name="pick_gym_location_hint">Move the map to place the pin on your gym</string>
+    <string name="set_gym_location">Set location</string>
+    <string name="map_notice_title">Maps use an online service</string>
+    <string name="map_notice_description">Maps are downloaded from OpenFreeMap, a free and open source map service. Like any website, it receives your IP address and the map area you are looking at, which may reveal roughly where your gyms are. Your location and gym details are not sent.\n\nNothing is downloaded until you continue.</string>
+    <string name="map_notice_accept">Continue</string>
     <string name="feedback_title">Feedback</string>
     <string name="bug_report_title">Bug report</string>
     <string name="bug_report_info">Will open externally, once there tap on \'New issue\'. Requires a GitHub account.</string>
@@ -292,7 +390,6 @@
     <string name="s_header5_top_exercises">Top Exercises</string>
     <string name="s_header6_recent_personal_records">Recent Personal Records</string>
     <string name="s_header7_equipment_usage">Equipment Usage</string>
-    <string name="circle_icon_colored">A %1$s circle.</string>
     <string name="total_workouts">Total Workouts</string>
     <string name="total_volume">Total Volume</string>
     <string name="avg_duration">Avg Duration</string>
@@ -307,10 +404,8 @@
     </plurals>
     <!-- View exercises -->
     <string name="search_exercise">Search exercise…</string>
-    <string name="search_icon">Search</string>
     <string name="close_icon_clear_textfield">Clear</string>
     <string name="bigger_exercise_image">Bigger exercise image</string>
-    <string name="done_icon_item_selected">Selected</string>
     <string name="primary_muscle">"Primary muscle: "</string>
     <string name="secondary_muscles">"Secondary muscles: "</string>
     <string name="i_variations_available">%1$s+ variations available</string>
@@ -400,7 +495,7 @@
     <string name="exercise_chest_dip_name">Chest dip</string>
     <string name="exercise_chest_dip_description">To perform a chest dip, approach the parallel bars and grasp them with a firm grip. Jump up and straighten your arms to lift your body off the ground, stabilising yourself above the bars. Lean your torso slightly forward to emphasise the chest muscles. Bend your elbows to lower your body, aiming to descend until your shoulders are slightly below your elbows or until you feel a full stretch in your chest. Push through your palms to lift yourself back to the starting position, focusing on using your chest muscles to do the work. Avoid locking your elbows at the top to maintain tension on the muscles.</string>
 
-    <string name="exercise_push_up_name">Push up</string>
+    <string name="exercise_push_up_name">Push-up</string>
     <string name="exercise_push_up_description">To do a push up, start in a plank position with your hands placed slightly wider than shoulder-width apart directly under your shoulders. Your body should form a straight line from your head to your heels, which are held together. Engage your core and keep your back flat. Lower your body towards the floor by bending your elbows out to the sides until your chest is just above the ground. Ensure your elbows form about a 45-degree angle with your body at the bottom of the movement. Press through your hands, extending your elbows to raise your body back to the starting position. Keep your movements smooth and controlled throughout the exercise.</string>
     <string name="exercise_variation_pushup_wide">Wide arms</string>
     <string name="exercise_variation_pushup_incline">Incline</string>
@@ -454,25 +549,25 @@
     <string name="exercise_cable_pullover_name">Cable pullover</string>
     <string name="exercise_cable_pullover_description">To perform a cable pullover, start by attaching a straight bar to a high pulley of a cable machine. Stand facing the machine with your feet shoulder-width apart and grasp the bar with an overhand grip, hands wider than shoulder width. With a slight bend in your knees and your torso hinged slightly forward from the hips, pull the bar down in an arc until it is in line with your thighs, keeping your arms extended and elbows slightly bent throughout the movement. Slowly return the bar to the starting position, maintaining control and keeping tension in your lats and triceps to complete one rep.</string>
 
-    <string name="exercise_cable_upright_row_name">Upright cable row</string>
+    <string name="exercise_cable_upright_row_name">Cable upright row</string>
     <string name="exercise_cable_upright_row_description">To perform an upright cable row, stand in front of a low pulley cable machine and attach a straight bar to the pulley. Grab the bar with both hands using an overhand grip, hands slightly narrower than shoulder width apart. Stand up straight with your arms extended, allowing the weight to help stretch your shoulders downward. Pull the bar straight up towards your chin, keeping it close to your body, and lifting your elbows high and out to the sides. Pause briefly at the top when the bar is near your chin, then slowly lower the bar back to the starting position to complete one rep.</string>
 
     <!-- Bodyweight -->
-    <string name="exercise_pullup_name">Pull up</string>
+    <string name="exercise_pullup_name">Pull-up</string>
     <string name="exercise_pullup_description">To perform a pull-up, start by gripping a pull-up bar with an overhand grip, hands placed slightly wider than shoulder-width apart. Hang from the bar with your arms fully extended and legs off the ground, either straight down or crossed at the ankles. Pull your body up by driving your elbows down to the floor until your chin is above the bar, focusing on squeezing your shoulder blades together. Slowly lower yourself back to the starting position, keeping control as you fully extend your arms to complete one rep.</string>
     <string name="exercise_variation_pullup_single_arm">Single arm</string>
 
-    <string name="exercise_wide_grip_pullup_name">Wide grip pull up</string>
+    <string name="exercise_wide_grip_pullup_name">Wide-grip pull-up</string>
     <string name="exercise_wide_grip_pullup_description">To perform a pull-up, start by gripping a pull-up bar with an overhand grip, hands placed much wider than shoulder-width apart. Hang from the bar with your arms fully extended and legs off the ground, either straight down or crossed at the ankles. Pull your body up by driving your elbows down to the floor until your chin is above the bar, focusing on squeezing your shoulder blades together. Slowly lower yourself back to the starting position, keeping control as you fully extend your arms to complete one rep.</string>
 
-    <string name="exercise_chinup_name">Chin up</string>
+    <string name="exercise_chinup_name">Chin-up</string>
     <string name="exercise_chinup_description">To perform a chin-up, grip a pull-up bar with your palms facing towards you and hands shoulder-width apart. Hang fully extended from the bar, then pull yourself up until your chin is above the bar. Slowly lower yourself back to the starting position and repeat.</string>
     <string name="exercise_variation_chinup_close_grip">Close grip</string>
 
-    <string name="exercise_muscleup_name">Muscle up</string>
+    <string name="exercise_muscleup_name">Muscle-up</string>
     <string name="exercise_muscleup_description">Start by hanging from the bar with an overhand grip. Pull yourself up explosively while simultaneously pushing down on the bar and pulling your hips up towards the bar. Once your chest reaches bar level, transition by pushing the bar away from you and pulling your body above it. Finish by straightening your arms. Reverse the movement to return to the starting position.</string>
 
-    <string name="exercise_rope_climb_name">Rope climbing</string>
+    <string name="exercise_rope_climb_name">Rope climb</string>
     <string name="exercise_rope_climb_description">To do rope climbing, start by grasping the rope with both hands above your head and your feet off the ground. Use your arms to pull your body up while simultaneously wrapping your legs around the rope for support. Alternate between pulling with your arms and stepping higher with your legs to ascend. To descend, carefully reverse the process, controlling your descent with your arms and legs.</string>
 
     <!-- Machine -->
@@ -499,7 +594,7 @@
     <string name="exercise_dumbbell_shrug_name">Dumbbell shrug</string>
     <string name="exercise_dumbbell_shrug_description">To perform a dumbbell shrug, stand upright with your feet shoulder-width apart and a dumbbell in each hand, arms by your sides, palms facing inwards. Keep your arms straight and lift your shoulders towards your ears in a shrugging motion. Hold the contraction at the top for a moment, then slowly lower your shoulders back to the starting position. Repeat the exercise for the desired number of repetitions, maintaining a controlled movement throughout.</string>
 
-    <string name="exercise_upright_dumbbell_row_name">Upright dumbbell row</string>
+    <string name="exercise_upright_dumbbell_row_name">Dumbbell upright row</string>
     <string name="exercise_upright_dumbbell_row_description">Stand with feet shoulder-width apart, holding dumbbells in front with palms facing body. Lift dumbbells vertically to chest, keeping them close to your body, and elbows pointed outwards. Lower back slowly.</string>
 
     <!-- ABS -->
@@ -526,7 +621,7 @@
     <string name="exercise_side_plank_name">Side plank</string>
     <string name="exercise_side_plank_desc">Lie on your side with legs extended. Prop your upper body up on your forearm, keeping your body in a straight line. Hold, then switch sides.</string>
 
-    <string name="exercise_sit_ups_name">Sit ups</string>
+    <string name="exercise_sit_ups_name">Sit-up</string>
     <string name="exercise_sit_ups_desc">Lie on your back with knees bent and feet anchored. Cross your arms over your chest. Sit all the way up towards your knees, then slowly lower back down.</string>
 
     <string name="exercise_side_crunch_name">Side crunch</string>
@@ -576,7 +671,7 @@
     <string name="exercise_barbell_triceps_extensions_name">Barbell triceps extension</string>
     <string name="exercise_barbell_triceps_extensions_description">Lie on a bench with a barbell held above your chest, arms extended. Slowly lower the barbell behind your head by bending your elbows, keeping your upper arms stationary. Extend your arms back to the starting position.</string>
 
-    <string name="exercise_close_grip_bench_press_name">Close grip bench press</string>
+    <string name="exercise_close_grip_bench_press_name">Close-grip bench press</string>
     <string name="exercise_close_grip_bench_press_description">Lie on a bench with a barbell held with a narrow grip, hands just inside shoulder width. Lower the barbell to your mid-chest, keeping your elbows close to your body. Press the barbell back up to the starting position.</string>
 
     <string name="exercise_french_press_name">French press</string>
@@ -600,19 +695,19 @@
     <string name="exercise_bench_dip_name">Bench dip</string>
     <string name="exercise_bench_dip_description">Place your hands on a bench behind you with your legs extended forward. Lower your body by bending your elbows until they are at about 90 degrees, then push back up to the starting position.</string>
 
-    <string name="exercise_diamond_push_up_name">Diamond push up</string>
+    <string name="exercise_diamond_push_up_name">Diamond push-up</string>
     <string name="exercise_diamond_push_up_description">Get into a push-up position but with your hands together under your chest, thumbs and index fingers touching to form a diamond shape. Lower your body towards the ground, then push back up.</string>
 
-    <string name="exercise_parallel_arms_push_up_name">Parallel arms push up</string>
+    <string name="exercise_parallel_arms_push_up_name">Parallel arms push-up</string>
     <string name="exercise_parallel_arms_push_up_description">Place your hands parallel and shoulder-width apart on the ground. Lower your body in a straight line by bending your elbows, then push back up to the starting position.</string>
 
-    <string name="exercise_machine_triceps_extension_name">Machine Triceps extension</string>
+    <string name="exercise_machine_triceps_extension_name">Machine triceps extension</string>
     <string name="exercise_machine_triceps_extension_description">Sit on the machine with your back against the pad, arms bent and holding the handles. Extend your arms to push the handles down until fully straightened, then return slowly to start.</string>
 
-    <string name="exercise_dumbbell_triceps_extensions_name">Dumbbell triceps extensions</string>
+    <string name="exercise_dumbbell_triceps_extensions_name">Dumbbell triceps extension</string>
     <string name="exercise_dumbbell_triceps_extensions_description">Stand or sit with a dumbbell held by both hands overhead. Bend your elbows to lower the dumbbell behind your head, then straighten your arms to lift it back up.</string>
 
-    <string name="exercise_close_grip_dumbbell_bench_press_name">Close grip dumbbell bench press</string>
+    <string name="exercise_close_grip_dumbbell_bench_press_name">Close-grip dumbbell bench press</string>
     <string name="exercise_close_grip_dumbbell_bench_press_description">Lie on a bench holding two dumbbells with hands close together, directly above your chest. Lower the dumbbells to your chest, keeping your elbows close to your body, then press them back up.</string>
 
     <string name="exercise_dumbbell_skull_crusher_name">Dumbbell skull crusher</string>
@@ -648,7 +743,7 @@
     <string name="exercise_cable_glute_kickback_name">Cable glute kickback</string>
     <string name="exercise_cable_glute_kickback_description">Attach an ankle cuff to a low cable pulley. Face the machine, attach the cuff to your ankle, and move your leg upwards so that it is parallel to the ground, then slowly return to the starting position.</string>
 
-    <string name="exercise_cable_hip_abduction_name">Cable hip thrust</string>
+    <string name="exercise_cable_hip_abduction_name">Cable hip abduction</string>
     <string name="exercise_cable_hip_abduction_description">Attach an ankle cuff to a low cable pulley. Turn your side to the machine, and lift your leg out to the side in a controlled arc, then return to the starting position.</string>
 
     <!-- Bodyweight -->
@@ -656,7 +751,7 @@
     <string name="exercise_bodyweight_squat_description">Stand with feet shoulder-width apart. Bend your knees and hips to lower your body as though sitting in a chair, then push back up to standing.</string>
     <string name="exercise_variation_squat_bodyweight_single_leg">Single leg</string>
 
-    <string name="exercise_bodyweight_step_ups_name">Bodyweight step ups</string>
+    <string name="exercise_bodyweight_step_ups_name">Bodyweight step-up</string>
     <string name="exercise_bodyweight_step_ups_description">Stand in front of a bench or step. Step up with one foot, press through your heel to lift your body onto the step, then step down and repeat with the other leg.</string>
 
     <string name="exercise_bodyweight_lunge_name">Bodyweight lunge</string>
@@ -688,13 +783,13 @@
     <string name="exercise_bulgarian_split_squat_name">Bulgarian split squat</string>
     <string name="exercise_bulgarian_split_squat_description">Stand with one foot elevated behind you on a bench. With your front foot forward, lower your body by bending your front knee, keeping your torso upright. Drive through the front heel to return to the starting position.</string>
 
-    <string name="exercise_dumbbell_lunges_name">Dumbbell lunges</string>
+    <string name="exercise_dumbbell_lunges_name">Dumbbell lunge</string>
     <string name="exercise_dumbbell_lunges_description">Hold a dumbbell in each hand with arms at your sides. Step forward with one leg and lower your body until the front knee is bent at 90 degrees. Push back to the starting position and repeat with the other leg.</string>
 
     <string name="exercise_goblet_squat_name">Goblet squat</string>
     <string name="exercise_goblet_squat_description">Hold a dumbbell close to your chest with both hands. Perform a squat by lowering your body, keeping your chest up and back straight. Push through your heels to return to the starting position.</string>
 
-    <string name="exercise_dumbbell_step_ups_name">Dumbbell step ups</string>
+    <string name="exercise_dumbbell_step_ups_name">Dumbbell step-up</string>
     <string name="exercise_dumbbell_step_ups_description">Holding a dumbbell in each hand, step onto a bench or platform with one foot, pushing through the heel to bring your other foot up. Step down with the leading foot and repeat.</string>
 
     <string name="exercise_dumbbell_romanian_deadlift_name">Dumbbell Romanian deadlift</string>
@@ -738,7 +833,7 @@
     <string name="exercise_cable_shoulder_press_name">Cable shoulder press</string>
     <string name="exercise_cable_shoulder_press_desc">Attach a handle to a low pulley and sit directly in front of it. Hold the handle with one hand and press it overhead. Repeat with the other hand or use a setup with two handles for both hands simultaneously.</string>
 
-    <string name="exercise_handstand_pushups_name">Handstand push ups</string>
+    <string name="exercise_handstand_pushups_name">Handstand push-up</string>
     <string name="exercise_handstand_pushups_desc">Get into a handstand position against a wall for support. Lower your body by bending your elbows until your head nearly touches the floor, then push back up to the starting position.</string>
 
     <string name="exercise_planche_name">Planche</string>
@@ -891,7 +986,6 @@
     <string name="workout_intensity_intensity_info">. Arrow points to the intensity from the last workout.</string>
     <string name="select_secondary_muscle_subtitle">Optional - Select additional muscles worked</string>
     <string name="recent_searches">Recent searches</string>
-    <string name="history_icon_recent_search">Recent search icon</string>
     <string name="results">Results</string>
     <string name="system_default">System default</string>
     <string name="language">Language:</string>
@@ -900,6 +994,8 @@
     <string name="backup_error">Couldn\'t create a backup, sorry!</string>
     <string name="restore_success">Backup restored successfully!</string>
     <string name="restore_error">Couldn\'t restore the backup, sorry!</string>
+    <string name="restore_restart_info">The app will now restart to load the restored data.</string>
+    <string name="restore_restart">Restart</string>
     <string name="backup_and_restore">Backup and restore</string>
     <string name="backup_export">Export</string>
     <string name="backup_import">Import</string>
@@ -967,9 +1063,55 @@
     <string name="permanent_modification_replace">Replace %1$s with %2$s</string>
 
     <!-- Smart features -->
-    <string name="smart_features_title">Smart features</string>
     <string name="suggest_reps_weight">Suggest reps and weight in workout</string>
     <string name="suggest_workout_modifications">Suggest workout modifications based on previous sessions</string>
+    <string name="on_device_ai">AI Coach (Gemini Nano)</string>
+    <string name="on_device_ai_info">Writes a summary and guidelines for newly generated plans and a recap of each finished workout. Everything runs on your device, nothing is sent online</string>
+    <string name="on_device_ai_info_download">Writes a summary and guidelines for newly generated plans and a recap of each finished workout, entirely on your device. Requires Gemini Nano 3 or 4, which needs to be downloaded first: a large download that can take a long time and use a lot of data</string>
+    <string name="on_device_ai_unavailable">Gemini Nano is not available on this device</string>
+    <string name="on_device_ai_downloading">Downloading the AI model… This can take a long time, you can keep using the app in the meantime</string>
+    <string name="on_device_ai_downloading_progress">Downloading the AI model (%1$s so far)… This can take a long time, you can keep using the app in the meantime</string>
+    <string name="on_device_ai_needs_download">The AI model still needs to be downloaded, it will be retried automatically. New plans and workouts get their summary when you open them after that</string>
+    <string name="on_device_ai_unsupported_version">This device has an older version of Gemini Nano (%1$s). The AI coach needs Gemini Nano 3 or 4</string>
+    <string name="on_device_ai_language_title">The AI coach works best in English</string>
+    <string name="on_device_ai_language_info">The app is not in English. In other languages the coach can use clumsy or wrong wording, and mix up the names of exercises. Check its advice before following it.</string>
+    <string name="on_device_ai_language_turn_on">Turn on anyway</string>
+    <string name="on_device_ai_language_changed_title">Keep the AI coach on?</string>
+    <string name="on_device_ai_language_changed_info">The language of the app has changed, and the AI coach works best in English. In other languages it can use clumsy or wrong wording, and mix up the names of exercises.\n\nThe coach is paused until you choose.</string>
+    <string name="on_device_ai_language_keep_on">Keep it on</string>
+    <string name="on_device_ai_language_turn_off">Turn it off</string>
+    <string name="on_device_ai_download_title">Download the AI model?</string>
+    <string name="on_device_ai_download_info">Gemini Nano runs on your device, so the model has to be downloaded first. It is a large download (it can be over a gigabyte): it can take a long time and use a lot of data, so connecting to Wi-Fi is recommended.\n\nThe download continues in the background and you can keep using the app. Plans generated and workouts finished in the meantime get their summary when you open them within a week.</string>
+    <string name="on_device_ai_download_confirm">Download</string>
+    <string name="on_device_ai_personality">Personality: %1$s</string>
+    <string name="on_device_ai_personality_very_encouraging">Very encouraging</string>
+    <string name="on_device_ai_personality_encouraging">Encouraging</string>
+    <string name="on_device_ai_personality_balanced">Balanced</string>
+    <string name="on_device_ai_personality_critical">Critical</string>
+    <string name="on_device_ai_personality_very_critical">Very critical</string>
+    <string name="on_device_ai_personality_positive_end">Positive</string>
+    <string name="on_device_ai_personality_critical_end">Direct</string>
+    <string name="on_device_ai_personality_info">Applies to new summaries, the ones already written are not changed</string>
+    <string name="plan_ai_summary_title">Plan guide</string>
+    <string name="plan_ai_summary_generating">Writing a summary of your plan…</string>
+    <string name="plan_ai_summary_guidelines">Guidelines</string>
+    <string name="plan_ai_summary_show_guidelines">Show guidelines</string>
+    <string name="plan_ai_summary_hide_guidelines">Hide guidelines</string>
+    <string name="plan_ai_summary_disclaimer">Generated on your device by Gemini Nano, it can make mistakes</string>
+    <string name="ai_feedback_regenerate">Write it again</string>
+    <string name="ai_feedback_dislike">I don\'t like it</string>
+    <string name="ai_feedback_what_went_wrong">What was wrong?</string>
+    <string name="ai_feedback_inaccurate">Inaccurate</string>
+    <string name="ai_feedback_not_helpful">Not helpful</string>
+    <string name="ai_feedback_personality">Wrong tone</string>
+    <string name="ai_feedback_not_working">Not working well</string>
+    <string name="ai_feedback_inaccurate_info">Gemini Nano is a small model that runs on your device, so it can get things wrong. Try writing it again: every version is a bit different.</string>
+    <string name="ai_feedback_not_helpful_info">Try writing it again: every version is a bit different and may be more useful.</string>
+    <string name="ai_feedback_personality_info">You can change the coach\'s personality, from more encouraging to more direct. It applies to the next summaries: write this one again to see the difference.</string>
+    <string name="ai_feedback_not_working_info">If the AI coach doesn\'t work well on your device, you can turn it off. You can turn it back on any time from AI coach in the You tab.</string>
+    <string name="ai_feedback_turn_off">Turn off AI coach</string>
+    <string name="workout_ai_summary_title">Coach\'s recap</string>
+    <string name="workout_ai_summary_generating">Writing a recap of your workout…</string>
     <string name="in_rest_hints_wear">Guidance between sets on changing weight, reps, etc.</string>
     <string name="developer_options_title">Developer options</string>
     <string name="developer_mode">Developer mode</string>
@@ -1010,7 +1152,6 @@
     <string name="sensor_recordings_export_error">Could not export sensor recordings</string>
 
     <!-- Wearable -->
-    <string name="wearable_title">Wearable</string>
     <string name="no_wearable_connected">No wearable connected</string>
     <string name="no_wearable_connected_info">Connect a Wear OS watch to unlock more features</string>
     <string name="info_icon_wearable">How to connect a wearable</string>
@@ -1029,7 +1170,25 @@
     <string name="health_connect_title" translatable="false">Health Connect</string>
     <string name="health_connect_info">Connect to export your workouts automatically</string>
     <string name="health_connect_connected">Connected — workouts will be automatically exported</string>
-    <string name="health_connect_problems">Problem connecting! Please review the permissions</string>
+    <string name="health_connect_connected_no_calories">Connected — workouts will be automatically exported, without calories</string>
+    <string name="health_connect_connected_only_calories">Connected — only the calories of your workouts will be exported</string>
+    <string name="health_connect_connected_no_workouts">Connected — workouts are not exported</string>
+    <string name="health_connect_install_info">Install or update Health Connect to export your workouts automatically</string>
+    <string name="health_connect_install">Install</string>
+    <string name="health_connect_status_workouts">Save workouts</string>
+    <string name="health_connect_status_calories">Save calories burned</string>
+    <string name="health_connect_status_read_weight">Read weight</string>
+    <string name="health_connect_status_write_weight">Save weight</string>
+    <string name="health_connect_status_past_weights">Read older weights</string>
+    <string name="health_connect_status_allowed">Allowed</string>
+    <string name="health_connect_status_not_allowed">Not allowed</string>
+    <string name="health_connect_manage_permissions">Manage permissions</string>
+    <string name="health_connect_open">Open Health Connect</string>
+    <string name="health_connect_blocked_title">Allow it from Health Connect</string>
+    <string name="health_connect_blocked_text">Health Connect no longer asks for a permission after it was denied twice. You can still allow it: open Health Connect, go to App permissions and choose %1$s.</string>
+    <string name="health_connect_weight_sync_read_only">Your weight is read from Health Connect, but not saved to it</string>
+    <string name="health_connect_weight_sync_write_only">Your weight is saved to Health Connect, but not read from it</string>
+    <string name="health_connect_permissions_intro_optional">Health Connect will ask you for the permissions you choose here. All of them are optional, this is what each one is used for:</string>
     <string name="health_connect_connect">Connect</string>
     <string name="health_connect_export">Export</string>
     <string name="health_connect_connect_and_export">Connect &amp; Export</string>
@@ -1037,6 +1196,31 @@
     <string name="health_connect_exported">Exported to Health Connect</string>
     <string name="health_connect_export_error">Export failed. Tap to retry.</string>
     <string name="health_connect_retry">Retry</string>
+    <string name="health_connect_permissions_title">Connect to Health Connect</string>
+    <string name="health_connect_permissions_intro">Health Connect will ask you for these permissions. This is what each one is used for:</string>
+    <string name="health_connect_permission_exercise">Exercise (write)</string>
+    <string name="health_connect_permission_exercise_reason">Saves each finished workout as a weightlifting session, with its exercises, sets, reps and weights.</string>
+    <string name="health_connect_permission_calories">Active calories burned (write)</string>
+    <string name="health_connect_permission_calories_reason">Saves the calories burned during each workout, estimated from its intensity or measured by your watch.</string>
+    <string name="health_connect_permission_weight">Weight (read and write)</string>
+    <string name="health_connect_permission_weight_reason">Reads your weight, used to estimate calories and the load of bodyweight exercises, and saves the weight you enter in the app. You can grant only one of the two.</string>
+    <string name="weight_import_title">Import older weights</string>
+    <string name="weight_import_info">Health Connect only shares weights from up to 30 days before you connected it. You can allow access to the older ones too.</string>
+    <string name="weight_import_none">No other weights found in Health Connect</string>
+    <string name="weight_import_error">Older weights could not be read. Check the permissions in Health Connect.</string>
+    <string name="health_connect_permission_past_data">Past data (read), optional</string>
+    <string name="health_connect_permission_past_data_reason">Reads the weights from more than 30 days before you connected Health Connect, to show how your weight changed over time.</string>
+    <plurals name="weight_import_success">
+        <item quantity="one">%1$d weight imported</item>
+        <item quantity="other">%1$d weights imported</item>
+    </plurals>
+    <string name="health_connect_permissions_footer">Nothing else is read. Your health data stays on your device, and you can change these permissions at any time in Health Connect.</string>
+    <string name="health_connect_permissions_continue">Continue</string>
+    <string name="health_connect_weight_sync">Sync body weight</string>
+    <string name="health_connect_weight_sync_info">Keep your weight in sync with Health Connect</string>
+    <string name="health_connect_weight_offer_title">Sync your body weight</string>
+    <string name="health_connect_weight_offer_text">Elevate Fitness can now keep your body weight in sync with Health Connect, so you only enter it once.</string>
+    <string name="health_connect_weight_offer_dismiss">Not now</string>
     <string name="health_connect_backfill_title">Export past workouts?</string>
     <plurals name="health_connect_backfill_text">
         <item quantity="one">You have %1$d workout that is not in Health Connect yet. Do you want to export it now?</item>
@@ -1074,9 +1258,7 @@
         <item quantity="one">" ~ %1$d day ago"</item>
         <item quantity="other">" ~ %1$d days ago"</item>
     </plurals>
-    <string name="bottom_bar_current">" (current)"</string>
     <string name="last_set_tracking_data">Last set tracking data</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_ms">Duration (ms)</string>
     <string name="centimeters_short">cm</string>
     <string name="milliseconds_short">ms</string>
@@ -1172,5 +1354,28 @@
     <plurals name="achievement_new_prs">
         <item quantity="one">New PR: %2$s</item>
         <item quantity="other">%1$d new PRs: %2$s</item>
+    </plurals>
+
+    <!-- ## home screen widgets-->
+    <string name="widget_next_workout_label">Next workout</string>
+    <string name="widget_next_workout_description">The upcoming workout of your plan, ready to start</string>
+    <string name="widget_week_label">This week</string>
+    <string name="widget_week_description">The workouts of this week and your streak</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_workout_in_progress">Workout in progress</string>
+    <string name="widget_no_plan">No plan yet</string>
+    <string name="widget_no_plan_info">Tap to create one</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <!-- ## workouts done out of the ones planned for the week, e.g., 2 of 3 workouts-->
+    <plurals name="widget_week_progress">
+        <item quantity="one">%1$d of %2$d workout</item>
+        <item quantity="other">%1$d of %2$d workouts</item>
+    </plurals>
+    <plurals name="widget_streak">
+        <item quantity="one">%1$d-week streak</item>
+        <item quantity="other">%1$d-week streak</item>
     </plurals>
 </resources>

@@ -1,12 +1,24 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.data.AutoBackupInterval
+import agdesigns.elevatefitness.data.AutoBackupRepository
+import agdesigns.elevatefitness.data.AutoBackupStatus
 import agdesigns.elevatefitness.data.BackupRepository
 import agdesigns.elevatefitness.data.HealthConnectRepository
+import agdesigns.elevatefitness.data.HealthConnectStatus
 import agdesigns.elevatefitness.data.PreferenceRepository
+import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.data.db.entity.BodyWeight
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.SensorRecordingsRepository
 import agdesigns.elevatefitness.shared.SmartRestParams
+import agdesigns.elevatefitness.utils.Milestones
+import agdesigns.elevatefitness.utils.computeMilestones
+import agdesigns.elevatefitness.utils.isBackupDue
 import agdesigns.elevatefitness.shared.grpc.WearInfoServiceGrpcKt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,10 +32,15 @@ import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
 import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.grpc.StatusException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.ZonedDateTime
 import javax.inject.Inject
+import kotlin.math.pow
 
 data class ProfileState(
     val weight: Float = 0f,
@@ -42,12 +59,13 @@ data class ProfileState(
     val isBackupLoading: Boolean = false,
     val isPreferencesBackupLoading: Boolean = false,
     val backupOutcomeResId: Int? = null,
+    // a backup of the db was restored, the app must restart to use it
+    val databaseRestored: Boolean = false,
     val lockHorizontalScroll: Boolean = false,
     val autoOpenWear: Boolean = false,
     val crashReporting: Boolean = true,
-    val isHealthConnectAvailable: Boolean = false,
-    val hasHealthConnectPermissions: Boolean = false,
-    val hasSomeHealthConnectPermissions: Boolean = false,
+    val healthConnect: HealthConnectStatus = HealthConnectStatus(),
+    val weightImportOutcome: WeightImportOutcome? = null,
     // number of past workouts not yet in health connect, non-null while the backfill offer is shown
     val healthConnectBackfillOffer: Int? = null,
     val healthConnectBackfillProgress: HealthConnectBackfillProgress? = null,
@@ -65,14 +83,50 @@ data class ProfileState(
     val wearKeepScreenOn: Boolean = false,
     val hasConnectedWatch: Boolean = false,
     val wearSupportsTempoRom: Boolean? = null,
-)
+    val onDeviceAi: Boolean = false,
+    // the coach writes best in English, the user has to accept it to turn it on
+    val onDeviceAiNotInEnglish: Boolean = false,
+    val onDeviceAiPersonality: Int = AI_PERSONALITY_DEFAULT,
+    val onDeviceAiStatus: OnDeviceAiStatus = OnDeviceAiStatus.UNKNOWN,
+    val onDeviceAiDownloadedBytes: Long? = null,
+    val onDeviceAiModelName: String? = null,
+    val gyms: List<Gym> = emptyList(),
+    // oldest first
+    val weightHistory: List<BodyWeight> = emptyList(),
+    // null if there are no workouts yet
+    val milestones: Milestones? = null,
+    val lastBackup: ZonedDateTime? = null,
+    // null if automatic backups are off
+    val autoBackup: AutoBackupStatus? = null,
+    val isAutoBackupLoading: Boolean = false,
+) {
+    val isBackupDue: Boolean
+        get() = isBackupDue(lastBackup, milestones?.workouts?.current?.toInt() ?: 0)
+
+    /** 0 if the height is not known */
+    val bmi: Float get() = if (height != 0f) weight / (height / 100).pow(2) else 0f
+}
 
 data class HealthConnectBackfillProgress(val done: Int, val total: Int)
 
 data class HealthConnectBackfillOutcome(val exported: Int, val failed: Int)
 
+/** [imported] is null if the weights could not be read, e.g. the permission was denied */
+data class WeightImportOutcome(val imported: Int?)
+
 sealed class ProfileEvent{
+    // sent when the tab is opened
+    data object RefreshDevices: ProfileEvent()
+
+    data object PastWeightsPermissionResult: ProfileEvent()
+
+    data object ResetWeightImportOutcome: ProfileEvent()
+
+    data object RestartAfterRestore: ProfileEvent()
+
     data class UpdateWeight(val newWeight: Float): ProfileEvent()
+
+    data class DeleteWeight(val bodyWeightId: Long): ProfileEvent()
 
     data class UpdateBirthday(val newBirthday: ZonedDateTime): ProfileEvent()
 
@@ -112,12 +166,26 @@ sealed class ProfileEvent{
 
     data class ImportPreferences(val fileUri: Uri): ProfileEvent()
 
+    /** Also used to change the folder, [folderUri] is a document tree */
+    data class EnableAutoBackup(val folderUri: Uri): ProfileEvent()
+
+    data object DisableAutoBackup: ProfileEvent()
+
+    data class SetAutoBackupInterval(val newInterval: AutoBackupInterval): ProfileEvent()
+
+    // the folder can be deleted outside of the app: sent when the page showing it is resumed
+    data object RefreshAutoBackup: ProfileEvent()
+
     data object ResetOutcomeMessage: ProfileEvent()
 
-    data object RefreshHealthConnectStatus : ProfileEvent()
+    // permissions can change outside of the app: sent every time a screen showing them is resumed.
+    // Only the page of health connect offers to export the past workouts
+    data class RefreshHealthConnectStatus(val offerBackfill: Boolean = false) : ProfileEvent()
 
     // sent after the user went through the health connect permission screen
-    data object HealthConnectPermissionsResult : ProfileEvent()
+    data class HealthConnectPermissionsResult(val syncWeight: Boolean) : ProfileEvent()
+
+    data object DisableHealthConnectWeightSync : ProfileEvent()
 
     data object ConfirmHealthConnectBackfill : ProfileEvent()
 
@@ -146,30 +214,56 @@ sealed class ProfileEvent{
     data object DeleteSensorRecordings: ProfileEvent()
 
     data class ToggleWearKeepScreenOn(val newValue: Boolean): ProfileEvent()
+
+    data class ToggleOnDeviceAi(val newValue: Boolean): ProfileEvent()
+    data class SetOnDeviceAiPersonality(val newValue: Int): ProfileEvent()
 }
 
 @OptIn(ExperimentalHorologistApi::class)
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
+    private val autoBackupRepository: AutoBackupRepository,
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val healthConnectRepository: HealthConnectRepository,
     private val sensorRecordingsRepository: SensorRecordingsRepository,
     private val phoneDataLayerAppHelper: PhoneDataLayerAppHelper,
     private val wearInfoService: WearInfoServiceGrpcKt.WearInfoServiceCoroutineStub,
+    private val onDeviceAi: OnDeviceAiRepository,
 ): ViewModel() {
     private val _state = MutableStateFlow(ProfileState())
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
+    private val healthConnectMutex = Mutex()
+    private var refreshDevicesJob: Job? = null
+
     init {
         viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isHealthConnectAvailable = healthConnectRepository.isAvailable,
-                    hasHealthConnectPermissions = healthConnectRepository.hasAllPermissions(),
-                    hasSomeHealthConnectPermissions = healthConnectRepository.hasSomePermissions()
-                )
+            repository.getGyms().collect { gyms -> _state.update { it.copy(gyms = gyms) } }
+        }
+        viewModelScope.launch {
+            combine(
+                preferences.getOnDeviceAi(),
+                preferences.getOnDeviceAiPersonality(),
+                onDeviceAi.status,
+                onDeviceAi.downloadedBytes,
+                onDeviceAi.modelName
+            ) { enabled, personality, status, downloadedBytes, modelName ->
+                _state.update {
+                    it.copy(
+                        onDeviceAi = enabled,
+                        onDeviceAiPersonality = personality,
+                        onDeviceAiStatus = status,
+                        onDeviceAiDownloadedBytes = downloadedBytes,
+                        onDeviceAiModelName = modelName
+                    )
+                }
+            }.collect()
+        }
+        viewModelScope.launch {
+            onDeviceAi.notInEnglish.collect { notInEnglish ->
+                _state.update { it.copy(onDeviceAiNotInEnglish = notInEnglish) }
             }
         }
         viewModelScope.launch {
@@ -232,28 +326,24 @@ class ProfileViewModel @Inject constructor(
             }.collect()
         }
         viewModelScope.launch {
-            val apiAvailable = phoneDataLayerAppHelper.isAvailable()
-
-            if (apiAvailable) {
-                try {
-                    val hasDevice = phoneDataLayerAppHelper.connectedNodes().isNotEmpty()
-                    _state.update { it.copy(hasConnectedWatch = hasDevice) }
-                    val canTempoRomTrack = wearInfoService.getCapabilities(Empty.getDefaultInstance()).tempoRomTracking
-                    _state.update {
-                        it.copy(
-                            wearSupportsTempoRom = canTempoRomTrack
-                        )
-                    }
-                } catch (e: StatusException) {
-                    Log.w("ProfileViewModel", "Watch capability check failed", e)
-                }
+            refreshHealthConnectStatus()
+        }
+        refreshDevices()
+        viewModelScope.launch {
+            repository.getBodyWeightHistory().collect { history ->
+                _state.update { it.copy(weightHistory = history) }
             }
         }
         viewModelScope.launch {
-            checkHealthConnectWeight()
+            repository.getWorkoutHistory().map(::computeMilestones).flowOn(Dispatchers.Default)
+                .collect { milestones -> _state.update { it.copy(milestones = milestones) } }
         }
-        // recordings may have arrived from the watch while the app was not showing
-        sensorRecordingsRepository.refreshCount()
+        viewModelScope.launch {
+            preferences.getLastBackup().collect { date -> _state.update { it.copy(lastBackup = date) } }
+        }
+        viewModelScope.launch {
+            autoBackupRepository.status.collect { status -> _state.update { it.copy(autoBackup = status) } }
+        }
         viewModelScope.launch {
             sensorRecordingsRepository.count.collect { count ->
                 _state.update { it.copy(sensorRecordingsCount = count) }
@@ -261,8 +351,44 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    /** What is not observed: the watch and the on-device model. */
+    private fun refreshDevices() {
+        if (refreshDevicesJob?.isActive == true) return
+        onDeviceAi.refreshLanguage()
+        // recordings may have arrived from the watch while the app was not showing
+        sensorRecordingsRepository.refreshCount()
+        refreshDevicesJob = viewModelScope.launch {
+            launch {
+                val aiStatus = onDeviceAi.refreshStatus()
+                // e.g. a previous download failed or was interrupted
+                if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
+                    onDeviceAi.downloadModel()
+                }
+            }
+            launch {
+                val apiAvailable = phoneDataLayerAppHelper.isAvailable()
+
+                if (apiAvailable) {
+                    try {
+                        val hasDevice = phoneDataLayerAppHelper.connectedNodes().isNotEmpty()
+                        _state.update { it.copy(hasConnectedWatch = hasDevice) }
+                        val canTempoRomTrack = wearInfoService.getCapabilities(Empty.getDefaultInstance()).tempoRomTracking
+                        _state.update {
+                            it.copy(
+                                wearSupportsTempoRom = canTempoRomTrack
+                            )
+                        }
+                    } catch (e: StatusException) {
+                        Log.w("ProfileViewModel", "Watch capability check failed", e)
+                    }
+                }
+            }
+        }
+    }
+
     fun onEvent(event: ProfileEvent){
         when (event) {
+            is ProfileEvent.RefreshDevices -> refreshDevices()
             is ProfileEvent.UpdateName -> {
                 viewModelScope.launch {
                     preferences.setUserName(event.newName)
@@ -275,9 +401,24 @@ class ProfileViewModel @Inject constructor(
             }
             is ProfileEvent.UpdateWeight -> {
                 viewModelScope.launch {
-                    preferences.setUserWeight(event.newWeight)
-                    preferences.setWeightRecordDate(ZonedDateTime.now())
-                    healthConnectRepository.writeWeight(event.newWeight.toDouble())
+                    healthConnectRepository.updateUserWeight(event.newWeight)
+                }
+            }
+            is ProfileEvent.PastWeightsPermissionResult -> {
+                viewModelScope.launch {
+                    // this also tells how many were imported, if it was allowed
+                    refreshHealthConnectStatus()
+                    if (state.value.healthConnect.needsPastDataPermission) {
+                        _state.update { it.copy(weightImportOutcome = WeightImportOutcome(null)) }
+                    }
+                }
+            }
+            is ProfileEvent.ResetWeightImportOutcome -> {
+                _state.update { it.copy(weightImportOutcome = null) }
+            }
+            is ProfileEvent.DeleteWeight -> {
+                viewModelScope.launch {
+                    healthConnectRepository.deleteWeight(event.bodyWeightId)
                 }
             }
             is ProfileEvent.UpdateHeight -> {
@@ -356,6 +497,7 @@ class ProfileViewModel @Inject constructor(
                     _state.update { it.copy(isBackupLoading = true) }
                     val r = backupRepository.backupDb(event.fileUri)
                         .onSuccess {
+                            preferences.setLastBackup(ZonedDateTime.now())
                             _state.update {
                                 it.copy(
                                     isBackupLoading = false,
@@ -382,7 +524,7 @@ class ProfileViewModel @Inject constructor(
                             _state.update {
                                 it.copy(
                                     isBackupLoading = false,
-                                    backupOutcomeResId = R.string.restore_success
+                                    databaseRestored = true
                                 )
                             }
                         }
@@ -397,6 +539,30 @@ class ProfileViewModel @Inject constructor(
                     Log.d("ProfileViewModel", "ImportDatabase: $r")
                 }
             }
+            is ProfileEvent.EnableAutoBackup -> {
+                viewModelScope.launch {
+                    _state.update { it.copy(isAutoBackupLoading = true) }
+                    val result = autoBackupRepository.enable(event.folderUri)
+                    _state.update {
+                        it.copy(
+                            isAutoBackupLoading = false,
+                            backupOutcomeResId = if (result.isSuccess) R.string.backup_success
+                                else R.string.backup_error
+                        )
+                    }
+                }
+            }
+            is ProfileEvent.DisableAutoBackup -> {
+                viewModelScope.launch {
+                    autoBackupRepository.disable()
+                }
+            }
+            is ProfileEvent.SetAutoBackupInterval -> {
+                viewModelScope.launch {
+                    autoBackupRepository.setInterval(event.newInterval)
+                }
+            }
+            is ProfileEvent.RefreshAutoBackup -> autoBackupRepository.refreshStatus()
             is ProfileEvent.ExportPreferences -> {
                 viewModelScope.launch {
                     _state.update { it.copy(isPreferencesBackupLoading = true) }
@@ -441,6 +607,22 @@ class ProfileViewModel @Inject constructor(
                                 }
                             }
                     Log.d("ProfileViewModel", "ImportPreferences: $r")
+                }
+            }
+            is ProfileEvent.ToggleOnDeviceAi -> {
+                viewModelScope.launch {
+                    // the warning on the language was shown before turning it on
+                    if (event.newValue) onDeviceAi.acceptLanguage()
+                    preferences.setOnDeviceAi(event.newValue)
+                    if (event.newValue) {
+                        // fetch the model now, so it's ready when the next plan is generated
+                        onDeviceAi.downloadModel()
+                    }
+                }
+            }
+            is ProfileEvent.SetOnDeviceAiPersonality -> {
+                viewModelScope.launch {
+                    preferences.setOnDeviceAiPersonality(event.newValue)
                 }
             }
             is ProfileEvent.ToggleSuggestRepsWeight -> {
@@ -511,20 +693,27 @@ class ProfileViewModel @Inject constructor(
                     preferences.setWearKeepScreenOn(event.newValue)
                 }
             }
+            is ProfileEvent.RestartAfterRestore -> {
+                backupRepository.restartApp()
+            }
             is ProfileEvent.ResetOutcomeMessage -> {
                 _state.update { it.copy(backupOutcomeResId = null) }
             }
             is ProfileEvent.RefreshHealthConnectStatus -> {
                 viewModelScope.launch {
-                    refreshHealthConnectStatus()
+                    refreshHealthConnectStatus(event.offerBackfill)
                 }
             }
             is ProfileEvent.HealthConnectPermissionsResult -> {
                 viewModelScope.launch {
-                    val wasConnected = state.value.hasHealthConnectPermissions
-                    if (refreshHealthConnectStatus() && !wasConnected) {
-                        maybeOfferHealthConnectBackfill()
-                    }
+                    if (event.syncWeight) healthConnectRepository.enableWeightSyncIfAllowed()
+                    refreshHealthConnectStatus(offerBackfill = true)
+                }
+            }
+            is ProfileEvent.DisableHealthConnectWeightSync -> {
+                viewModelScope.launch {
+                    preferences.setHealthConnectWeightSync(false)
+                    refreshHealthConnectStatus()
                 }
             }
             is ProfileEvent.ConfirmHealthConnectBackfill -> {
@@ -542,26 +731,24 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private suspend fun refreshHealthConnectStatus(): Boolean {
-        val hasPermissions = healthConnectRepository.hasAllPermissions()
-        _state.update {
-            it.copy(
-                hasHealthConnectPermissions = hasPermissions,
-                hasSomeHealthConnectPermissions = healthConnectRepository.hasSomePermissions()
-            )
+    // one at a time: a permission result and the resume of the screen arrive together
+    private suspend fun refreshHealthConnectStatus(offerBackfill: Boolean = false) = healthConnectMutex.withLock {
+        val previous = state.value.healthConnect
+        val status = healthConnectRepository.getStatus()
+        _state.update { it.copy(healthConnect = status) }
+        val imported = healthConnectRepository.importNewerWeight()
+        // older weights were just allowed: say how many were found
+        if (previous.needsPastDataPermission && HealthConnectStatus.READ_PAST_DATA in status.granted) {
+            _state.update { it.copy(weightImportOutcome = WeightImportOutcome(imported)) }
         }
-        if (hasPermissions) {
-            // check/update weight
-            checkHealthConnectWeight()
-        }
-        return hasPermissions
+        if (offerBackfill && status.canExportSessions) maybeOfferHealthConnectBackfill()
     }
 
     private suspend fun getWorkoutsToExport() = repository.getWorkoutHistory().first()
         .filter { it.healthRecordId == null && it.startDate != null && it.durationSeconds > 0 }
         .sortedBy { it.startDate }
 
-    // only offered the first time the user connects health connect
+    // only offered once
     private suspend fun maybeOfferHealthConnectBackfill() {
         if (preferences.getHealthConnectBackfillOffered().first()) return
         if (state.value.healthConnectBackfillProgress != null) return
@@ -589,7 +776,7 @@ class ProfileViewModel @Inject constructor(
                 .distinct()
             healthConnectRepository.writeWorkout(workout, programName, exerciseRecords)
                 .onSuccess { healthRecordId ->
-                    repository.updateWorkoutRecordHealthId(workout.workoutId, healthRecordId)
+                    healthRecordId?.let { repository.updateWorkoutRecordHealthId(workout.workoutId, it) }
                     exported++
                 }
                 .onFailure { failed++ }
@@ -602,18 +789,6 @@ class ProfileViewModel @Inject constructor(
                 healthConnectBackfillProgress = null,
                 healthConnectBackfillOutcome = HealthConnectBackfillOutcome(exported, failed)
             )
-        }
-    }
-
-    private suspend fun checkHealthConnectWeight() {
-        // check if user has recorded a new weight on health connect
-        val weight = healthConnectRepository.getWeight()
-        // if is newer than what we have, override
-        val ourDate = preferences.getWeightRecordDate().first()
-        if (weight != null && weight.time.isAfter(ourDate.toInstant())) {
-            Log.d("ProfileViewModel", "checkHealthConnectWeight: new weight")
-            preferences.setUserWeight(weight.weight.inKilograms.toFloat())
-            preferences.setWeightRecordDate(ZonedDateTime.ofInstant(weight.time, weight.zoneOffset))
         }
     }
 }

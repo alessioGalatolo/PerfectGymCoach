@@ -6,7 +6,7 @@ This is an open-source Android app developed by Alessio Galatolo. The source cod
 
 ### Data collected by the app
 
-All data (app preferences, name, age, workout history, etc.) is stored locally on your device only, and can be erased by clearing the app's data or uninstalling it. No personally identifiable information is intentionally collected or transmitted.
+All data (app preferences, name, age, workout history, the gyms you add and their optional locations, etc.) is stored locally on your device, and can be erased by clearing the app's data or uninstalling it. Copies are only made in your own backups (see *Backups*). No personally identifiable information is intentionally collected or transmitted.
 
 ### Crash reports
 
@@ -17,11 +17,28 @@ The phone app uses **Firebase Crashlytics** (provided by Google) for crash repor
 - **Who processes it:** Google acts as data processor on behalf of the developer, under the [Firebase data processing terms](https://firebase.google.com/terms/data-processing-terms). Data may be processed outside the EU; Google is certified under the EU-US Data Privacy Framework.
 - **How long it is kept:** crash reports are deleted automatically after 90 days. See [Firebase's privacy information](https://firebase.google.com/support/privacy) for details.
 
+### Maps (optional)
+
+The app can show your gyms on a map (*Profile → Gyms → Gyms map*) and lets you place a gym's location on a map. Map images are downloaded from **OpenFreeMap** ([openfreemap.org](https://openfreemap.org)), a free and open source map service, through the open source MapLibre library, which does not collect any data itself.
+
+- **What is sent:** only when a map is open, requests for the map images of the area shown. Like any website, the map server receives your IP address and which map area and zoom level are displayed, which may reveal the approximate area of your gyms. The app does not send your current location, gym names, workout data or any identifier, and no account is used.
+- **When:** only while a map is open. The first time you open one, the app explains this and downloads nothing unless you continue. If you never open a map, nothing is sent.
+- **Why:** to show the map you asked for. The legal basis is providing the feature you requested (Art. 6(1)(b) GDPR).
+- **Who processes it:** OpenFreeMap, which delivers maps through the Cloudflare CDN. According to [OpenFreeMap's privacy policy](https://openfreemap.org/privacy/), its access logs contain no IP addresses or URLs, IP addresses may only appear in error logs or be logged temporarily to investigate attacks, and routine logs are deleted after 7 days (up to 30 days during a security incident). See that policy and its [terms](https://openfreemap.org/tos/) for details.
+
 The app does not use any analytics, advertising or tracking SDKs, and does not access the device's advertising ID.
+
+### Backups
+
+Backups contain all the data of the app, including your profile, your body weight and your workout history. The developer never receives them and has no access to them.
+
+- **Google backup:** if backup is turned on in the system settings of your phone, Android periodically saves the data of the app to your own Google account, and restores it when you reinstall the app or change phone. This is a feature of Android, handled by Google under its [privacy policy](https://policies.google.com/privacy). You can turn it off, and delete the existing backups, from the system settings and from your Google account.
+- **Automatic backup (optional, off by default):** if you turn it on in *You → Data and privacy*, the app periodically saves its data to a folder you choose, and only keeps the most recent backups. The files are not encrypted, and if the folder belongs to a cloud or sync app, that app handles them under its own privacy policy. The backups are not deleted when you turn this off or uninstall the app: you can delete them from the folder.
+- **Export:** you can also save the same data to a file whenever you want.
 
 ### Your rights
 
-Under the GDPR you have the right to access, rectify or erase your personal data, to restrict or object to its processing, and to lodge a complaint with your local data protection authority. Since all other data stays on your device, these rights mainly concern crash reports: you can stop them by turning off *Send crash reports*, and you can ask for existing reports linked to your installation to be deleted by contacting the developer (see below).
+Under the GDPR you have the right to access, rectify or erase your personal data, to restrict or object to its processing, and to lodge a complaint with your local data protection authority. Since the developer does not receive any other data, these rights mainly concern crash reports (map requests are handled by OpenFreeMap, see *Maps*): you can stop them by turning off *Send crash reports*, and you can ask for existing reports linked to your installation to be deleted by contacting the developer (see below).
 
 ### Explanation of permissions requested in the app
 
@@ -34,6 +51,14 @@ The app requests permission to send notifications in order to display an ongoing
 **Background Processing**
 A foreground service is used to keep your workout session running reliably while the app is in the background, ensuring your workout data and rest timer remain accurate even when the screen is off or you switch to another app.
 
+**Location (optional)**
+You can tag workouts with the gym you train at. If you choose to save a gym's location, the app asks for location permission (precise or approximate, your choice). The location is used only:
+- when you tap *Use current location* while editing a gym, to save that gym's coordinates (you can also place the gym on a map instead, which needs no permission);
+- when you start a workout, to check whether you are near one of your saved gyms and select it automatically;
+- when you open the map to place a gym, to start the map where you are (only if you already granted the permission).
+
+The location is read once, on demand, and only while the app is open: it is never tracked in the background. Only the coordinates of the gyms you save are stored, locally on your device, and your current location is not stored at all. Your location and gym coordinates are never sent to the developer, to Google or to any other third party, and are never included in crash reports (see *Maps* for what the map server can see while a map is open). You can deny or revoke the permission at any time in the system settings, and remove a gym's location from *Profile → Gyms*; gyms still work without it (you just pick them manually).
+
 **Wear OS Companion**
 The Wear OS companion app uses the same notification and background permissions as above. In addition, it requests:
 - **Vibration** – to alert you with a haptic buzz when your rest period ends.
@@ -42,14 +67,16 @@ The Wear OS companion app uses the same notification and background permissions 
 - **Exercise Activity** – to track more accurately the calories you burn during the workout.
 
 **Health Connect**
-The companion phone app integrates with Health Connect to read and write your health data. The following permissions are requested:
+The companion phone app integrates with Health Connect to read and write your health data. The app explains each permission before Health Connect asks for it. All of them are optional and you can grant any combination. The following permissions can be requested:
 - **Write Exercise** – to save your completed workout sessions to Health Connect.
 - **Write Active Calories Burned** – to record the active calories burned during a workout session.
+- **Read Weight** and **Write Weight** (optional, only if you turn on *Sync body weight*) – to read your weight, used to estimate calories and the load of bodyweight exercises and to show how it changes over time, and to save the weight you enter in the app. You can grant either one on its own, and turn the sync off at any time in *You → Data and privacy*.
+- **Read past health data** (optional, only used with *Sync body weight*) – to import weights recorded more than 30 days before you connected Health Connect. No other past data is read.
 
-All health data shared with Health Connect stays on your device and is governed by your Health Connect privacy settings. No health data is transmitted to external servers by this app.
+All health data shared with Health Connect stays on your device and is governed by your Health Connect privacy settings. The app does not send health data to external servers; the weights it stores, including the ones imported from Health Connect, are part of your backups (see *Backups*).
 
 ---
 
-All of the above features function entirely on your device. No data is sent to external servers as a result of these permissions. The only data that ever leaves your device is the crash reports described above.
+All of the above features function entirely on your device. No data is sent to external servers as a result of these permissions. Apart from the crash reports, the map requests and your own backups described above, no data leaves your device.
 ### Contact information
 If you have any questions regarding privacy while using the Application, or have questions about our practices, please contact: [galatoloalessio@gmail.com](mailto:galatoloalessio@gmail.com) 

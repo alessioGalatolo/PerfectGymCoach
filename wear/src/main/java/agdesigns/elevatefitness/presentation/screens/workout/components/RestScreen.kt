@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
 import agdesigns.elevatefitness.presentation.screens.common.MorphPolygonShape
@@ -34,10 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.PlusOne
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,6 +88,8 @@ fun RestScreen(
     skipRest: () -> Unit,
     onAddSet: () -> Unit,
     onExtendRest: () -> Unit,
+    canEditLastSet: Boolean,
+    onEditLastSet: () -> Unit,
 ) {
     var previousRestProgression by remember { mutableFloatStateOf(restProgression) }
 
@@ -119,6 +120,8 @@ fun RestScreen(
         skipRest = skipRest,
         onAddSet = onAddSet,
         onExtendRest = onExtendRest,
+        canEditLastSet = canEditLastSet,
+        onEditLastSet = onEditLastSet,
     )
     if (ambientMode is AmbientMode.Interactive) {
         CircularProgressIndicator(
@@ -149,6 +152,8 @@ fun Rest(
     skipRest: () -> Unit,
     onAddSet: () -> Unit,
     onExtendRest: () -> Unit,
+    canEditLastSet: Boolean,
+    onEditLastSet: () -> Unit,
 ) {
     val nextThingString = if (nextSetExerciseName.isNotBlank())
         stringResource(R.string.next_thing)
@@ -285,7 +290,7 @@ fun Rest(
                                 confirmingSkip = false
                                 onAddSet()
                             },
-                            icon = Icons.Default.PlusOne,
+                            icon = sharedR.drawable.ic_exposure_plus_1,
                             contentDescription = stringResource(R.string.add_set),
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -324,7 +329,7 @@ fun Rest(
                         ) {
                         if (confirmingSkip) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                painter = painterResource(sharedR.drawable.ic_close),
                                 contentDescription = stringResource(R.string.skip_rest),
                                 tint = contentColor,
                                 modifier = Modifier.size(24.dp)
@@ -352,18 +357,33 @@ fun Rest(
                             confirmingSkip = false
                             onExtendRest()
                         },
-                        icon = Icons.Filled.MoreTime,
+                        icon = sharedR.drawable.ic_more_time,
                         contentDescription = stringResource(R.string.extend_rest),
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
             },
             buttons = {
-                HeartRate(
-                    heartRate,
-                    ambientMode,
-                    recovered = heartRateRecovered
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HeartRate(
+                        heartRate,
+                        ambientMode,
+                        recovered = heartRateRecovered
+                    )
+                    if (canEditLastSet && ambientMode is AmbientMode.Interactive) {
+                        Spacer(Modifier.width(4.dp))
+                        ControlIconButton(
+                            onClick = {
+                                confirmingSkip = false
+                                onEditLastSet()
+                            },
+                            icon = sharedR.drawable.ic_edit,
+                            contentDescription = stringResource(R.string.edit_last_set),
+                            iconSize = 20.dp,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                }
             }
         )
     }

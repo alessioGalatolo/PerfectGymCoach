@@ -1,10 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
@@ -26,6 +25,9 @@ import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
 import agdesigns.elevatefitness.ui.common.AdaptiveCircularTimer
 import agdesigns.elevatefitness.ui.common.ChangeRepsWeightDialog
 import agdesigns.elevatefitness.ui.common.InfoDialog
+import agdesigns.elevatefitness.ui.common.GymChip
+import agdesigns.elevatefitness.ui.common.GymBadge
+import agdesigns.elevatefitness.ui.common.GymSelectionCard
 import agdesigns.elevatefitness.ui.screens.workout.CurrentExerciseState
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutPagesContent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutState
@@ -33,10 +35,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,7 +64,9 @@ import agdesigns.elevatefitness.ui.common.UpdateWeightDialog
 import agdesigns.elevatefitness.ui.common.columnProviderWithHighlight
 import agdesigns.elevatefitness.ui.screens.workout.ModificationSuggestion
 import agdesigns.elevatefitness.ui.screens.workout.SetDisplayRow
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -110,6 +110,8 @@ import java.time.temporal.ChronoUnit
 import kotlin.collections.forEachIndexed
 import kotlin.collections.isNotEmpty
 import kotlin.math.min
+import kotlin.time.Duration.Companion.milliseconds
+import agdesigns.elevatefitness.shared.metersToCmOrIn
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -145,9 +147,34 @@ fun SharedTransitionScope.ExercisePages(
     onAcceptSuggestion: (Int) -> Unit,
     updateSetType: (Int, Int, SetType) -> Unit,
     finishWorkout: () -> Unit,
+    openGymPicker: () -> Unit,
+    dismissGymCard: () -> Unit,
     updateUserWeight: (Float) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val gymNames = remember(workoutState.gyms) { workoutState.gyms.associate { it.gymId to it.name } }
+    val gymName = workoutState.gymId?.let { gymNames[it] }
+    // the gym is only shown once the user has set up some gym
+    val gymHeader: @Composable ColumnScope.() -> Unit = {
+        if (workoutState.gyms.isNotEmpty()) {
+            val showCard = !workoutState.gymCardDismissed
+            GymSelectionCard(
+                visible = showCard,
+                gymName = gymName,
+                reason = workoutState.gymSelectionReason,
+                onChange = openGymPicker,
+                onDismiss = dismissGymCard,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            if (!showCard) {
+                GymChip(
+                    gymName = gymName,
+                    onClick = openGymPicker,
+                    modifier = Modifier.align(CenterHorizontally)
+                )
+            }
+        }
+    }
 
     var infoDialogOpen by remember { mutableStateOf(false) }
 
@@ -224,7 +251,7 @@ fun SharedTransitionScope.ExercisePages(
                     enabled = horizontalPagerState.currentPage > 0,
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        painterResource(sharedR.drawable.ic_arrow_back),
                         stringResource(R.string.arrowback_icon_previous_ex)
                     )
                 }
@@ -248,7 +275,7 @@ fun SharedTransitionScope.ExercisePages(
                     }
                     val animatedRotation by animateFloatAsState(if (exercisesOverviewSheetOpen) 180f else 0f)
                     Icon(
-                        Icons.Default.ExpandMore,
+                        painterResource(sharedR.drawable.ic_expand_more),
                         contentDescription = null,
                         modifier = Modifier
                             .size(20.dp)
@@ -269,7 +296,7 @@ fun SharedTransitionScope.ExercisePages(
                     modifier = Modifier
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
+                        painterResource(sharedR.drawable.ic_arrow_forward),
                         stringResource(R.string.arrowforward_icon_next_ex)
                     )
                 }
@@ -306,7 +333,7 @@ fun SharedTransitionScope.ExercisePages(
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 } else if (restTimeSecs == 1L) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    delay(1000)
+                    delay(1000.milliseconds)
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -340,7 +367,15 @@ fun SharedTransitionScope.ExercisePages(
                     Modifier.align(CenterHorizontally),
                     horizontalAlignment = CenterHorizontally
                 ) {
-                    if (exerciseTimerCounterProgress > 0f) {
+                    // progress is updated every 500ms: keep showing the timer until the animation
+                    // to 0 ends. The derived state avoids recomposing at every frame
+                    val visibleProgress = animateFloatAsState(
+                        targetValue = exerciseTimerCounterProgress,
+                        animationSpec = tween(500, easing = LinearEasing),
+                        label = "hold_timer_visibility"
+                    )
+                    val showHoldTimer by remember { derivedStateOf { visibleProgress.value > 0f } }
+                    if (showHoldTimer) {
                         Text(
                             stringResource(R.string.exercise_hold),
                             style = MaterialTheme.typography.titleMedium,
@@ -430,7 +465,10 @@ fun SharedTransitionScope.ExercisePages(
                         deleteSet = {},
                         onAcceptSuggestion = {},
                         updateSetType = { _, _ -> },
-                        updateUserWeight = { _ -> }
+                        updateUserWeight = { _ -> },
+                        currentGymId = null,
+                        gymNames = gymNames,
+                        gymHeader = {}
                     )
                 }
             }
@@ -534,7 +572,10 @@ fun SharedTransitionScope.ExercisePages(
                                     setType
                                 )
                             },
-                            updateUserWeight = updateUserWeight
+                            updateUserWeight = updateUserWeight,
+                            currentGymId = workoutState.gymId,
+                            gymNames = gymNames,
+                            gymHeader = gymHeader
                         )
                     }
                 }
@@ -573,9 +614,13 @@ fun ExercisePage(
     deleteSet: (Int) -> Unit,
     onAcceptSuggestion: () -> Unit,
     updateSetType: (Int, SetType) -> Unit,
-    updateUserWeight: (Float) -> Unit
+    updateUserWeight: (Float) -> Unit,
+    currentGymId: Long?,
+    gymNames: Map<Long, String>,
+    gymHeader: @Composable ColumnScope.() -> Unit,
 ) {
     Column (Modifier.padding(horizontal = 16.dp)){
+        gymHeader()
         if (exerciseNote.isNotBlank()) {
             Text(text = buildAnnotatedString {
                 withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
@@ -610,7 +655,7 @@ fun ExercisePage(
             IconButton(
                 onClick = toggleInfoDialog
             ) {
-                Icon(Icons.Outlined.Info, stringResource(R.string.info_icon_ex_desc))
+                Icon(painterResource(sharedR.drawable.ic_info), stringResource(R.string.info_icon_ex_desc))
             }
             if (supersetWith != null) {
                 Text(
@@ -624,8 +669,7 @@ fun ExercisePage(
         }
         GroupedCard(Modifier.fillMaxWidth()) {
             subCard {
-                Text(stringResource(R.string.rest) + // FIXME: loose string
-                        ": ${exerciseRest}s", Modifier.align(Alignment.Start))
+                Text(stringResource(R.string.rest_seconds, exerciseRest), Modifier.align(Alignment.Start))
 
                 // if barbell, allow to add barbell weight (used for volume)
                 AnimatedVisibility(
@@ -646,7 +690,7 @@ fun ExercisePage(
                 }
 
                 if (trackingResult != null && trackingResult.detectedReps > 0) {
-                    SetTrackingChart(trackingResult)
+                    SetTrackingChart(trackingResult, imperialSystem)
                 }
 
             }
@@ -818,28 +862,40 @@ fun ExercisePage(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            var recordsToShow by remember { mutableIntStateOf(2) }
+            // pager pages are not keyed: a page can show another exercise after one is removed
+            // or reordered, start from the first records again then
+            var recordsToShow by rememberSaveable(records.first().extExerciseId) { mutableIntStateOf(2) }
+            // the latest record of the current gym (the one suggestions are based on) goes first
+            val sortedRecords = remember(records, currentGymId) {
+                val latestOfGym = currentGymId?.let { id -> records.firstOrNull { it.gymId == id } }
+                if (latestOfGym == null) records else listOf(latestOfGym) + (records - latestOfGym)
+            }
 
             // TODO: should maybe become lazy
-            records.subList(0, min(records.size, recordsToShow)).forEach { record ->
-                HistoricRecord(
-                    record,
-                    imperialSystem,
-                    modifier = Modifier.padding(bottom = dimensionResource(R.dimen.card_space_between)),
-                    onRecordRowClick = { reps, weight ->
-                        updateBottomBar(
-                            reps,
-                            maybeKgToLb(
-                                weight,
-                                imperialSystem
+            sortedRecords.subList(0, min(sortedRecords.size, recordsToShow)).forEach { record ->
+                // keyed, so that what a card remembers follows its record when the order changes
+                key(record.recordId) {
+                    HistoricRecord(
+                        record,
+                        imperialSystem,
+                        // only tag records when gyms are in use
+                        gymName = record.gymId?.let { gymNames[it] },
+                        showGym = gymNames.isNotEmpty(),
+                        isCurrentGym = currentGymId != null && record.gymId == currentGymId,
+                        modifier = Modifier.padding(bottom = dimensionResource(R.dimen.card_space_between)),
+                        onRecordRowClick = { reps, weight ->
+                            updateBottomBar(
+                                reps,
+                                maybeKgToLb(
+                                    weight,
+                                    imperialSystem
+                                )
                             )
-                        )
-                    }
-                )
+                        }
+                    )
+                }
             }
-            // FIXME: works initially, but at some point tapping it doesn't work
-            //  and no more records are shown. This happens if records are odd
-            if (recordsToShow < records.size) {
+            if (recordsToShow < sortedRecords.size) {
                 TextButton(
                     onClick = { recordsToShow += 2 },
                     modifier = Modifier.align(CenterHorizontally)
@@ -918,7 +974,7 @@ fun SuggestModificationCard(
                     )
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon)
                     )
                 }
@@ -1020,7 +1076,7 @@ fun SuggestBodyweightUpdate(
                     )
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon)
                     )
                 }
@@ -1059,17 +1115,34 @@ fun HistoricRecord(
     record: ExerciseRecordAndEquipment,
     imperialSystem: Boolean,
     modifier: Modifier = Modifier,
+    gymName: String? = null,
+    // whether to tell the gym of the record, i.e., the user has gyms
+    showGym: Boolean = gymName != null,
+    // records of the gym of the current workout are highlighted
+    isCurrentGym: Boolean = false,
     onRecordRowClick: (Int, Float) -> Unit = { _, _ -> }
 ) {
-    Card(modifier.fillMaxWidth()) {
+    Card(
+        modifier.fillMaxWidth(),
+        colors = if (isCurrentGym) CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ) else CardDefaults.cardColors()
+    ) {
         Column(Modifier.padding(dimensionResource(R.dimen.card_inner_padding))) {
             val formatter = DateTimeFormatter.ofPattern("d MMM (yy)")
-            val daysAgo = remember { ChronoUnit.DAYS.between(record.date, ZonedDateTime.now()) }
+            val daysAgo = remember(record.date) { ChronoUnit.DAYS.between(record.date, ZonedDateTime.now()) }
             Text(
                 record.date.format(formatter) + pluralStringResource(R.plurals.days_ago, daysAgo.toInt(), daysAgo.toInt()),
                 style = MaterialTheme.typography.titleMedium,
                 fontStyle = FontStyle.Italic
             )
+            if (showGym) {
+                GymBadge(
+                    gymName = gymName,
+                    isCurrentGym = isCurrentGym,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
             if (record.equipment == Equipment.BARBELL) {
                 val barbellTypeRes = remember {
                     record.barbellTypeResKey.takeIf { it.isNotEmpty() }?.let { resKey ->
@@ -1113,7 +1186,7 @@ fun HistoricRecord(
                             Text((index + 1 - warmupSets).toString())
                         } else if (record.setTypes?.getOrNull(index) == SetType.AWESOME) {
                             Icon(
-                                Icons.Default.AutoAwesome,
+                                painterResource(sharedR.drawable.ic_auto_awesome),
                                 stringResource(SetType.AWESOME.displayRes)
                             )
                         } else {
@@ -1213,28 +1286,28 @@ fun ExerciseSettingsMenu(
         contents = buildList {
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Edit,
+                    icon = sharedR.drawable.ic_edit,
                     label = stringResource(R.string.replace_exercise),
                     onClick = changeExercise
                 )
             )
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Delete,
+                    icon = sharedR.drawable.ic_delete,
                     label = stringResource(R.string.skip_exercise_this_workout_only),
                     onClick = removeExercise
                 )
             )
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Add,
+                    icon = sharedR.drawable.ic_add,
                     label = stringResource(R.string.add_another_exercise),
                     onClick = addExercise
                 )
             )
             add(
                 IconAndLabel(
-                    icon = Icons.Outlined.Timeline,
+                    icon = sharedR.drawable.ic_timeline,
                     label = stringResource(R.string.view_exercise_history_and_stats),
                     onClick = viewStatistics
                 )
@@ -1242,7 +1315,7 @@ fun ExerciseSettingsMenu(
             if (mediaControlsDismissed) {
                 add(
                     IconAndLabel(
-                        icon = Icons.Outlined.PlayArrow,
+                        icon = sharedR.drawable.ic_play_arrow_filled,
                         label = stringResource(R.string.show_media_controls),
                         onClick = showMediaControls
                     )
@@ -1327,16 +1400,18 @@ fun BarbellSelector(
                         text = { Text(optionText) },
                         leadingIcon = {
                             Icon(
-                                imageVector = if (option == BarbellType.OTHER)
-                                    Icons.Rounded.Edit
-                                else
-                                    Icons.Rounded.FitnessCenter,
+                                painter = painterResource(
+                                    if (option == BarbellType.OTHER)
+                                        sharedR.drawable.ic_edit
+                                    else
+                                        sharedR.drawable.ic_fitness_center
+                                ),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                         },
                         trailingContent = if (isSelected) {
-                            { Icon(Icons.Default.CheckCircle, contentDescription = null) }
+                            { Icon(painterResource(sharedR.drawable.ic_check_circle_filled), contentDescription = null) }
                         } else null,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -1439,7 +1514,7 @@ fun WorkoutRepsWeightRow(
                     if (setType == SetType.NORMAL) {
                         Text((setCount + 1 - totalWarmupSets).toString())
                     } else if (setType == SetType.AWESOME) {
-                        Icon(setType.icon, null)
+                        Icon(painterResource(setType.icon), null)
                     } else {
                         Text(stringResource(setType.displayRes).first().uppercase())
                     }
@@ -1456,7 +1531,7 @@ fun WorkoutRepsWeightRow(
                         text = { Text(stringResource(type.displayRes)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = type.icon,
+                                painter = painterResource(type.icon),
                                 contentDescription = null
                             )
                         },
@@ -1468,7 +1543,7 @@ fun WorkoutRepsWeightRow(
                         selected = type == setType,
                         trailingContent = if (type == setType) {
                             {
-                                Icon(Icons.Default.CheckCircle, contentDescription = null)
+                                Icon(painterResource(sharedR.drawable.ic_check_circle_filled), contentDescription = null)
                             }
                         } else null,
                         shapes = MenuDefaults.itemShape(menuIndex, SetType.visibleEntries.size)
@@ -1488,7 +1563,7 @@ fun WorkoutRepsWeightRow(
                 placeholder = Placeholder(16.sp, 16.sp, PlaceholderVerticalAlign.Center)
             ) {
                 Icon(
-                    imageVector = Icons.Default.AutoAwesome,
+                    painter = painterResource(sharedR.drawable.ic_auto_awesome),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = textColor
@@ -1593,7 +1668,7 @@ fun WorkoutOverviewListItem(
                 )
                 if (selected) {
                     Icon(
-                        Icons.Default.CheckCircle,
+                        painterResource(sharedR.drawable.ic_check_circle_filled),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -1674,7 +1749,7 @@ fun LazyListScope.exercisesOverviewItems(
                     modifier = Modifier.padding(8.dp)
                 ) {
                     Icon(
-                        Icons.Default.DoneAll,
+                        painterResource(sharedR.drawable.ic_done_all),
                         contentDescription = null,
                         tint = if (selected)
                             MaterialTheme.colorScheme.onSecondaryContainer
@@ -1705,21 +1780,26 @@ fun LazyListScope.exercisesOverviewItems(
 @Composable
 private fun SetTrackingChart(
     result: TrackingResult,
+    imperialSystem: Boolean,
     baseShape: CornerBasedShape = MaterialTheme.shapes.small,
     baseColor: Color = MaterialTheme.colorScheme.secondary,
     thickness: Dp = 25.dp,
     columnCollectionSpacing: Dp = 4.dp,
 ) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(result) {
-        val romValues = result.repMetrics.map { it.rangeOfMotionM * 100.0 }
+    LaunchedEffect(result, imperialSystem) {
+        // no reps were detected: the chart throws if a series is empty
+        if (result.repMetrics.isEmpty()) return@LaunchedEffect
+        val romValues = result.repMetrics.map { metersToCmOrIn(it.rangeOfMotionM, imperialSystem) }
         val durationValues = result.repMetrics.map { (it.concentricMs + it.eccentricMs) }
         modelProducer.runTransaction {
             columnSeries { series(romValues) }
             lineSeries { series(durationValues) }
         }
     }
-    val cmString = stringResource(R.string.centimeters_short)
+    val cmString = stringResource(
+        if (imperialSystem) sharedR.string.inches_short else R.string.centimeters_short
+    )
     val msString = stringResource(R.string.milliseconds_short)
     val repFormatter = CartesianValueFormatter { _, x, _ -> "R${(x.toInt() + 1)}" }
     val romFormatter = CartesianValueFormatter { _, y, _ -> "${"%.0f".format(y)}$cmString" }
@@ -1744,8 +1824,10 @@ private fun SetTrackingChart(
                         MaterialTheme.colorScheme.secondary,
                         MaterialTheme.shapes.extraSmall
                     ))
-                // TODO: convert cm to in when imperial?
-                Text(stringResource(R.string.rom_cm), style = MaterialTheme.typography.labelSmall)
+                Text(
+                    stringResource(if (imperialSystem) sharedR.string.rom_in else sharedR.string.rom_cm),
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier

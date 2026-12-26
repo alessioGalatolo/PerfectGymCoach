@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,17 +20,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Timer
 import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,8 +38,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.Dialog
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
@@ -57,127 +54,149 @@ import androidx.wear.compose.material3.Text
 import agdesigns.elevatefitness.presentation.screens.common.rememberAccumulatedRotaryBehavior
 import agdesigns.elevatefitness.presentation.screens.common.ControlButtonRow
 import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
+import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
+import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
+import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 
 @Composable
 fun EndWorkoutPage(
     contentPadding: PaddingValues,
     ambientMode: AmbientMode,
-    lastIntensity: Float?,
     workoutTime: String?,
     heartRate: Int?,
     calories: Double?,
-    endWorkout: (Float) -> Unit,
+    endWorkout: () -> Unit,
     terminate: () -> Unit
 ) {
-    var endedWorkout by remember { mutableStateOf(false) }
-    var workoutIntensity by remember { mutableFloatStateOf(0.5f) }
-    val haptics = LocalHapticFeedback.current
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester, endedWorkout) {
-        if (endedWorkout) {
-            focusRequester.requestFocus()
-        }
-    }
-    if (!endedWorkout) {
-        PlayerLayout(
-            mediaDisplay = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    if (workoutTime != null) {
-                        val tabularTextStyle = MaterialTheme.typography.labelSmall.copy(
-                            fontFeatureSettings = "tnum"
+    PlayerLayout(
+        mediaDisplay = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (workoutTime != null) {
+                    val tabularTextStyle = MaterialTheme.typography.labelSmall.copy(
+                        fontFeatureSettings = "tnum"
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_timer),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
                         )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.Timer,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                if (ambientMode is AmbientMode.Interactive)
-                                    workoutTime // this is "mm:ss"
-                                else
-                                    "${workoutTime.split(":").getOrNull(0) ?: "--"}:--",
-                                style = tabularTextStyle
-                            )
-                        }
-                    }
-
-                    if (heartRate != null || calories != null) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        ) {
-                            HeartRate(
-                                heartRate,
-                                ambientMode
-                            )
-                            if (calories != null) {
-                                Text(
-                                    "🔥 ${stringResource(R.string.kcal_value, calories.roundToInt())}",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        }
+                        Text(
+                            if (ambientMode is AmbientMode.Interactive)
+                                workoutTime // this is "mm:ss"
+                            else
+                                "${workoutTime.split(":").getOrNull(0) ?: "--"}:--",
+                            style = tabularTextStyle
+                        )
                     }
                 }
-            },
-            controlButtons = {
-                Text(
-                    stringResource(R.string.end_workout),
-                    style = MaterialTheme.typography.numeralExtraSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontStyle = FontStyle.Italic,
-                    textAlign = TextAlign.Center,
-                )
-            },
-            buttons = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(onClick = terminate) {
-                        Icon(
-                            Icons.Default.Close,
-                            stringResource(R.string.close)
-                        )
-//                        Spacer(Modifier.width(4.dp))
-//                        Text(stringResource(R.string.close))
-                    }
-                    FilledTonalIconButton(
-                        shapes = IconButtonDefaults.animatedShapes(
-                            shape = MaterialTheme.shapes.small,
-                            pressedShape = MaterialTheme.shapes.extraLarge
-                        ),
-                        onClick = { endedWorkout = true },
-                        modifier = Modifier
-                            .height(IconButtonDefaults.DefaultButtonSize)
-                            .width(IconButtonDefaults.DefaultButtonSize.times(1.5f))
+
+                if (heartRate != null || calories != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 4.dp)
                     ) {
-                        Row {
-                            Icon(
-                                Icons.Default.Done,
-                                stringResource(R.string.end_workout)
+                        HeartRate(
+                            heartRate,
+                            ambientMode
+                        )
+                        if (calories != null) {
+                            Text(
+                                "🔥 ${stringResource(R.string.kcal_value, calories.roundToInt())}",
+                                style = MaterialTheme.typography.labelSmall
                             )
                         }
                     }
                 }
             }
-        )
-    } else {
+        },
+        controlButtons = {
+            Text(
+                stringResource(R.string.end_workout),
+                style = MaterialTheme.typography.numeralExtraSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontStyle = FontStyle.Italic,
+                textAlign = TextAlign.Center,
+            )
+        },
+        buttons = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(onClick = terminate) {
+                    Icon(
+                        painterResource(sharedR.drawable.ic_close),
+                        stringResource(R.string.close)
+                    )
+//                        Spacer(Modifier.width(4.dp))
+//                        Text(stringResource(R.string.close))
+                }
+                FilledTonalIconButton(
+                    shapes = IconButtonDefaults.animatedShapes(
+                        shape = MaterialTheme.shapes.small,
+                        pressedShape = MaterialTheme.shapes.extraLarge
+                    ),
+                    onClick = endWorkout,
+                    modifier = Modifier
+                        .height(IconButtonDefaults.DefaultButtonSize)
+                        .width(IconButtonDefaults.DefaultButtonSize.times(1.5f))
+                ) {
+                    Row {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_check),
+                            stringResource(R.string.end_workout)
+                        )
+                    }
+                }
+            }
+        }
+    )
+
+}
+
+/**
+ * Asks how intense the workout was (rotary input on the outer ring) before ending it.
+ * Swiping the dialog away cancels the end of the workout.
+ */
+@Composable
+fun WorkoutIntensityDialog(
+    visible: Boolean,
+    ambientMode: AmbientMode,
+    lastIntensity: Float?,
+    onDismissRequest: () -> Unit,
+    onConfirm: (Float) -> Unit,
+) {
+    Dialog(
+        visible = visible,
+        onDismissRequest = onDismissRequest,
+    ) {
+        // the dialog content is only composed while shown, so this restarts from 0.5 every time
+        var workoutIntensity by remember { mutableFloatStateOf(0.5f) }
+        val haptics = LocalHapticFeedback.current
+        // Focus is handled by the hierarchical focus groups, see requestFocusOnHierarchyActive
+        // below: no manual requestFocus() calls
+        val focusRequester = remember { FocusRequester() }
+        val confirmAction = rememberOneHandedAction()
+        val confirmInteractionSource = remember { MutableInteractionSource() }
+        val confirmLabel = stringResource(R.string.end_workout)
+        val onConfirmClick = { onConfirm(workoutIntensity) }
         CircularProgressIndicator(
             progress = { workoutIntensity },
             startAngle = 100f,
             endAngle = 80f,
             strokeWidth = CircularProgressIndicatorDefaults.smallStrokeWidth,
             modifier = Modifier
+                .requestFocusOnHierarchyActive()
                 .rotaryScrollable(  // TODO: what about devices without rotary?
                     rememberAccumulatedRotaryBehavior { value ->
                         val delta = if (value > 0) 1 else -1
@@ -233,7 +252,13 @@ fun EndWorkoutPage(
                                 modifier = Modifier
                                     .align(Alignment.Center)
                                     .height(IconButtonDefaults.DefaultButtonSize * 1.2f)
-                                    .width(IconButtonDefaults.DefaultButtonSize),
+                                    .width(IconButtonDefaults.DefaultButtonSize)
+                                    .oneHandedAction(
+                                        confirmAction,
+                                        label = confirmLabel,
+                                        interactionSource = confirmInteractionSource,
+                                        onGesture = onConfirmClick
+                                    ),
                                 shapes = IconButtonDefaults.animatedShapes(),
                                 colors = if (ambientMode is AmbientMode.Ambient)
                                     IconButtonDefaults.outlinedIconButtonColors()
@@ -241,9 +266,12 @@ fun EndWorkoutPage(
                                     IconButtonDefaults.iconButtonColors(
                                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                                     ),
-                                onClick = { endWorkout(workoutIntensity) },
+                                interactionSource = confirmInteractionSource,
+                                onClick = onConfirmClick,
                             ) {
-                                Icon(Icons.Default.Done, "")
+                                OneHandedActionIndicator(confirmAction) {
+                                    Icon(painterResource(sharedR.drawable.ic_check), confirmLabel)
+                                }
                             }
                         },
                         rightButton = {}
@@ -253,7 +281,6 @@ fun EndWorkoutPage(
         }
     }
 }
-
 
 @Composable
 fun HeartRate(
@@ -283,7 +310,7 @@ fun HeartRate(
                 modifier = Modifier.size(16.dp)
             ) {
                 Icon(
-                    Icons.Filled.Favorite,
+                    painterResource(sharedR.drawable.ic_favorite_filled),
                     contentDescription = null,
                     modifier = Modifier.size(if (ambientMode is AmbientMode.Interactive) size.dp else 12.dp),
                     tint = MaterialTheme.colorScheme.error

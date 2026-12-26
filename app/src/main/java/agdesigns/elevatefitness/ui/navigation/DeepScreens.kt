@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanDifficulty
@@ -9,6 +10,9 @@ import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.screens.add_exercise.AddExerciseDialog
 import agdesigns.elevatefitness.ui.screens.create_exercise.CreateExerciseDialog
+import agdesigns.elevatefitness.ui.screens.gym.EditGym
+import agdesigns.elevatefitness.ui.screens.gym.GymsMap
+import agdesigns.elevatefitness.ui.screens.gym.PickGymLocation
 import agdesigns.elevatefitness.ui.screens.plans.AddWorkoutPlan
 import agdesigns.elevatefitness.ui.screens.plans.ReceivePlanScreen
 import agdesigns.elevatefitness.ui.screens.plans.ArchivedPlans
@@ -17,6 +21,8 @@ import agdesigns.elevatefitness.ui.screens.plans.CustomizePlanGeneration
 import agdesigns.elevatefitness.ui.screens.plans.CustomizePlanViewModel
 import agdesigns.elevatefitness.ui.screens.plans.ExcludeExercisesScreen
 import agdesigns.elevatefitness.ui.screens.plans.ViewGeneratedPlan
+import agdesigns.elevatefitness.ui.screens.profile.ProfilePage
+import agdesigns.elevatefitness.ui.screens.profile.ProfilePageScreen
 import agdesigns.elevatefitness.ui.screens.program_exercises.AddProgramExercise
 import agdesigns.elevatefitness.ui.screens.programs.AddProgram
 import agdesigns.elevatefitness.ui.screens.statistics.ExerciseStats
@@ -24,26 +30,27 @@ import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesByMuscle
 import agdesigns.elevatefitness.ui.screens.view_exercises.ViewExercises
 import agdesigns.elevatefitness.ui.screens.workout_recap.WorkoutRecap
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import kotlinx.serialization.Serializable
 
 // dummy destination for deep links that don't actually navigate anywhere,
 // but just bring the app to the foreground
 data object NoDestination: Route
 
+@Serializable
 data class AddProgramDestination(
     val planId: Long,
     val openDialogNow: Boolean = false
-): TopLevelRoute
+): TopLevelRoute, SavedRoute
 
+@Serializable
 data class AddWorkoutPlanDestination(
     val openDialogNow: Boolean = false,
-): Route
+): SavedRoute
 
 
 data object CustomizePlanGenerationDestination: Route
@@ -56,10 +63,11 @@ data class ExcludeExercisesDestination(
     val excludedIds: List<Long> = emptyList()
 ): Route
 
+@Serializable
 data class AddProgramExerciseDestination(
     val programName: String,
     val programId: Long
-): TopLevelRoute
+): TopLevelRoute, SavedRoute
 
 /** Where [ExerciseStatsDestination] is shown on wide layouts, depends on where it's opened from */
 enum class ExerciseStatsPane {
@@ -71,11 +79,13 @@ enum class ExerciseStatsPane {
     HistoryExtra,
 }
 
+@Serializable
 data class ExerciseStatsDestination(
     val exerciseId: Long,
     val pane: ExerciseStatsPane = ExerciseStatsPane.None,
-): Route
+): SavedRoute
 
+@Serializable
 data class ViewExercisesDestination(
     val programId: Long = 0L,
     val workoutId: Long = 0L,
@@ -84,7 +94,7 @@ data class ViewExercisesDestination(
     val focusSearch: Boolean = false,
     val programName: String = "",
     val returnAfterAdding: Boolean = false
-): Route
+): SavedRoute
 
 data class AddExerciseDialogDestination(
     val previewExercise: Exercise,
@@ -105,13 +115,42 @@ data class CreateExerciseDialogDestination(
     val filterEquipment: Equipment? = null,
 ): Route
 
+/**
+ * Creates (gymId 0, optionally pre-filled with [name]) or edits a gym. With [resultOwner] the id of
+ * the saved gym is set in [savedGymKey] of that owner, e.g., to select it for a workout.
+ */
+data class EditGymDestination(
+    val gymId: Long = 0L,
+    val name: String = "",
+    val resultOwner: String? = null,
+): Route {
+    companion object {
+        fun savedGymKey(owner: String) = ResultKey<Long>("savedGym:$owner")
+    }
+}
+
+/** Map of the gyms with a saved location. */
+@Serializable
+data object GymsMapDestination: SavedRoute
+
+/** Picks a gym's location on a map, starting from the given one (if any). */
+data class PickGymLocationDestination(
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+): Route {
+    companion object {
+        val PICKED_LOCATION_KEY = ResultKey<Pair<Double, Double>>("pickedGymLocation")
+    }
+}
+
+@Serializable
 data class ExercisesByMuscleDestination(
     val programName: String = "",
     val programId: Long = 0,
     val workoutId: Long = 0,
     val returnAfterAdding: Boolean = false,
     val insertAtPosition: Int? = null,
-): Route
+): SavedRoute
 
 data class ViewGeneratedPlanDestination(
     val goalChoice: WorkoutPlanGoal,
@@ -121,21 +160,30 @@ data class ViewGeneratedPlanDestination(
     val customMuscleDays: List<List<Int>> = emptyList(),
 ): Route
 
-data object ArchivedPlansDestination: Route
+@Serializable
+data object ArchivedPlansDestination: SavedRoute
 
 data class ReceivePlanDestination(
     val sharedText: String
 ): Route
 
+/** A page of the "You" tab, shares the view model of the tab */
+@Serializable
+data class ProfilePageDestination(
+    val page: ProfilePage
+): SavedRoute
+
+@Serializable
 data class WorkoutRecapDestination(
     val workoutId: Long
-): Route
+): SavedRoute
 
 // Scene key objects that separate different list-detail flows, preventing the strategy from
 // grouping entries from unrelated flows when multiple top-level stacks are active.
 internal object HistoryDetailSceneKey
 internal object ProgramDetailSceneKey
 internal object StatisticsDetailSceneKey
+internal object ProfileDetailSceneKey
 
 // Custom metadata key added to every detailPane entry. The SceneStrategy wrapper in RootGraph
 // reads this to decide whether to activate the two-pane layout at all, so that a listPane shown
@@ -154,8 +202,7 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             sceneKey = ProgramDetailSceneKey,
             detailPlaceholder = {
                 EmptyScreenInfo(
-                    Icons.Default.Description,
-                    R.string.no_programs_selected,
+                    sharedR.drawable.ic_description,
                     titleRes = R.string.no_programs_selected,
                     subtitleRes = R.string.no_programs_selected_info
                 )
@@ -267,6 +314,24 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
                 filterEquipment = it.filterEquipment
             )
         }
+        entry<EditGymDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
+            EditGym(
+                navigator = navigator,
+                gymId = it.gymId,
+                initialName = it.name,
+                resultOwner = it.resultOwner
+            )
+        }
+        entry<GymsMapDestination>(metadata = SlideTransition) {
+            GymsMap(navigator = navigator)
+        }
+        entry<PickGymLocationDestination>(metadata = FullscreenDialogTransition + FullscreenDialog) {
+            PickGymLocation(
+                navigator = navigator,
+                latitude = it.latitude,
+                longitude = it.longitude
+            )
+        }
         entry<ExercisesByMuscleDestination>(
             // Opened from the AddProgramExercise FAB through a container transform
             metadata = ContainerTransformTransition + ListDetailSceneStrategy.extraPane(sceneKey = ProgramDetailSceneKey)
@@ -300,6 +365,16 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             ReceivePlanScreen(
                 navigator = navigator,
                 sharedText = it.sharedText
+            )
+        }
+        entry<ProfilePageDestination>(
+            metadata = SlideTransition
+                    + ListDetailSceneStrategy.detailPane(sceneKey = ProfileDetailSceneKey)
+                    + mapOf(DETAIL_PANE_METADATA_KEY to true)
+        ) {
+            ProfilePageScreen(
+                page = it.page,
+                navigator = navigator
             )
         }
         entry<WorkoutRecapDestination>(

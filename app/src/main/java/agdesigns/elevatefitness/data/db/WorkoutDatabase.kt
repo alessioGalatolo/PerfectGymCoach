@@ -17,6 +17,10 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.dao.WorkoutProgramDao
 import agdesigns.elevatefitness.data.db.dao.WorkoutRecordDao
 import agdesigns.elevatefitness.data.db.dao.WorkoutAchievementDao
+import agdesigns.elevatefitness.data.db.dao.BodyWeightDao
+import agdesigns.elevatefitness.data.db.dao.GymDao
+import agdesigns.elevatefitness.data.db.entity.BodyWeight
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievement
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseRecordSetTypes
 import agdesigns.elevatefitness.shared.SetType
@@ -24,9 +28,13 @@ import agdesigns.elevatefitness.data.db.entity.UpdateProgramExerciseSetTypes
 import agdesigns.elevatefitness.data.db.entity.WorkoutExerciseUpdateSetTypes
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.data.db.entity.getVariation
+import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.getLocalizedString
+import agdesigns.elevatefitness.utils.isTwoLoadExercise
 import android.content.Context
 import android.util.Log
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.room.Database
@@ -52,9 +60,11 @@ import java.util.Locale
         WorkoutRecord::class,
         WorkoutExercise::class,
         Exercise::class,
-        WorkoutAchievement::class
+        WorkoutAchievement::class,
+        Gym::class,
+        BodyWeight::class
     ],
-    version = 16,
+    version = 21,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -67,6 +77,8 @@ abstract class WorkoutDatabase: RoomDatabase() {
     abstract val exerciseDao: ExerciseDao
     abstract val workoutExerciseDao: WorkoutExerciseDao
     abstract val workoutAchievementDao: WorkoutAchievementDao
+    abstract val gymDao: GymDao
+    abstract val bodyWeightDao: BodyWeightDao
 
     companion object {
 
@@ -97,23 +109,7 @@ abstract class WorkoutDatabase: RoomDatabase() {
                         // would insert every exercise a second time
                         checkAndPerformDataMigration(context, freshlyCreated)
                     }
-                }).addMigrations(
-                    MIGRATION_1_2,
-                    MIGRATION_2_3,
-                    MIGRATION_3_4,
-                    MIGRATION_4_5,
-                    MIGRATION_5_6,
-                    MIGRATION_6_7,
-                    MIGRATION_7_8,
-                    MIGRATION_8_9,
-                    MIGRATION_9_10,
-                    MIGRATION_10_11,
-                    MIGRATION_11_12,
-                    MIGRATION_12_13,
-                    MIGRATION_13_14,
-                    MIGRATION_14_15,
-                    MIGRATION_15_16
-                )
+                }).addMigrations(*ALL_MIGRATIONS)
                     .build()
                     .also { instance = it }
             }
@@ -136,6 +132,56 @@ abstract class WorkoutDatabase: RoomDatabase() {
         }
     }
 }
+
+// English names of built-in exercises before they were renamed, so that the oldest databases,
+// which only stored the name, still find their exercise (see migrateExercises1To2)
+internal val LEGACY_EXERCISE_NAMES: Map<String, String> = mapOf(
+    "Cable hip thrust" to "exercise_cable_hip_abduction_name",
+    "Machine Triceps extension" to "exercise_machine_triceps_extension_name",
+    "Chin up" to "exercise_chinup_name",
+    "Pull up" to "exercise_pullup_name",
+    "Wide grip pull up" to "exercise_wide_grip_pullup_name",
+    "Push up" to "exercise_push_up_name",
+    "Diamond push up" to "exercise_diamond_push_up_name",
+    "Parallel arms push up" to "exercise_parallel_arms_push_up_name",
+    "Handstand push ups" to "exercise_handstand_pushups_name",
+    "Muscle up" to "exercise_muscleup_name",
+    "Sit ups" to "exercise_sit_ups_name",
+    "Bodyweight step ups" to "exercise_bodyweight_step_ups_name",
+    "Dumbbell step ups" to "exercise_dumbbell_step_ups_name",
+    "Close grip bench press" to "exercise_close_grip_bench_press_name",
+    "Close grip dumbbell bench press" to "exercise_close_grip_dumbbell_bench_press_name",
+    "Dumbbell lunges" to "exercise_dumbbell_lunges_name",
+    "Dumbbell triceps extensions" to "exercise_dumbbell_triceps_extensions_name",
+    "Rope climbing" to "exercise_rope_climb_name",
+    "Upright cable row" to "exercise_cable_upright_row_name",
+    "Upright dumbbell row" to "exercise_upright_dumbbell_row_name"
+)
+
+// every schema migration, in order. Also used by the migration tests
+val ALL_MIGRATIONS: Array<Migration>
+    get() = arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+        MIGRATION_6_7,
+        MIGRATION_7_8,
+        MIGRATION_8_9,
+        MIGRATION_9_10,
+        MIGRATION_10_11,
+        MIGRATION_11_12,
+        MIGRATION_12_13,
+        MIGRATION_13_14,
+        MIGRATION_14_15,
+        MIGRATION_15_16,
+        MIGRATION_16_17,
+        MIGRATION_17_18,
+        MIGRATION_18_19,
+        MIGRATION_19_20,
+        MIGRATION_20_21
+    )
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -294,8 +340,54 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
     }
 }
 
+/**
+ * The app built with schema 13 (and the first builds with 14, versionCode 29) declared
+ * Exercise.suggestOnlyIfPerformed with DEFAULT false, while the schema and MIGRATION_12_13 use
+ * DEFAULT 0: Room refuses such a table after migrating. Databases created by those builds get the
+ * table rebuilt with the right default, keeping every row and id. The Exercise table is the same
+ * in schemas 14 and 15. Room only turns foreign keys on after the migrations, so dropping the old
+ * table does not touch the tables referencing it.
+ */
+private fun SupportSQLiteDatabase.fixSuggestOnlyIfPerformedDefault() {
+    val hasBadDefault = query("PRAGMA table_info(`Exercise`)").use { cursor ->
+        val nameIndex = cursor.getColumnIndexOrThrow("name")
+        val defaultIndex = cursor.getColumnIndexOrThrow("dflt_value")
+        var bad = false
+        while (cursor.moveToNext()) {
+            if (cursor.getString(nameIndex) == "suggestOnlyIfPerformed")
+                bad = cursor.getString(defaultIndex)?.equals("false", ignoreCase = true) == true
+        }
+        bad
+    }
+    if (!hasBadDefault) return
+    val columns = "`exerciseId`, `name`, `nameResKey`, `equipment`, `primaryMuscle`, " +
+        "`secondaryMuscles`, `image`, `imageResKey`, `description`, `descriptionResKey`, " +
+        "`difficulty`, `probability`, `variations`, `variationsResKeys`, `userDefined`, " +
+        "`needsMigration`, `isDurationBased`, `wearRepTrackable`, `firstPhase`, " +
+        "`healthExerciseSegmentType`, `muscleRegion`, `suggestOnlyIfPerformed`"
+    execSQL(
+        "CREATE TABLE `Exercise_new` (`exerciseId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        "`name` TEXT NOT NULL, `nameResKey` TEXT NOT NULL DEFAULT '', `equipment` TEXT NOT NULL, " +
+        "`primaryMuscle` TEXT NOT NULL, `secondaryMuscles` TEXT NOT NULL, `image` INTEGER NOT NULL, " +
+        "`imageResKey` TEXT NOT NULL DEFAULT 'finish_workout', `description` TEXT NOT NULL, " +
+        "`descriptionResKey` TEXT NOT NULL DEFAULT 'description_not_available', " +
+        "`difficulty` TEXT NOT NULL, `probability` REAL NOT NULL, `variations` TEXT NOT NULL, " +
+        "`variationsResKeys` TEXT NOT NULL DEFAULT '', `userDefined` INTEGER NOT NULL DEFAULT 0, " +
+        "`needsMigration` INTEGER NOT NULL DEFAULT 1, `isDurationBased` INTEGER NOT NULL DEFAULT 0, " +
+        "`wearRepTrackable` TEXT NOT NULL DEFAULT 'NOT_TRACKABLE', " +
+        "`firstPhase` TEXT NOT NULL DEFAULT 'AGAINST_GRAVITY', " +
+        "`healthExerciseSegmentType` INTEGER NOT NULL DEFAULT 38, " +
+        "`muscleRegion` TEXT NOT NULL DEFAULT 'PRIMARY', " +
+        "`suggestOnlyIfPerformed` INTEGER NOT NULL DEFAULT 0)"
+    )
+    execSQL("INSERT INTO `Exercise_new` ($columns) SELECT $columns FROM `Exercise`")
+    execSQL("DROP TABLE `Exercise`")
+    execSQL("ALTER TABLE `Exercise_new` RENAME TO `Exercise`")
+}
+
 val MIGRATION_14_15 = object : Migration(14, 15) {
     override fun migrate(db: SupportSQLiteDatabase) {
+        db.fixSuggestOnlyIfPerformedDefault()
         // Muscle.LEGS was split into GLUTES, HAMSTRINGS and QUADRICEPS, but rows created before
         // the split (user-defined exercises, old backups) still reference it and crash on read.
         // Those rows also store secondaryMuscles as ordinals of the old enum:
@@ -333,8 +425,58 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
     }
 }
 
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // on-device AI summary of generated plans
+        db.execSQL("ALTER TABLE `plan` ADD COLUMN `aiSummary` TEXT")
+    }
+}
 
-class ExerciseDataMigrator(private val context: Context) {
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // on-device AI recap of finished workouts
+        db.execSQL("ALTER TABLE `WorkoutRecord` ADD COLUMN `aiSummary` TEXT")
+    }
+}
+
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // goal and experience level a plan was generated with, used to regenerate its AI summary
+        db.execSQL("ALTER TABLE `plan` ADD COLUMN `generatedGoal` TEXT")
+        db.execSQL("ALTER TABLE `plan` ADD COLUMN `generatedDifficulty` TEXT")
+    }
+}
+
+val MIGRATION_19_20 = object : Migration(19, 20) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // gyms a workout can be tagged with, each with its own increments
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `Gym` (`gymId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`name` TEXT NOT NULL, `latitude` REAL, `longitude` REAL, " +
+            "`incrementBodyweight` REAL NOT NULL, `incrementBarbell` REAL NOT NULL, " +
+            "`incrementDumbbell` REAL NOT NULL, `incrementMachine` REAL NOT NULL, " +
+            "`incrementCable` REAL NOT NULL)"
+        )
+        db.execSQL("ALTER TABLE `WorkoutRecord` ADD COLUMN `extGymId` INTEGER")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_WorkoutRecord_extGymId` ON `WorkoutRecord` (`extGymId`)")
+    }
+}
+
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // history of the body weight, only the latest one was kept (in the preferences)
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `BodyWeight` (`bodyWeightId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`date` INTEGER NOT NULL, `weight` REAL NOT NULL, `hidden` INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_BodyWeight_date` ON `BodyWeight` (`date`)")
+    }
+}
+
+class ExerciseDataMigrator(
+    private val context: Context,
+    private val dataStore: DataStore<Preferences> = context.dataStore
+) {
     private val dbVersionKey = intPreferencesKey("Current db version")
 
     /**
@@ -342,20 +484,23 @@ class ExerciseDataMigrator(private val context: Context) {
      * older database is restored from a backup.
      */
     suspend fun requireDataMigrationFrom(dbVersion: Int) {
-        context.dataStore.edit {
+        dataStore.edit {
             val current = it[dbVersionKey] ?: 1
             it[dbVersionKey] = min(current, max(1, dbVersion))
         }
     }
 
+    /** Version of the last data migration done, 1 if none. */
+    suspend fun dataVersion(): Int = dataStore.data.map { it[dbVersionKey] ?: 1 }.first()
+
     suspend fun markUpToDate() {
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = LATEST_DATA_VERSION
         }
     }
 
     suspend fun migrateExerciseData(db: WorkoutDatabase) {
-        val dbVersion = context.dataStore.data.map {
+        val dbVersion = dataStore.data.map {
             it[dbVersionKey] ?: 1
         }.first()
         // migration already done
@@ -407,8 +552,18 @@ class ExerciseDataMigrator(private val context: Context) {
                 "Found db version $dbVersion, backfilling workout achievements"
             )
             db.backfillWorkoutAchievements()
-            context.dataStore.edit {
+            dataStore.edit {
                 it[dbVersionKey] = 16
+            }
+        }
+        if (dbVersion < 21) {
+            Log.d(
+                "ExerciseDataMigrator",
+                "Found db version $dbVersion, recomputing volume of workouts with two-load exercises"
+            )
+            db.recomputeTwoLoadWorkoutVolumes()
+            dataStore.edit {
+                it[dbVersionKey] = 21
             }
         }
     }
@@ -417,6 +572,9 @@ class ExerciseDataMigrator(private val context: Context) {
         // map exercise name to exercise
         val resolvedExercises: Map<String, Exercise> = INITIAL_EXERCISE_DATA.associateBy {
             context.getLocalizedString(it.nameResource, Locale.ENGLISH)
+        } + INITIAL_EXERCISE_DATA.associateBy { it.nameResKey }.let { byKey ->
+            // names that have been changed since
+            LEGACY_EXERCISE_NAMES.mapNotNull { (name, key) -> byKey[key]?.let { name to it } }
         }
         val variations: Map<String, String> = INITIAL_EXERCISE_DATA.flatMap { exercise ->
             exercise.variationsResKeys
@@ -490,7 +648,7 @@ class ExerciseDataMigrator(private val context: Context) {
             )
         }
         // migrate dataStore (not best place but works)
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = 2
         }
     }
@@ -515,7 +673,7 @@ class ExerciseDataMigrator(private val context: Context) {
                 dao.insert(new)
             }
         }
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = 5
         }
     }
@@ -573,7 +731,7 @@ class ExerciseDataMigrator(private val context: Context) {
                 )
             )
         }
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = 9
         }
     }
@@ -593,7 +751,7 @@ class ExerciseDataMigrator(private val context: Context) {
                 )
             )
         }
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = 11
         }
     }
@@ -611,7 +769,7 @@ class ExerciseDataMigrator(private val context: Context) {
                 )
             )
         }
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = 12
         }
     }
@@ -627,13 +785,29 @@ class ExerciseDataMigrator(private val context: Context) {
                 )
             )
         }
-        context.dataStore.edit {
+        dataStore.edit {
             it[dbVersionKey] = 13
         }
     }
 
     companion object {
         // version set by the last data migration, update when adding one
-        private const val LATEST_DATA_VERSION = 16
+        private const val LATEST_DATA_VERSION = 21
+    }
+}
+/**
+ * Two-load exercises (see [isTwoLoadExercise]) used to count their weight once: recompute the
+ * stored volume of the workouts that contain one, the same way it is computed when a workout
+ * finishes. Running it again changes nothing.
+ */
+suspend fun WorkoutDatabase.recomputeTwoLoadWorkoutVolumes() {
+    val recordsByWorkout = exerciseRecordDao.getAllRecordsWithEquipment().first()
+        .groupBy { it.extWorkoutId }
+    recordsByWorkout.forEach { (workoutId, records) ->
+        if (records.none { isTwoLoadExercise(it.nameResKey) }) return@forEach
+        val volume = records.sumOf {
+            computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey).toDouble()
+        }
+        workoutRecordDao.updateVolume(workoutId, volume)
     }
 }

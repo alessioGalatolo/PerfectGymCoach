@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import android.R.attr.checked
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -8,9 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
@@ -45,7 +44,7 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import kotlin.math.roundToInt
 
-data class IconAndLabel(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+data class IconAndLabel(@DrawableRes val icon: Int, val label: String, val onClick: () -> Unit)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IconsWithOverflow(
@@ -68,7 +67,7 @@ fun IconsWithOverflow(
                 state = rememberTooltipState(),
             ) {
                 IconButton(onClick = { expanded = true }) {
-                    Icon(Icons.Default.MoreVert, null)
+                    Icon(painterResource(sharedR.drawable.ic_more_vert), null)
                 }
             }
             DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -82,7 +81,7 @@ fun IconsWithOverflow(
                             text = { Text(item.label) },
                             leadingIcon = {
                                 Icon(
-                                    item.icon,
+                                    painterResource(item.icon),
                                     modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                                     contentDescription = null,
                                 )
@@ -108,7 +107,7 @@ fun IconsWithOverflow(
                     state = rememberTooltipState(),
                 ) {
                     IconButton(onClick = item.onClick) {
-                        Icon(item.icon, contentDescription = null)
+                        Icon(painterResource(item.icon), contentDescription = item.label)
                     }
                 }
             }.first().measure(constraints.copy(minWidth = 0))

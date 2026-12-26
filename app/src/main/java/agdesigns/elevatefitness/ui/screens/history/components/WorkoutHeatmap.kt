@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
 import agdesigns.elevatefitness.ui.screens.history.HeatmapWorkout
@@ -27,17 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.SentimentVerySatisfied
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -109,7 +100,7 @@ fun WorkoutHeatmap(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.GridView,
+                painter = painterResource(sharedR.drawable.ic_grid_view),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)
@@ -143,7 +134,7 @@ fun WorkoutHeatmap(
                     enabled = pagerState.currentPage < heatmap.lastIndex
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        painterResource(sharedR.drawable.ic_chevron_left),
                         contentDescription = stringResource(R.string.previous_year)
                     )
                 }
@@ -160,7 +151,7 @@ fun WorkoutHeatmap(
                     enabled = pagerState.currentPage > 0
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        painterResource(sharedR.drawable.ic_chevron_right),
                         contentDescription = stringResource(R.string.next_year)
                     )
                 }
@@ -196,8 +187,8 @@ fun WorkoutHeatmap(
                 ) {
                     if (selected != null && selected.workouts > 0) {
                         Icon(
-                            imageVector = achievementIcon(selected.workouts),
-                            contentDescription = stringResource(R.string.achievement_icon),
+                            painter = painterResource(achievementIcon(selected.workouts)),
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -218,7 +209,7 @@ fun WorkoutHeatmap(
                     if (selected != null) {
                         IconButton(onClick = { selectedWeek = null }) {
                             Icon(
-                                Icons.Default.Close,
+                                painterResource(sharedR.drawable.ic_close),
                                 contentDescription = stringResource(R.string.hide_week_details)
                             )
                         }
@@ -330,7 +321,7 @@ private fun WeekDetails(workouts: List<HeatmapWorkout>, onWorkoutClick: (Long) -
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Bedtime,
+                    painter = painterResource(sharedR.drawable.ic_bedtime),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -372,7 +363,7 @@ private fun WeekDetails(workouts: List<HeatmapWorkout>, onWorkoutClick: (Long) -
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    painter = painterResource(sharedR.drawable.ic_chevron_right),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -428,9 +419,9 @@ internal fun heatmapColor(level: Int): Color =
         (level - 1) / (HEATMAP_LEVELS - 1).toFloat()
     )
 
-private fun achievementIcon(workouts: Int): ImageVector = when {
-    workouts >= 5 -> Icons.Default.Whatshot
-    workouts >= 3 -> Icons.Default.RocketLaunch
-    workouts >= 2 -> Icons.Default.SelfImprovement
-    else -> Icons.Default.SentimentVerySatisfied
+private fun achievementIcon(workouts: Int): Int = when {
+    workouts >= 5 -> sharedR.drawable.ic_whatshot
+    workouts >= 3 -> sharedR.drawable.ic_rocket_launch
+    workouts >= 2 -> sharedR.drawable.ic_self_improvement
+    else -> sharedR.drawable.ic_sentiment_very_satisfied
 }

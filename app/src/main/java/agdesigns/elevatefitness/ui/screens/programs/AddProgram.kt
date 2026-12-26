@@ -1,11 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.programs
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +18,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgramRename
@@ -39,9 +39,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DriveFileRenameOutline
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -51,6 +48,14 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import agdesigns.elevatefitness.utils.PlanAiSummary
+import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
@@ -65,6 +70,11 @@ fun SharedTransitionScope.AddProgram(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(planId) {
         viewModel.onEvent(ProgramsEvent.InitProgramView(planId))
+    }
+    // the model can only be used in the foreground, so writing the summary may have failed before
+    LifecycleResumeEffect(planId) {
+        viewModel.onEvent(ProgramsEvent.EnsureAiSummary(planId))
+        onPauseOrDispose {}
     }
     val haptic = LocalHapticFeedback.current
 
@@ -129,7 +139,7 @@ fun SharedTransitionScope.AddProgram(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -143,7 +153,7 @@ fun SharedTransitionScope.AddProgram(
                 },
             ) {
                 Icon(
-                    Icons.Filled.Add,
+                    painterResource(sharedR.drawable.ic_add),
                     contentDescription = stringResource(R.string.add_program),
                     modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize)
                 )
@@ -152,8 +162,7 @@ fun SharedTransitionScope.AddProgram(
             if (state.programs.isEmpty()) {
                 // if you have no programs
                 EmptyScreenInfo(
-                    Icons.Default.Description,
-                    R.string.empty_no_programs,
+                    sharedR.drawable.ic_description,
                     titleRes = R.string.empty_no_programs,
                     subtitleRes = R.string.empty_home_program
                 )
@@ -162,6 +171,8 @@ fun SharedTransitionScope.AddProgram(
                 var isDragging by remember { mutableStateOf(false) }
                 val listState = rememberLazyListState()
                 val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+                    // only programs can be reordered (e.g. not the AI summary card)
+                    if (from.key !is Long || to.key !is Long) return@rememberReorderableLazyListState
                     val toIndex = state.programs.find { it.programId == to.key }!!.orderInWorkoutPlan
                     val fromIndex = state.programs.find { it.programId == from.key }!!.orderInWorkoutPlan
                     while (viewModel.reorderCompleted.tryReceive().isSuccess);
@@ -192,6 +203,21 @@ fun SharedTransitionScope.AddProgram(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = readableContentPadding(maxWidth, innerPadding)
                     ) {
+                        if (state.aiSummary != null || state.isGeneratingAiSummary) {
+                            item(key = "ai_summary") {
+                                PlanAiSummaryCard(
+                                    summary = state.aiSummary,
+                                    isGenerating = state.isGeneratingAiSummary,
+                                    personality = state.aiPersonality,
+                                    onRegenerate = { viewModel.onEvent(ProgramsEvent.RegenerateAiSummary) },
+                                    onPersonalityChange = { viewModel.onEvent(ProgramsEvent.SetAiPersonality(it)) },
+                                    onDisable = { viewModel.onEvent(ProgramsEvent.DisableAi) },
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
                         itemsIndexed(items = state.programs, key = { _, it -> it.programId }) { index, programEntry ->
                             Row(
                                 Modifier
@@ -207,7 +233,7 @@ fun SharedTransitionScope.AddProgram(
                                             WorkoutProgramReorder(state.programs[index-1].programId, programEntry.orderInWorkoutPlan)
                                         )))
                                     }, enabled = index > 0) {
-                                        Icon(Icons.Default.ArrowUpward,
+                                        Icon(painterResource(sharedR.drawable.ic_arrow_upward),
                                             stringResource(R.string.move_program_up_info)
                                         )
                                     }
@@ -219,7 +245,7 @@ fun SharedTransitionScope.AddProgram(
                                             WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan+1),
                                             WorkoutProgramReorder(state.programs[index+1].programId, programEntry.orderInWorkoutPlan)
                                         ))) }, enabled = index+1 < state.programs.size) {
-                                        Icon(Icons.Default.ArrowDownward,
+                                        Icon(painterResource(sharedR.drawable.ic_arrow_downward),
                                             stringResource(R.string.move_program_down_info)
                                         )
                                     }
@@ -296,7 +322,7 @@ fun SharedTransitionScope.AddProgram(
                                             IconsWithOverflow(
                                                 contents = listOf(
                                                     IconAndLabel(
-                                                        Icons.Default.PlayCircle,
+                                                        sharedR.drawable.ic_play_circle,
                                                         stringResource(R.string.start_workout),
                                                         onClick = {
                                                             navigator.navigate(
@@ -308,7 +334,7 @@ fun SharedTransitionScope.AddProgram(
                                                         }
                                                     ),
                                                     IconAndLabel(
-                                                        Icons.Outlined.Edit,
+                                                        sharedR.drawable.ic_edit,
                                                         stringResource(R.string.edit),
                                                         onClick = {
                                                             navigator.navigate(
@@ -320,7 +346,7 @@ fun SharedTransitionScope.AddProgram(
                                                         }
                                                     ),
                                                     IconAndLabel(
-                                                        Icons.Outlined.DriveFileRenameOutline,
+                                                        sharedR.drawable.ic_drive_file_rename_outline,
                                                         stringResource(R.string.rename),
 
                                                     ) {
@@ -331,7 +357,7 @@ fun SharedTransitionScope.AddProgram(
                                                         )
                                                     },
                                                     IconAndLabel(
-                                                        Icons.Default.ContentCopy,
+                                                        sharedR.drawable.ic_content_copy,
                                                         stringResource(R.string.duplicate),
                                                     ) {
                                                         viewModel.onEvent(
@@ -341,7 +367,7 @@ fun SharedTransitionScope.AddProgram(
                                                         )
                                                     },
                                                     IconAndLabel(
-                                                        Icons.Outlined.Delete,
+                                                        sharedR.drawable.ic_delete,
                                                         stringResource(R.string.delete),
                                                     ) {
                                                         viewModel.onEvent(ProgramsEvent.DeleteProgram(programEntry.programId))
@@ -364,3 +390,96 @@ fun SharedTransitionScope.AddProgram(
         })
 }
 
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlanAiSummaryCard(
+    summary: PlanAiSummary?,
+    isGenerating: Boolean,
+    personality: Int,
+    onRegenerate: () -> Unit,
+    onPersonalityChange: (Int) -> Unit,
+    onDisable: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val canExpand = !isGenerating && summary != null && summary.guidelines.isNotEmpty()
+    Card(
+        onClick = { if (canExpand) expanded = !expanded },
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(sharedR.drawable.ic_auto_awesome), contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.plan_ai_summary_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                if (canExpand) {
+                    Icon(
+                        painterResource(if (expanded) sharedR.drawable.ic_expand_less else sharedR.drawable.ic_expand_more),
+                        contentDescription = stringResource(
+                            if (expanded) R.string.plan_ai_summary_hide_guidelines
+                            else R.string.plan_ai_summary_show_guidelines
+                        )
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (isGenerating || summary == null) {
+                // still generating (or generating again)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LoadingIndicator(Modifier.size(32.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.plan_ai_summary_generating),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            } else {
+                if (summary.summary.isNotBlank()) {
+                    Text(summary.summary, style = MaterialTheme.typography.bodyMedium)
+                }
+                AnimatedVisibility(
+                    expanded && canExpand,
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                        shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
+                ) {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            stringResource(R.string.plan_ai_summary_guidelines),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        summary.guidelines.forEach { guideline ->
+                            Row(Modifier.padding(vertical = 2.dp)) {
+                                Text("•", style = MaterialTheme.typography.bodyMedium)
+                                Spacer(Modifier.width(8.dp))
+                                Text(guideline, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OnDeviceAiFeedback(
+                    personality = personality,
+                    onRegenerate = onRegenerate,
+                    onPersonalityChange = onPersonalityChange,
+                    onDisable = onDisable
+                )
+            }
+        }
+    }
+}

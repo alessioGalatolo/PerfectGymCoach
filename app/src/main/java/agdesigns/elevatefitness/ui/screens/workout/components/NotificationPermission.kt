@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -10,8 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -153,7 +153,7 @@ private fun NotificationPermissionCard(
                 )
             ) {
                 Icon(
-                    Icons.Default.Close,
+                    painterResource(sharedR.drawable.ic_close),
                     contentDescription = stringResource(R.string.close_icon)
                 )
             }

@@ -1,10 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.create_exercise
 
+import androidx.annotation.DrawableRes
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment.Companion.CenterVertically
@@ -28,14 +29,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
-import androidx.compose.material.icons.outlined.Cable
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.PrecisionManufacturing
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -111,7 +106,7 @@ fun CreateExerciseDialog(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            painter = painterResource(sharedR.drawable.ic_close),
                             contentDescription = stringResource(R.string.close_icon)
                         )
                     }
@@ -467,7 +462,6 @@ private fun EquipmentCard(
     onClick: () -> Unit
 ) {
     val equipmentIcon = getEquipmentIcon(equipment)
-    val equipmentImageId = getEquipmentImage(equipment)
     SelectableCard(
         selected = isSelected,
         onClick = onClick,
@@ -494,25 +488,13 @@ private fun EquipmentCard(
         ) {
             if (equipmentIcon != null) {
                 Icon(
-                    imageVector = equipmentIcon,
+                    painter = painterResource(equipmentIcon),
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                     tint = if (isSelected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
-            if (equipmentImageId != null) {
-                AsyncImage(
-                    model = equipmentImageId,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    colorFilter = if (isSelected) {
-                        ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer)
-                    } else {
-                        ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 )
             }
@@ -655,20 +637,14 @@ private fun SecondaryMuscleCard(
     }
 }
 
-@Composable
-fun getEquipmentIcon(equipment: Equipment): ImageVector? {
+@DrawableRes
+fun getEquipmentIcon(equipment: Equipment): Int? {
     return when (equipment) {
-        Equipment.BARBELL -> Icons.Outlined.FitnessCenter
-        Equipment.MACHINE -> Icons.Outlined.PrecisionManufacturing
-        Equipment.CABLES -> Icons.Outlined.Cable
-        Equipment.BODY_WEIGHT -> Icons.AutoMirrored.Outlined.DirectionsRun
-        else -> null
-    }
-}
-
-@Composable fun getEquipmentImage(equipment: Equipment): Int? {
-    return when (equipment) {
-        Equipment.DUMBBELL -> R.drawable.icon_dumbbell
+        Equipment.BARBELL -> sharedR.drawable.ic_fitness_center
+        Equipment.DUMBBELL -> sharedR.drawable.ic_exercise
+        Equipment.MACHINE -> sharedR.drawable.ic_precision_manufacturing
+        Equipment.CABLES -> sharedR.drawable.ic_cable
+        Equipment.BODY_WEIGHT -> sharedR.drawable.ic_directions_run
         else -> null
     }
 }

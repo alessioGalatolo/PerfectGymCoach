@@ -6,6 +6,7 @@ import agdesigns.elevatefitness.service.WearDataLayerAppHelper
 import android.content.Context
 import agdesigns.elevatefitness.shared.WorkoutDataDynamicSerializer
 import agdesigns.elevatefitness.shared.WorkoutDataStaticSerializer
+import agdesigns.elevatefitness.shared.WidgetDataSerializer
 import agdesigns.elevatefitness.shared.grpc.MediaServiceGrpcKt
 import agdesigns.elevatefitness.shared.grpc.PhoneInfoServiceGrpcKt
 import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
@@ -59,6 +60,8 @@ object DataLayerModule {
         registerSerializer(WorkoutDataDynamicSerializer)
 
         registerSerializer(MediaSerializer)
+
+        registerSerializer(WidgetDataSerializer)
     }
 
     @ActivityRetainedScoped

@@ -40,3 +40,20 @@ object WorkoutDataDynamicSerializer : Serializer<Workout.WorkoutDynamicData> {
         t.writeTo(output)
     }
 }
+
+object WidgetDataSerializer : Serializer<Workout.WidgetData> {
+    override val defaultValue: Workout.WidgetData
+        get() = Workout.WidgetData.getDefaultInstance()
+
+    override suspend fun readFrom(input: InputStream): Workout.WidgetData =
+        try {
+            Workout.WidgetData.parseFrom(input)
+        } catch (exception: InvalidProtocolBufferException) {
+            Log.e("WidgetDataSerializer", "Cannot read proto.", exception)
+            defaultValue
+        }
+
+    override suspend fun writeTo(t: Workout.WidgetData, output: OutputStream) {
+        t.writeTo(output)
+    }
+}

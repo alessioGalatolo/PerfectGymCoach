@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
@@ -36,9 +38,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -77,12 +76,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -180,16 +173,6 @@ fun SharedTransitionScope.DoublePaneWorkout(
     BackHandler(enabled = rightPaneStack.isNotEmpty()) {
         inPaneNavigator.navigateUp()
     }
-
-    val restProgressAnim by animateFloatAsState(
-        targetValue = currentExerciseState.restProgress,
-        animationSpec = tween(500, easing = LinearEasing),
-    )
-    // TODO: why not have this in ExercisePages instead?
-    val exerciseTimerProgressAnim by animateFloatAsState(
-        targetValue = currentExerciseState.exerciseTimerProgress,
-        animationSpec = tween(500, easing = LinearEasing),
-    )
 
     val scaffoldNavigator = rememberListDetailPaneScaffoldNavigator(
         scaffoldDirective = largeLandscapeDirective()
@@ -313,7 +296,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                         )
                                     ) {
-                                        Icon(Icons.Filled.Close, stringResource(R.string.close_icon))
+                                        Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.close_icon))
                                     }
                                 }
                             }
@@ -506,7 +489,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                         )
                                                     ) {
                                                         Icon(
-                                                            Icons.Default.DoneAll,
+                                                            painterResource(sharedR.drawable.ic_done_all),
                                                             stringResource(R.string.complete_workout),
                                                         )
                                                     }
@@ -576,9 +559,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                             viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise)
                                                         },
                                                         goToNextExercise = {
-                                                            scope.launch {
-                                                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                                            }
+                                                            viewModel.onEvent(WorkoutEvent.GoToNextExercise)
                                                         },
                                                         updateReps = { value ->
                                                             viewModel.onEvent(
@@ -618,7 +599,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     viewModel.onEvent(WorkoutEvent.StartWorkout)
                                                 }) {
                                                     Icon(
-                                                        Icons.Default.PlayArrow,
+                                                        painterResource(sharedR.drawable.ic_play_arrow_filled),
                                                         stringResource(R.string.start_workout)
                                                     )
                                                 }
@@ -628,7 +609,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     onClick = completeWorkout
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.DoneAll,
+                                                        painterResource(sharedR.drawable.ic_done_all),
                                                         stringResource(R.string.complete_workout)
                                                     )
                                                 }
@@ -638,13 +619,11 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     modifier = Modifier.size(toolbarHeight * 56 / 64),
                                                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                                     onClick = {
-                                                        scope.launch {
-                                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                                        }
+                                                        viewModel.onEvent(WorkoutEvent.GoToNextExercise)
                                                     }
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.SkipNext,
+                                                        painterResource(sharedR.drawable.ic_skip_next_filled),
                                                         stringResource(R.string.next_exercise)
                                                     )
                                                 }
@@ -656,7 +635,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                                     onClick = completeSet
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.Done,
+                                                        painterResource(sharedR.drawable.ic_check),
                                                         stringResource(R.string.complete_set)
                                                     )
                                                 }
@@ -687,8 +666,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                         workoutState = workoutState,
                                         bottomPadding = innerPadding.calculateBottomPadding(),
                                         fabHeight = toolbarHeight + 16.dp,
-                                        restCounterProgress = restProgressAnim,
-                                        exerciseTimerCounterProgress = exerciseTimerProgressAnim,
+                                        restCounterProgress = currentExerciseState.restProgress,
+                                        exerciseTimerCounterProgress = currentExerciseState.exerciseTimerProgress,
                                         showTitle = false,
                                         title = title,
                                         addSet = { viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise) },
@@ -791,6 +770,8 @@ fun SharedTransitionScope.DoublePaneWorkout(
                                             )
                                         },
                                         finishWorkout = completeWorkout,
+                                        openGymPicker = { viewModel.onEvent(WorkoutEvent.ToggleGymDialog) },
+                                        dismissGymCard = { viewModel.onEvent(WorkoutEvent.DismissGymCard) },
                                         updateUserWeight = {
                                             viewModel.onEvent(
                                                 WorkoutEvent.UpdateUserWeight(

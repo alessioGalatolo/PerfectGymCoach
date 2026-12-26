@@ -85,6 +85,10 @@ data class ExerciseRecordAndEquipment(
     val overriddenDurationBased: Boolean,
     val setTypes: List<SetType>?,
     val trackingResults: List<TrackingResult?>,
+    // of the exercise, tells e.g. whether it uses two loads (see loadsPerSet)
+    val nameResKey: String = "",
+    // gym of the workout the record belongs to
+    val gymId: Long? = null,
 ) : Parcelable {
     val variationResource: Int
         get() = getVariation(variationResKey)
@@ -130,6 +134,11 @@ data class ExerciseRecordAndInfo(
         get() = getVariation(variationResKey)
 
 }
+
+data class RepsAndMuscle(
+    val reps: List<Int>,
+    val primaryMuscle: Exercise.Muscle
+)
 
 @Serializable
 @Parcelize

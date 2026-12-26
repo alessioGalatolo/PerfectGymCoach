@@ -1,11 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.shared.R as sharedR
+import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
 import android.text.format.DateUtils
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,18 +18,20 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import agdesigns.elevatefitness.ui.common.HealthConnectRequest
+import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
-import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
 import agdesigns.elevatefitness.ui.common.InfoDialog
+import agdesigns.elevatefitness.ui.common.GymChip
+import agdesigns.elevatefitness.ui.common.GymPickerDialog
+import agdesigns.elevatefitness.ui.navigation.EditGymDestination
+import kotlinx.coroutines.flow.filterNotNull
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import agdesigns.elevatefitness.ui.common.CurrentColumnKey
 import agdesigns.elevatefitness.ui.common.ExerciseRecordsList
 import agdesigns.elevatefitness.ui.common.AchievementsCard
@@ -39,7 +41,6 @@ import agdesigns.elevatefitness.ui.common.columnProviderWithHighlight
 import agdesigns.elevatefitness.ui.common.highlightSeriesKey
 import agdesigns.elevatefitness.ui.common.lineProviderWithHighlight
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,7 +59,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
-import androidx.health.connect.client.PermissionController
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -107,6 +107,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.animation.animateContentSize
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -122,10 +123,48 @@ fun WorkoutRecap(
     LaunchedEffect(workoutId) {
         viewModel.onEvent(RecapEvent.SetWorkoutId(workoutId))
     }
+    // the recap may have been opened with the phone locked, when the model can't be used
+    LifecycleResumeEffect(workoutId) {
+        viewModel.onEvent(RecapEvent.EnsureAiSummary(workoutId))
+        // permissions can change outside of the app
+        viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
+        onPauseOrDispose {}
+    }
+    // weight sync is left to the profile. The workout is exported as soon as it is allowed
+    val requestHealthConnect = rememberHealthConnectRequester(state.healthConnect) {
+        viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
+    }
     val volumeDialogIsOpen = rememberSaveable { mutableStateOf(false) }
     // celebrate the achievements only once, not every time the card is scrolled back into view
     val achievementsCelebrated = rememberSaveable(workoutId) { mutableStateOf(false) }
     val calorieDialogIsOpen = rememberSaveable { mutableStateOf(false) }
+    var gymPickerOpen by rememberSaveable { mutableStateOf(false) }
+    GymPickerDialog(
+        dialogIsOpen = gymPickerOpen,
+        gyms = state.gyms,
+        selectedGymId = state.workoutRecord?.extGymId,
+        onSelect = {
+            gymPickerOpen = false
+            viewModel.onEvent(RecapEvent.SelectGym(it))
+        },
+        onAddGym = {
+            gymPickerOpen = false
+            navigator.navigate(EditGymDestination(resultOwner = GYM_RESULT_OWNER))
+        },
+        onEditGym = { gym ->
+            gymPickerOpen = false
+            navigator.navigate(EditGymDestination(gymId = gym.gymId, resultOwner = GYM_RESULT_OWNER))
+        },
+        onDismiss = { gymPickerOpen = false }
+    )
+    // a gym created (or edited) from the picker becomes the gym of the workout
+    LaunchedEffect(Unit) {
+        val savedGym = navigator.observeResult(EditGymDestination.savedGymKey(GYM_RESULT_OWNER))
+        savedGym.filterNotNull().collect { gymId ->
+            savedGym.value = null
+            viewModel.onEvent(RecapEvent.SelectGym(gymId))
+        }
+    }
     InfoDialog(dialogueIsOpen = volumeDialogIsOpen.value,
         toggleDialogue = { volumeDialogIsOpen.value = !volumeDialogIsOpen.value })
     {
@@ -179,7 +218,7 @@ fun WorkoutRecap(
                         },
                         shapes = IconButtonDefaults.shapes()
                 ) {
-                    Icon(Icons.Default.Close, stringResource(R.string.close_icon))
+                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.close_icon))
                 }},
                 modifier = Modifier.clickable {
                     // scroll to top when click on top app bar
@@ -226,6 +265,45 @@ fun WorkoutRecap(
                             )
                         }
                     }
+                    item(key = "gym") {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            ) {
+                                GymChip(
+                                    gymName = state.workoutRecord?.extGymId?.let { id ->
+                                        state.gyms.find { it.gymId == id }?.name
+                                    },
+                                    onClick = { gymPickerOpen = true }
+                                )
+                            }
+                        }
+                    }
+                    if (state.aiSummary != null || state.isGeneratingAiSummary) {
+                        item(key = "ai_summary") {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                WorkoutAiSummaryCard(
+                                    summary = state.aiSummary,
+                                    isGenerating = state.isGeneratingAiSummary,
+                                    personality = state.aiPersonality,
+                                    onRegenerate = { viewModel.onEvent(RecapEvent.RegenerateAiSummary) },
+                                    onPersonalityChange = { viewModel.onEvent(RecapEvent.SetAiPersonality(it)) },
+                                    onDisable = { viewModel.onEvent(RecapEvent.DisableAi) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                        .padding(bottom = 8.dp)
+                                )
+                            }
+                        }
+                    }
                     if (state.achievements.isNotEmpty()) {
                         item {
                             Surface(
@@ -270,7 +348,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.LocalFireDepartment,
+                                                    painterResource(sharedR.drawable.ic_local_fire_department),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -288,7 +366,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.FitnessCenter,
+                                                    painterResource(sharedR.drawable.ic_weight),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -315,7 +393,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.Schedule,
+                                                    painterResource(sharedR.drawable.ic_schedule),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -331,7 +409,7 @@ fun WorkoutRecap(
                                         StatCard(
                                             icon = {
                                                 Icon(
-                                                    Icons.Outlined.Repeat,
+                                                    painterResource(sharedR.drawable.ic_repeat),
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(28.dp)
@@ -744,13 +822,8 @@ fun WorkoutRecap(
                         }
                     }
                     // Health Connect export card
-                    if (state.isHealthConnectAvailable && state.workoutRecord != null) {
+                    if (state.healthConnect.isAvailable && state.workoutRecord != null) {
                         item {
-                            val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
-                                PermissionController.createRequestPermissionResultContract()
-                            ) {
-                                viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
-                            }
                             Card(
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
@@ -807,7 +880,7 @@ fun WorkoutRecap(
 
                                         HealthConnectExportStatus.EXPORTED -> {
                                             Icon(
-                                                Icons.Default.CheckCircle,
+                                                painterResource(sharedR.drawable.ic_check_circle_filled),
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
@@ -822,18 +895,14 @@ fun WorkoutRecap(
                                         }
 
                                         HealthConnectExportStatus.NOT_EXPORTED -> {
-                                            if (state.hasHealthConnectPermissions) {
+                                            if (state.healthConnect.canExportWorkouts) {
                                                 TextButton(onClick = {
                                                     viewModel.onEvent(RecapEvent.ExportToHealthConnect)
                                                 }) {
                                                     Text(stringResource(R.string.health_connect_export))
                                                 }
                                             } else {
-                                                TextButton(onClick = {
-                                                    healthConnectPermissionsLauncher.launch(
-                                                        HealthConnectRepository.REQUIRED_PERMISSIONS
-                                                    )
-                                                }) {
+                                                TextButton(onClick = { requestHealthConnect(HealthConnectRequest.WORKOUTS) }) {
                                                     Text(stringResource(R.string.health_connect_connect_and_export))
                                                 }
                                             }
@@ -1000,7 +1069,7 @@ private fun StatCard(
                     val isGood = if (trendPositiveIsGood) isPositive else !isPositive
                     val trendColor = if (isGood) Color(0xFF2E7D32) else Color(0xFFC62828)
                     Icon(
-                        imageVector = if (isPositive) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
+                        painter = painterResource(if (isPositive) sharedR.drawable.ic_trending_up else sharedR.drawable.ic_trending_down),
                         contentDescription = null,
                         tint = trendColor,
                         modifier = Modifier.size(20.dp)
@@ -1028,8 +1097,8 @@ private fun StatCard(
                 if (onHelpClick != null) {
                     IconButton(onClick = onHelpClick, modifier = Modifier.size(32.dp)) {
                         Icon(
-                            Icons.AutoMirrored.Filled.HelpOutline,
-                            contentDescription = null,
+                            painterResource(sharedR.drawable.ic_help),
+                            contentDescription = stringResource(R.string.more_info),
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -1090,7 +1159,7 @@ private fun HrZoneCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    Icons.Outlined.Favorite,
+                    painterResource(sharedR.drawable.ic_favorite_filled),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
@@ -1208,7 +1277,7 @@ private fun ExerciseHeartRate(heartRates: List<Int>) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    Icons.Outlined.Favorite,
+                    painterResource(sharedR.drawable.ic_favorite_filled),
                     contentDescription = null,
                     tint = lineColor,
                     modifier = Modifier.size(16.dp)
@@ -1308,3 +1377,58 @@ class FilteredHorizontalAxisItemPlacer(
         maxLabelWidth: Float,
     ): Float = 0f
 }
+
+/** Recap written by Gemini Nano, or a loading indicator while it is being written. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WorkoutAiSummaryCard(
+    summary: String?,
+    isGenerating: Boolean,
+    personality: Int,
+    onRegenerate: () -> Unit,
+    onPersonalityChange: (Int) -> Unit,
+    onDisable: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(sharedR.drawable.ic_auto_awesome), contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.workout_ai_summary_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            if (isGenerating || summary == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LoadingIndicator(Modifier.size(32.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.workout_ai_summary_generating),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            } else {
+                Text(summary, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                OnDeviceAiFeedback(
+                    personality = personality,
+                    onRegenerate = onRegenerate,
+                    onPersonalityChange = onPersonalityChange,
+                    onDisable = onDisable
+                )
+            }
+        }
+    }
+}
+
+private const val GYM_RESULT_OWNER = "recap"

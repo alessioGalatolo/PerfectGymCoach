@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.view_exercises
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,9 +11,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,7 +38,6 @@ import agdesigns.elevatefitness.ui.common.GroupedCard
 import agdesigns.elevatefitness.ui.common.addExerciseDialogKey
 import agdesigns.elevatefitness.ui.common.SharedElementType
 import agdesigns.elevatefitness.ui.screens.create_exercise.getEquipmentIcon
-import agdesigns.elevatefitness.ui.screens.create_exercise.getEquipmentImage
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -145,7 +142,7 @@ fun SharedTransitionScope.ViewExercises(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -202,14 +199,12 @@ fun SharedTransitionScope.ViewExercises(
                                                     } }
                                                 ) {
                                                     Icon(
-                                                        Icons.AutoMirrored.Default.ArrowBack,
+                                                        painterResource(sharedR.drawable.ic_arrow_back),
                                                         contentDescription = stringResource(R.string.go_back_icon)
                                                     )
                                                 }
                                             } else {
-                                                Icon(Icons.Default.Search, contentDescription = stringResource(
-                                                    R.string.search_icon
-                                                ))
+                                                Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null)
                                             }
                                         },
                                         trailingIcon = {
@@ -218,7 +213,7 @@ fun SharedTransitionScope.ViewExercises(
                                                     viewModel.searchFieldState.clearText()
                                                     showSearchResultOnMainScreen = false
                                                 }) {
-                                                    Icon(Icons.Default.Close, contentDescription = stringResource(
+                                                    Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(
                                                         R.string.close_icon_clear_textfield
                                                     ))
                                                 }
@@ -308,8 +303,8 @@ fun SharedTransitionScope.ViewExercises(
                                                         }) {
                                                             Row(Modifier.fillMaxWidth()) {
                                                                 Icon(
-                                                                    Icons.Default.History,
-                                                                    stringResource(R.string.history_icon_recent_search)
+                                                                    painterResource(sharedR.drawable.ic_history),
+                                                                    null
                                                                 )
                                                                 Spacer(Modifier.width(8.dp))
                                                                 Text(it)
@@ -440,22 +435,15 @@ fun SharedTransitionScope.ViewExercises(
                     enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()),
                     exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
                 ) {
-                    Image(painterResource(id = longPressImage.intValue),
-                        stringResource(R.string.bigger_exercise_image),
-                        Modifier
+                    // decoded in the background: this gets composed on every press of an exercise
+                    AsyncImage(
+                        model = longPressImage.intValue,
+                        contentDescription = stringResource(R.string.bigger_exercise_image),
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp)))
-//                    AsyncImage(
-//                        model = ImageRequest.Builder(LocalContext.current)
-//                            .data(longPressImage)
-//                            .crossfade(true)
-//                            .build(),
-//                        contentScale = ContentScale.FillWidth,
-//                        contentDescription = null,
-//                        modifier = Modifier
-//                            .fillMaxWidth()
-//                            .clip(RoundedCornerShape(12.dp))
-//                    )
+                            .clip(RoundedCornerShape(12.dp))
+                    )
                 }
             }
         })
@@ -474,7 +462,6 @@ fun EquipmentFilterChips(
             items = Equipment.entries.drop(1),
             { _, it -> it.ordinal }) { index, equipment ->
             val equipmentIcon = getEquipmentIcon(equipment)
-            val equipmentImage = getEquipmentImage(equipment)
             FilterChip(
                 shapes = FilterChipDefaults.shapes(),
                 selected = equipment == exercisesState.equipToFiler,
@@ -489,27 +476,18 @@ fun EquipmentFilterChips(
                 leadingIcon = if (equipment == exercisesState.equipToFiler) {
                     {
                         Icon(
-                            imageVector = Icons.Default.Done,
-                            contentDescription = stringResource(R.string.done_icon_item_selected),
+                            painter = painterResource(sharedR.drawable.ic_check),
+                            contentDescription = null, // the chip announces "selected"
                             modifier = Modifier.size(FilterChipDefaults.IconSize)
                         )
                     }
                 } else {
-                    if (equipmentIcon != null) {
+                    equipmentIcon?.let {
                         {
                             Icon(
-                                equipmentIcon,
+                                painterResource(it),
                                 contentDescription = null,
                                 modifier = Modifier.size(FilterChipDefaults.IconSize)
-                            )
-                        }
-                    } else {
-                        {
-                            AsyncImage(
-                                model = equipmentImage,
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                colorFilter = ColorFilter.tint(LocalContentColor.current)
                             )
                         }
                     }
@@ -675,7 +653,7 @@ fun CreateNewExerciseButton(onCreateClick: () -> Unit) {
             modifier = Modifier.align(Center),
             onClick = onCreateClick
         ) {
-            Icon(Icons.Default.Add, stringResource(R.string.create_a_new_exercise))
+            Icon(painterResource(sharedR.drawable.ic_add), null)
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(R.string.create_a_new_exercise))
         }

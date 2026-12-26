@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.common
 
+import androidx.compose.ui.res.painterResource
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +13,6 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -32,7 +33,7 @@ fun TextHeaderWithMarquee(
     subtitle: String,
     ambientMode: AmbientMode,
     modifier: Modifier = Modifier,
-    titleIcon: ImageVector? = null,
+    @DrawableRes titleIcon: Int? = null,
 ) {
     val marqueeModifier = if (ambientMode is AmbientMode.Interactive) {
         Modifier.basicMarquee()
@@ -55,7 +56,7 @@ fun TextHeaderWithMarquee(
                     Placeholder(textStyle.fontSize, textStyle.fontSize, PlaceholderVerticalAlign.TextCenter),
                 ) {
                     Icon(
-                        titleIcon,
+                        painterResource(titleIcon),
                         modifier = Modifier.fillMaxSize(),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onBackground,

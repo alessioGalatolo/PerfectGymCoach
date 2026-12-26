@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.screens.workout.components.TextFieldWithButtons
 import androidx.activity.compose.BackHandler
@@ -27,9 +29,6 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndSelectAll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -420,7 +419,7 @@ fun InfoDialog(dialogueIsOpen: Boolean, toggleDialogue: () -> Unit, infoText: @C
             onDismissRequest = {
                 toggleDialogue()
             },
-            icon = { Icon(Icons.Outlined.Info, stringResource(R.string.info))},
+            icon = { Icon(painterResource(sharedR.drawable.ic_info), null) },
             text = {
                 infoText()
             },
@@ -488,8 +487,8 @@ fun ChangeRepsWeightDialog(
                                 .padding(16.dp)
                         ) {
                             Icon(
-                                Icons.Default.Delete,
-                                stringResource(R.string.delete),
+                                painterResource(sharedR.drawable.ic_delete),
+                                null,
                                 Modifier.size(ButtonDefaults.IconSize)
                             )
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))

@@ -1,12 +1,17 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.HealthConnectRepository
+import agdesigns.elevatefitness.data.HealthConnectStatus
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.utils.cleanWorkoutAiSummary
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
+import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
 import agdesigns.elevatefitness.ui.common.CurrentColumnKey
 import agdesigns.elevatefitness.ui.common.highlightSeriesKey
@@ -64,23 +69,35 @@ data class RecapState(
     val exerciseHeartRates: Map<Long, List<Int>> = emptyMap(),
     val imperialSystem: Boolean = false,
     val index2date: Map<Int, ZonedDateTime> = emptyMap(),
-    val isHealthConnectAvailable: Boolean = false,
-    val hasHealthConnectPermissions: Boolean = false,
+    val healthConnect: HealthConnectStatus = HealthConnectStatus(),
     val healthConnectExportStatus: HealthConnectExportStatus = HealthConnectExportStatus.NOT_EXPORTED,
     val healthConnectExportError: String? = null,
+    // recap written by the on-device model, null if there is none (yet)
+    val aiSummary: String? = null,
+    val isGeneratingAiSummary: Boolean = false,
+    val aiPersonality: Int = AI_PERSONALITY_DEFAULT,
+    val gyms: List<Gym> = emptyList(),
 )
 
 sealed class RecapEvent{
     data class SetWorkoutId(val workoutId: Long): RecapEvent()
     data object ExportToHealthConnect : RecapEvent()
     data object RefreshHealthConnectPermissions : RecapEvent()
+    // writes the recap of a recent workout if it is missing
+    data class EnsureAiSummary(val workoutId: Long) : RecapEvent()
+    data object RegenerateAiSummary : RecapEvent()
+    data class SetAiPersonality(val personality: Int) : RecapEvent()
+    data object DisableAi : RecapEvent()
+    // moves the workout to another gym (or none)
+    data class SelectGym(val gymId: Long?) : RecapEvent()
 }
 
 @HiltViewModel
 class RecapViewModel @Inject constructor(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
-    private val healthConnectRepository: HealthConnectRepository
+    private val healthConnectRepository: HealthConnectRepository,
+    private val onDeviceAi: OnDeviceAiRepository
 ): ViewModel() {
     private val _state = MutableStateFlow(RecapState())
     val state: StateFlow<RecapState> = _state.asStateFlow()
@@ -88,9 +105,13 @@ class RecapViewModel @Inject constructor(
     private var retrieveWorkoutRecordJob: Job? = null
     private var retrieveInfoJob: Job? = null
     private var retrieveAchievementsJob: Job? = null
+    private var retrieveAiSummaryJob: Job? = null
 
 
     init {
+        viewModelScope.launch {
+            repository.getGyms().collect { gyms -> _state.update { it.copy(gyms = gyms) } }
+        }
         viewModelScope.launch {
             preferences.getImperialSystem().collect{ imperialSystem ->
                 _state.update { it.copy(imperialSystem = imperialSystem) }
@@ -105,22 +126,13 @@ class RecapViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isHealthConnectAvailable = healthConnectRepository.isAvailable,
-                    hasHealthConnectPermissions = healthConnectRepository.hasAllPermissions()
-                )
-            }
-        }
-        viewModelScope.launch {
             combine(
                 state.map { it.workoutRecord }.distinctUntilChanged(),
-                state.map { it.hasHealthConnectPermissions }.distinctUntilChanged(),
+                state.map { it.healthConnect.canExportWorkouts }.distinctUntilChanged(),
                 state.map { it.programName }.distinctUntilChanged(),
                 state.map { it.exerciseRecords }.distinctUntilChanged()
             ) { record, hasPermissions, programName, exerciseRecords ->
                 if (record == null) return@combine
-                if (!hasPermissions) return@combine
                 // exercise records and program name are loaded together, wait for them
                 if (exerciseRecords.isEmpty()) return@combine
                 tryExportToHealthConnect(
@@ -135,14 +147,40 @@ class RecapViewModel @Inject constructor(
 
     fun onEvent(event: RecapEvent){
         when (event) {
+            is RecapEvent.SelectGym -> {
+                val workoutId = state.value.workoutId
+                if (workoutId != 0L) viewModelScope.launch { repository.setWorkoutGym(workoutId, event.gymId) }
+            }
             is RecapEvent.SetWorkoutId -> {
                 if (event.workoutId != state.value.workoutId) {
-                    _state.update { it.copy(workoutId = event.workoutId) }
+                    _state.update { it.copy(
+                        workoutId = event.workoutId,
+                        healthConnectExportStatus = HealthConnectExportStatus.NOT_EXPORTED,
+                        healthConnectExportError = null
+                    ) }
                     retrieveAchievementsJob?.cancel()
                     retrieveAchievementsJob = viewModelScope.launch {
                         repository.getWorkoutAchievements(event.workoutId).collect { achievements ->
                             _state.update { it.copy(achievements = achievements) }
                         }
+                    }
+                    retrieveAiSummaryJob?.cancel()
+                    retrieveAiSummaryJob = viewModelScope.launch {
+                        combine(
+                            repository.getWorkoutRecord(event.workoutId)
+                                .map { it?.aiSummary }
+                                .distinctUntilChanged(),
+                            onDeviceAi.generatingWorkoutIds,
+                            onDeviceAi.enabled,
+                            onDeviceAi.personality
+                        ) { aiSummary, generatingIds, aiEnabled, personality ->
+                            // hidden once the user turns the feature off
+                            _state.update { it.copy(
+                                aiSummary = aiSummary?.takeIf { aiEnabled }?.let(::cleanWorkoutAiSummary),
+                                isGeneratingAiSummary = aiEnabled && event.workoutId in generatingIds,
+                                aiPersonality = personality
+                            ) }
+                        }.collect()
                     }
                     retrieveWorkoutRecordJob?.cancel()
                     retrieveWorkoutRecordJob = viewModelScope.launch {
@@ -178,7 +216,7 @@ class RecapViewModel @Inject constructor(
                                                 sortedRecords.indices.toList(),
                                                 sortedRecords.map { it.volume })
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.volume)
                                             )
                                         }
@@ -193,7 +231,7 @@ class RecapViewModel @Inject constructor(
                                                 sortedRecords.map { it.intensityPercent }
                                             )
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.intensityPercent)
                                             )
                                         }
@@ -209,7 +247,7 @@ class RecapViewModel @Inject constructor(
                                         }
                                         extras {
                                             it[CurrentColumnKey] =
-                                                sortedRecords.indexOf(workoutRecord)
+                                                sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }
                                             it[highlightSeriesKey] =
                                                 listOf(1)  // doesn't make sense but is used to compute legend
                                         }
@@ -223,11 +261,11 @@ class RecapViewModel @Inject constructor(
                                                 sortedRecords.indices.toList(),
                                                 sortedRecords.map { it.activeTimeSeconds / 60.0})
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.durationSeconds / 60.0)
                                             )
                                             series(
-                                                listOf(sortedRecords.indexOf(workoutRecord)),
+                                                listOf(sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }),
                                                 listOf(workoutRecord.activeTimeSeconds / 60.0)
                                             )
                                         }
@@ -306,7 +344,7 @@ class RecapViewModel @Inject constructor(
                                         repository.getProgram(workoutRecord.extProgramId)
                                             .first().name
                                     }.getOrDefault("")
-                                    val currentIndex = sortedRecords.indexOf(workoutRecord)
+                                    val currentIndex = sortedRecords.indexOfFirst { it.workoutId == workoutRecord.workoutId }
                                     // only set previous record workout if current is the last one
                                     // (i.e., the screen is the result of finishing a workout, not coming from history)
 
@@ -347,17 +385,28 @@ class RecapViewModel @Inject constructor(
             is RecapEvent.ExportToHealthConnect -> {
                 tryExportToHealthConnect(
                     state.value.workoutRecord,
-                    state.value.hasHealthConnectPermissions,
+                    state.value.healthConnect.canExportWorkouts,
                     state.value.programName,
                     state.value.exerciseRecords
                 )
             }
             is RecapEvent.RefreshHealthConnectPermissions -> {
                 viewModelScope.launch {
-                    _state.update {
-                        it.copy(hasHealthConnectPermissions = healthConnectRepository.hasAllPermissions())
-                    }
+                    val status = healthConnectRepository.getStatus()
+                    _state.update { it.copy(healthConnect = status) }
                 }
+            }
+            is RecapEvent.EnsureAiSummary -> {
+                viewModelScope.launch { onDeviceAi.ensureWorkoutSummary(event.workoutId) }
+            }
+            is RecapEvent.RegenerateAiSummary -> {
+                onDeviceAi.generateWorkoutSummary(state.value.workoutId, regenerate = true)
+            }
+            is RecapEvent.SetAiPersonality -> {
+                viewModelScope.launch { onDeviceAi.setPersonality(event.personality) }
+            }
+            is RecapEvent.DisableAi -> {
+                viewModelScope.launch { onDeviceAi.disable() }
             }
         }
     }
@@ -369,11 +418,12 @@ class RecapViewModel @Inject constructor(
         exerciseRecords: List<ExerciseRecordAndInfo>
     ) {
         if (record == null) return
-        if (!hasPermissions) return
+        // also if the permissions were revoked in the meantime
         if (record.healthRecordId != null) {
             _state.update { it.copy(healthConnectExportStatus = HealthConnectExportStatus.EXPORTED) }
             return
         }
+        if (!hasPermissions) return
         // avoid exporting the same workout twice
         when (state.value.healthConnectExportStatus) {
             HealthConnectExportStatus.EXPORTING, HealthConnectExportStatus.EXPORTED -> return
@@ -392,10 +442,7 @@ class RecapViewModel @Inject constructor(
                 exerciseRecords
             ).onSuccess { healthRecordId ->
                 _state.update { it.copy(healthConnectExportStatus = HealthConnectExportStatus.EXPORTED) }
-                repository.updateWorkoutRecordHealthId(
-                    record.workoutId,
-                    healthRecordId
-                )
+                healthRecordId?.let { repository.updateWorkoutRecordHealthId(record.workoutId, it) }
             }.onFailure { e ->
                 _state.update {
                     it.copy(

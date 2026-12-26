@@ -17,7 +17,7 @@ interface WorkoutProgramDao {
     @Query(
         "SELECT * FROM `program` " +
                 "LEFT JOIN programexercise ON `program`.programId = programexercise.extProgramId " +
-                "WHERE `program`.extPlanId LIKE :planId"
+                "WHERE `program`.extPlanId = :planId"
     )
     fun getProgramsMapExercises(planId: Long): Flow<Map<WorkoutProgram, List<ProgramExercise>>>
 
@@ -31,15 +31,15 @@ interface WorkoutProgramDao {
     @Query(
         "SELECT * FROM `program` " +
         "LEFT JOIN programexercise ON `program`.programId = programexercise.extProgramId " +
-        "WHERE `program`.programId LIKE :programId"
+        "WHERE `program`.programId = :programId"
     )
     fun getProgramMapExercises(programId: Long): Flow<Map<WorkoutProgram, List<ProgramExercise>>>
 
-    @Query("SELECT * FROM `program` WHERE `program`.extPlanId LIKE :planId")
+    @Query("SELECT * FROM `program` WHERE `program`.extPlanId = :planId")
     fun getPrograms(planId: Long): Flow<List<WorkoutProgram>>
 
 
-    @Query("SELECT * FROM `program` WHERE `program`.programId LIKE :programId")
+    @Query("SELECT * FROM `program` WHERE `program`.programId = :programId")
     fun getProgram(programId: Long): Flow<WorkoutProgram>
 
     @Insert

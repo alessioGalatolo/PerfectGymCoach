@@ -11,7 +11,6 @@
     <string name="show_settings">Mostra impostazioni</string>
     <string name="go_back">Torna indietro</string>
     <string name="no_workout_detected">Inizia un allenamento sul cellulare per iniziare</string>
-    <string name="phone_icon">Cellulare</string>
     <string name="open_phone_app">Apri app del cellulare</string>
     <string name="get_phone_app">Scarica app</string>
     <string name="workout_detected">Abbiamo rilevato un allenamento in corso dal tuo cellulare</string>
@@ -25,8 +24,10 @@
     <string name="start_exercise_timer">Avvia timer</string>
     <string name="stop_timer_prompt">✨ Tappa il timer per fermarlo</string>
     <string name="reps">Ripetizioni</string>
-    <string name="remove_icon_minus_reps">Diminuisci ripetizioni</string>
-    <string name="add_icon_plus_reps">Aumenta ripetizioni</string>
+    <string name="decrease_value">Diminuisci %1$s</string>
+    <string name="increase_value">Aumenta %1$s</string>
+    <string name="previous_value">%1$s precedente</string>
+    <string name="next_value">%1$s successivo</string>
     <string name="weight">Peso</string>
     <string name="remove_icon_minus_weight">Diminuisci peso</string>
     <string name="add_icon_plus_weight">Aumenta peso</string>
@@ -129,7 +130,6 @@
     <string name="counted_reps">Ripetizioni contate:</string>
     <string name="last_set_data">Dati ultima serie:</string>
     <string name="tracking_not_supported">Tracciamento automatico serie non disponibile per questo esercizio</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_s">Tempo (s)</string>
     <string name="kcal_value">%1$d kcal</string>
     <string name="bpm_value">%1$s bpm</string>
@@ -155,4 +155,79 @@
     <string name="media_next">Brano successivo</string>
     <string name="media_play">Riproduci</string>
     <string name="media_pause">Pausa</string>
+    <!-- start a workout from the watch -->
+    <string name="start_workout_title">Inizia un allenamento</string>
+    <string name="up_next">Il prossimo</string>
+    <string name="no_programs_in_plan">Il piano attuale non ha allenamenti</string>
+    <string name="workout_in_progress_on_phone">C\'è un allenamento in corso sul cellulare</string>
+    <string name="resume_workout">Riprendi allenamento</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="many">%1$d esercizi</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+
+    <!-- workout overview and exercise details -->
+    <string name="workout_overview">Panoramica allenamento</string>
+    <string name="open_workout_overview">Apri panoramica allenamento</string>
+    <string name="current_exercise">In corso</string>
+    <string name="exercise_completed">Completato</string>
+    <plurals name="sets_progress">
+        <item quantity="one">%1$d/%2$d serie</item>
+        <item quantity="many">%1$d/%2$d serie</item>
+        <item quantity="other">%1$d/%2$d serie</item>
+    </plurals>
+    <string name="exercise_history">Storico</string>
+    <string name="no_exercise_history">Ancora nessuno storico per questo esercizio</string>
+    <plurals name="sets_above">
+        <item quantity="one">%d serie sopra</item>
+        <item quantity="many">%d serie sopra</item>
+        <item quantity="other">%d serie sopra</item>
+    </plurals>
+    <plurals name="sets_below">
+        <item quantity="one">%d serie sotto</item>
+        <item quantity="many">%d serie sotto</item>
+        <item quantity="other">%d serie sotto</item>
+    </plurals>
+    <string name="loading_programs">Recupero degli allenamenti dal cellulare…</string>
+    <string name="phone_unreachable">Impossibile raggiungere il cellulare. Assicurati che sia vicino e connesso.</string>
+    <string name="scroll_down">Scorri in basso</string>
+    <string name="edit_last_set">Modifica ultima serie</string>
+    <string name="last_set_updated">Serie aggiornata</string>
+
+    <!-- workout recap -->
+    <string name="workout_complete">Allenamento completato</string>
+    <plurals name="sets_label">
+        <item quantity="one">serie</item>
+        <item quantity="many">serie</item>
+        <item quantity="other">serie</item>
+    </plurals>
+    <plurals name="exercises_label">
+        <item quantity="one">esercizio</item>
+        <item quantity="many">esercizi</item>
+        <item quantity="other">esercizi</item>
+    </plurals>
+    <string name="kcal">kcal</string>
+    <string name="avg_max_bpm">Media %1$d · max %2$d bpm</string>
+    <string name="heart_rate">Frequenza cardiaca</string>
+    <string name="personal_records">Record personali</string>
+    <string name="achievements">Traguardi</string>
+    <string name="saving_on_phone">Salvataggio sul cellulare…</string>
+    <string name="phone_summary_unavailable">Volume e record saranno sul cellulare</string>
+    <string name="view_on_phone">Apri sul cellulare</string>
+
+    <!-- widget -->
+    <string name="widget_label">Prossimo allenamento</string>
+    <string name="widget_next">Prossimo</string>
+    <string name="widget_description">Il prossimo allenamento del tuo piano, pronto da iniziare</string>
+    <string name="widget_workout_in_progress">Allenamento in corso</string>
+    <string name="widget_start">Inizia</string>
+    <string name="widget_resume">Riprendi</string>
+    <string name="widget_no_workout">Nessun allenamento da mostrare</string>
+    <string name="widget_no_workout_info">Apri l\'app sul cellulare per creare un piano</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <string name="widget_week_progress">%1$d/%2$d questa sett.</string>
 </resources>

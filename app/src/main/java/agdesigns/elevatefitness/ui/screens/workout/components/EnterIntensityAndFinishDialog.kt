@@ -1,6 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -18,15 +19,17 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -44,18 +47,25 @@ fun EnterIntensityAndFinishDialog(
     dismissDialog: () -> Unit,
     completeWorkout: (Float) -> Unit
 ) {
-    var wrapUp: Boolean by rememberSaveable { mutableStateOf(false) }
     val sliderState = rememberSliderState(
         value = 50f,
         steps = 0,
         trackRange = 0f..100f,
     )
     var loadingRecap by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(wrapUp) {
-        if (wrapUp) {
-            completeWorkout(sliderState.value)
+    val finish = {
+        // only once, e.g. the slider and the button could both fire
+        if (!loadingRecap) {
             loadingRecap = true
+            completeWorkout(sliderState.value)
         }
+    }
+    // With TalkBack every step of the slider counts as a finished drag: finishing on the first
+    // one would not let the user choose a value, so they finish with the button instead
+    val context = LocalContext.current
+    val finishOnDrag = remember(context) {
+        context.getSystemService(AccessibilityManager::class.java)
+            ?.isTouchExplorationEnabled != true
     }
 
     if (dialogIsOpen) {
@@ -84,7 +94,7 @@ fun EnterIntensityAndFinishDialog(
                         Text(text = supportText)
                         SliderWithIndicator(
                             sliderState,
-                            onValueChangeFinished = { wrapUp = true },
+                            onValueChangeFinished = { if (finishOnDrag) finish() },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
@@ -94,8 +104,13 @@ fun EnterIntensityAndFinishDialog(
                 }
             },
             confirmButton = {
-                // no confirm button, user needs to proceed by dragging the slider
-                // FIXME what if an external bug prevents the slider dragged callback?
+                // releasing the slider finishes the workout, the button is a fallback for when
+                // that doesn't happen (or with TalkBack) and keeps the default value
+                if (!loadingRecap) {
+                    TextButton(onClick = finish) {
+                        Text(stringResource(R.string.complete_workout))
+                    }
+                }
             },
             dismissButton = {
                 // no dismiss button, use can go back by tapping outside the dialog
@@ -146,7 +161,7 @@ fun SliderWithIndicator(
             if (indicatorPosition != null) {
                 // The pointing icon (e.g., a downward arrow) sitting above the slider
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown, // points down at the slider
+                    painter = painterResource(sharedR.drawable.ic_expand_more), // points down at the slider
                     contentDescription = null,
                     modifier = Modifier
                         .size(indicatorSize)

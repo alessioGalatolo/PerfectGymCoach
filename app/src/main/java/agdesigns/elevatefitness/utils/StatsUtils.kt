@@ -1,24 +1,13 @@
 package agdesigns.elevatefitness.utils
 
+import androidx.annotation.DrawableRes
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndEquipment
 import agdesigns.elevatefitness.ui.screens.statistics.TimeFrame
 import android.util.Log
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.maybeKgToLb
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.DirectionsBike
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.RocketLaunch
-import androidx.compose.material.icons.filled.Train
-import androidx.compose.material.icons.filled.TwoWheeler
-import androidx.compose.ui.graphics.vector.ImageVector
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -29,17 +18,54 @@ import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.pow
 
-fun computeVolume(weights: List<Float>, reps: List<Int>, tare: Float, equipment: Equipment): Float {
+// Built-in exercises that move two separate loads at once, e.g. one cable per hand: the weight
+// entered is that of a single load
+private val TWO_LOAD_EXERCISES = setOf(
+    "exercise_cable_crossover_name",
+    "exercise_cable_rear_delt_fly_name",
+)
+
+fun isTwoLoadExercise(nameResKey: String) = nameResKey in TWO_LOAD_EXERCISES
+
+/**
+ * How many times the weight entered for a set is lifted at once: the plates go on both sides of
+ * a barbell, a dumbbell is entered per hand, and some cable exercises use one cable per hand.
+ */
+fun loadsPerSet(equipment: Equipment, nameResKey: String): Int = when {
+    equipment == Equipment.BARBELL || equipment == Equipment.DUMBBELL -> 2
+    isTwoLoadExercise(nameResKey) -> 2
+    else -> 1
+}
+
+/**
+ * Total weight of a set, from the weight entered (per load and without tare). With
+ * [includeBodyweight] false body weight exercises only count the added weight, since their tare
+ * is the user's weight, which changes on its own.
+ */
+fun totalLoad(
+    weight: Float,
+    tare: Float,
+    equipment: Equipment,
+    nameResKey: String,
+    includeBodyweight: Boolean = true
+): Float {
+    val added = weight * loadsPerSet(equipment, nameResKey)
+    return if (equipment == Equipment.BODY_WEIGHT && !includeBodyweight) added else added + tare
+}
+
+fun computeVolume(
+    weights: List<Float>,
+    reps: List<Int>,
+    tare: Float,
+    equipment: Equipment,
+    nameResKey: String
+): Float {
     if (weights.size != reps.size)
         throw Exception("Weights and reps must be the same size")
+    val loads = loadsPerSet(equipment, nameResKey)
     var volume = 0f
     volume += tare * reps.sum()
-    volume += weights.zip(reps) { weight, rep ->
-        when (equipment) {
-            Equipment.BARBELL, Equipment.DUMBBELL -> weight * rep * 2
-            else -> weight * rep  // FIXME: some cables exercise should be multiplied by 2 e.g., cable fly
-        }
-    }.sum()
+    volume += weights.zip(reps) { weight, rep -> weight * rep * loads }.sum()
     return volume
 }
 
@@ -60,7 +86,7 @@ fun generateVolumeProgressionData(
     // Pre-compute volumes per record in the working zone
     val dateVolumePairs: List<Pair<ZonedDateTime, Float>> = records.map {
         it.date.withZoneSameInstant(zone) to maybeKgToLb(
-            computeVolume(it.weights, it.reps, it.tare, it.equipment),
+            computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey),
             useImperialSystem
         )
     }
@@ -138,10 +164,7 @@ enum class OneRepMaxFormula(val displayName: String) {
 /** Estimated 1RM as total load: both sides (barbell/dumbbell) plus tare. */
 fun estimate1RM(record: ExerciseRecordAndEquipment, formula: OneRepMaxFormula = OneRepMaxFormula.EPLEY): Float {
     return record.reps.zip(record.weights).maxOfOrNull { (reps, weight) ->
-        val totalWeight = when (record.equipment) {
-            Equipment.BARBELL, Equipment.DUMBBELL -> weight * 2 + record.tare
-            else -> weight + record.tare
-        }
+        val totalWeight = totalLoad(weight, record.tare, record.equipment, record.nameResKey)
         oneRepMax(totalWeight, reps, formula)
     } ?: 0f
 }
@@ -160,24 +183,24 @@ fun oneRepMax(weight: Float, reps: Int, formula: OneRepMaxFormula): Float {
 data class VolumeComparison(
     val count: Float,
     val nameResId: Int,
-    val icon: ImageVector
+    @DrawableRes val icon: Int
 )
 
-private data class ComparisonObject(val weightKg: Float, val nameResId: Int, val icon: ImageVector)
+private data class ComparisonObject(val weightKg: Float, val nameResId: Int, @DrawableRes val icon: Int)
 
 private val volumeComparisonObjects = listOf(
-    ComparisonObject(4f, R.string.volume_comparison_cat, Icons.Default.Pets),
-    ComparisonObject(10f, R.string.volume_comparison_bicycle, Icons.AutoMirrored.Filled.DirectionsBike),
-    ComparisonObject(70f, R.string.volume_comparison_person, Icons.Default.Person),
-    ComparisonObject(200f, R.string.volume_comparison_motorcycle, Icons.Default.TwoWheeler),
-    ComparisonObject(300f, R.string.volume_comparison_bear, Icons.Default.Pets),
-    ComparisonObject(1_500f, R.string.volume_comparison_car, Icons.Default.DirectionsCar),
-    ComparisonObject(6_000f, R.string.volume_comparison_elephant, Icons.Default.Pets),
-    ComparisonObject(7_500f, R.string.volume_comparison_truck, Icons.Default.LocalShipping),
-    ComparisonObject(12_000f, R.string.volume_comparison_bus, Icons.Default.DirectionsBus),
-    ComparisonObject(50_000f, R.string.volume_comparison_train, Icons.Default.Train),
-    ComparisonObject(80_000f, R.string.volume_comparison_airplane, Icons.Default.Flight),
-    ComparisonObject(2_000_000f, R.string.volume_comparison_shuttle, Icons.Default.RocketLaunch),
+    ComparisonObject(4f, R.string.volume_comparison_cat, sharedR.drawable.ic_pets),
+    ComparisonObject(10f, R.string.volume_comparison_bicycle, sharedR.drawable.ic_directions_bike),
+    ComparisonObject(70f, R.string.volume_comparison_person, sharedR.drawable.ic_person),
+    ComparisonObject(200f, R.string.volume_comparison_motorcycle, sharedR.drawable.ic_two_wheeler),
+    ComparisonObject(300f, R.string.volume_comparison_bear, sharedR.drawable.ic_pets),
+    ComparisonObject(1_500f, R.string.volume_comparison_car, sharedR.drawable.ic_directions_car),
+    ComparisonObject(6_000f, R.string.volume_comparison_elephant, sharedR.drawable.ic_pets),
+    ComparisonObject(7_500f, R.string.volume_comparison_truck, sharedR.drawable.ic_local_shipping),
+    ComparisonObject(12_000f, R.string.volume_comparison_bus, sharedR.drawable.ic_directions_bus),
+    ComparisonObject(50_000f, R.string.volume_comparison_train, sharedR.drawable.ic_train),
+    ComparisonObject(80_000f, R.string.volume_comparison_airplane, sharedR.drawable.ic_flight),
+    ComparisonObject(2_000_000f, R.string.volume_comparison_shuttle, sharedR.drawable.ic_rocket_launch),
 )
 
 fun getVolumeComparison(totalVolume: Double, useImperialSystem: Boolean): VolumeComparison? {

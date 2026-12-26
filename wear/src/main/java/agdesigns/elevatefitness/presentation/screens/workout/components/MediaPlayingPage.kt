@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.oneHandedAction
 import agdesigns.elevatefitness.presentation.screens.common.rememberOneHandedAction
 import agdesigns.elevatefitness.R
@@ -10,9 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -27,10 +26,6 @@ import agdesigns.elevatefitness.presentation.screens.common.ControlButtonRow
 import agdesigns.elevatefitness.presentation.screens.common.ControlIconButton
 import agdesigns.elevatefitness.presentation.screens.common.isLargeScreen
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.ui.platform.LocalConfiguration
 import agdesigns.elevatefitness.presentation.screens.common.PlayerLayout
 
@@ -66,7 +61,7 @@ fun MediaPlayingPage(
                 leftButton = {
                     ControlIconButton(
                         onClick = onPrevious,
-                        icon = Icons.Default.SkipPrevious,
+                        icon = sharedR.drawable.ic_skip_previous_filled,
                         contentDescription = stringResource(R.string.media_previous),
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -74,7 +69,7 @@ fun MediaPlayingPage(
                 middleButton = {
                     ControlIconButton(
                         onClick = onPlayPause,
-                        icon = if (mediaState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        icon = if (mediaState.isPlaying) sharedR.drawable.ic_pause_filled else sharedR.drawable.ic_play_arrow_filled,
                         contentDescription = stringResource(
                             if (mediaState.isPlaying) R.string.media_pause else R.string.media_play
                         ),
@@ -86,7 +81,7 @@ fun MediaPlayingPage(
                 rightButton = {
                     ControlIconButton(
                         onClick = onNext,
-                        icon = Icons.Default.SkipNext,
+                        icon = sharedR.drawable.ic_skip_next_filled,
                         contentDescription = stringResource(R.string.media_next),
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -103,7 +98,7 @@ fun MediaPlayingPage(
                     shapes = IconButtonDefaults.shapes(MaterialTheme.shapes.medium),
                     onClick = lowerVolume
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeDown,
+                    Icon(painterResource(sharedR.drawable.ic_volume_down),
                         stringResource(R.string.lower_audio_volume)
                     )
                 }
@@ -119,7 +114,7 @@ fun MediaPlayingPage(
                     ),
                     onClick = raiseVolume
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp,
+                    Icon(painterResource(sharedR.drawable.ic_volume_up),
                         stringResource(R.string.raise_audio_volume)
                     )
                 }

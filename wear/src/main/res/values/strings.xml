@@ -10,7 +10,6 @@
     <string name="show_settings">Show settings</string>
     <string name="go_back">Go back</string>
     <string name="no_workout_detected">Please start a workout on your phone to begin</string>
-    <string name="phone_icon">Phone</string>
     <string name="open_phone_app">Open phone app</string>
     <string name="get_phone_app">Get phone app</string>
     <string name="workout_detected">We have detected a workout running on your phone</string>
@@ -24,8 +23,10 @@
     <string name="start_exercise_timer">Start timer</string>
     <string name="stop_timer_prompt">✨ Tap the timer to stop it</string>
     <string name="reps">Reps</string>
-    <string name="remove_icon_minus_reps">Decrease reps</string>
-    <string name="add_icon_plus_reps">Increase reps</string>
+    <string name="decrease_value">Decrease %1$s</string>
+    <string name="increase_value">Increase %1$s</string>
+    <string name="previous_value">Previous %1$s</string>
+    <string name="next_value">Next %1$s</string>
     <string name="weight">Weight</string>
     <string name="remove_icon_minus_weight">Decrease weight</string>
     <string name="add_icon_plus_weight">Increase weight</string>
@@ -121,7 +122,6 @@
     <string name="counted_reps">Counted reps:</string>
     <string name="last_set_data">Last set data:</string>
     <string name="tracking_not_supported">Automatic set tracking of this exercise is not supported</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_s">Duration (s)</string>
     <string name="kcal_value">%1$d kcal</string>
     <string name="bpm_value">%1$s bpm</string>
@@ -146,4 +146,75 @@
     <string name="media_next">Next track</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
+    <!-- start a workout from the watch -->
+    <string name="start_workout_title">Start a workout</string>
+    <string name="up_next">Up next</string>
+    <string name="no_programs_in_plan">The current plan has no workouts</string>
+    <string name="workout_in_progress_on_phone">A workout is in progress on your phone</string>
+    <string name="resume_workout">Resume workout</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+
+    <!-- workout overview and exercise details -->
+    <string name="workout_overview">Workout overview</string>
+    <string name="open_workout_overview">Open workout overview</string>
+    <string name="current_exercise">Current</string>
+    <string name="exercise_completed">Completed</string>
+    <plurals name="sets_progress">
+        <item quantity="one">%1$d/%2$d set</item>
+        <item quantity="other">%1$d/%2$d sets</item>
+    </plurals>
+    <string name="exercise_history">History</string>
+    <string name="no_exercise_history">No history for this exercise yet</string>
+    <plurals name="sets_above">
+        <item quantity="one">%d set above</item>
+        <item quantity="other">%d sets above</item>
+    </plurals>
+    <plurals name="sets_below">
+        <item quantity="one">%d set below</item>
+        <item quantity="other">%d sets below</item>
+    </plurals>
+    <string name="loading_programs">Getting your workouts from your phone…</string>
+    <string name="phone_unreachable">Couldn\'t reach your phone. Make sure it\'s nearby and connected.</string>
+    <string name="scroll_down">Scroll down</string>
+    <string name="edit_last_set">Edit last set</string>
+    <string name="last_set_updated">Set updated</string>
+
+    <!-- workout recap -->
+    <string name="workout_complete">Workout complete</string>
+    <plurals name="sets_label">
+        <item quantity="one">set</item>
+        <item quantity="other">sets</item>
+    </plurals>
+    <plurals name="exercises_label">
+        <item quantity="one">exercise</item>
+        <item quantity="other">exercises</item>
+    </plurals>
+    <string name="kcal">kcal</string>
+    <string name="avg_max_bpm">Avg %1$d · max %2$d bpm</string>
+    <string name="heart_rate">Heart rate</string>
+    <string name="personal_records">Personal records</string>
+    <string name="achievements">Achievements</string>
+    <string name="saving_on_phone">Saving on your phone…</string>
+    <string name="phone_summary_unavailable">Volume and records will be on your phone</string>
+    <string name="view_on_phone">View on phone</string>
+
+    <!-- widget -->
+    <string name="widget_label">Next workout</string>
+    <!-- short, above the name of the workout -->
+    <string name="widget_next">Next workout</string>
+    <string name="widget_description">The upcoming workout of your plan, ready to start</string>
+    <string name="widget_workout_in_progress">Workout in progress</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_resume">Resume</string>
+    <string name="widget_no_workout">No workout to show</string>
+    <string name="widget_no_workout_info">Open the app on your phone to set up a plan</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <!-- workouts done out of the ones planned for the week, e.g., 2/3 this week -->
+    <string name="widget_week_progress">%1$d/%2$d this week</string>
 </resources>

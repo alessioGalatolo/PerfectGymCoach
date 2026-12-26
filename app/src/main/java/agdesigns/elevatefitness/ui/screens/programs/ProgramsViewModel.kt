@@ -2,7 +2,11 @@ package agdesigns.elevatefitness.ui.screens.programs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
+import agdesigns.elevatefitness.utils.PlanAiSummary
 import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.utils.parsePlanAiSummary
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanUpdateProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
@@ -24,6 +28,9 @@ import javax.inject.Inject
 data class ProgramsState(
     val programs: List<WorkoutProgram> = emptyList(),
     val planName: String = "",
+    val aiSummary: PlanAiSummary? = null,
+    val isGeneratingAiSummary: Boolean = false,
+    val aiPersonality: Int = AI_PERSONALITY_DEFAULT,
     val exercisesAndInfo: Map<Long, List<ProgramExerciseAndInfo>> = emptyMap(),
     val openAddProgramDialog: Boolean = false,
     val openChangeNameDialog: Boolean = false,
@@ -37,6 +44,9 @@ sealed class ProgramsEvent{
 
     data class InitProgramView(val planId: Long): ProgramsEvent()
 
+    // writes the summary of a recently generated plan if it is missing
+    data class EnsureAiSummary(val planId: Long): ProgramsEvent()
+
     data class AddProgram(val workoutProgram: WorkoutProgram): ProgramsEvent()
 
     data class RenameProgram(val workoutProgramRename: WorkoutProgramRename): ProgramsEvent()
@@ -47,21 +57,51 @@ sealed class ProgramsEvent{
 
     data class DuplicateProgram(val programId: Long): ProgramsEvent()
 
+    data object RegenerateAiSummary: ProgramsEvent()
+
+    data class SetAiPersonality(val personality: Int): ProgramsEvent()
+
+    data object DisableAi: ProgramsEvent()
+
 }
 
 @HiltViewModel
-class ProgramsViewModel @Inject constructor(private val repository: Repository): ViewModel() {
+class ProgramsViewModel @Inject constructor(
+    private val repository: Repository,
+    private val onDeviceAi: OnDeviceAiRepository
+): ViewModel() {
     private val _state = MutableStateFlow(ProgramsState())
     val state: StateFlow<ProgramsState> = _state.asStateFlow()
 
     private var getProgramsJob: Job? = null
     private var getProgramExercisesJob: Job? = null
+    private var getAiSummaryJob: Job? = null
+    private var planId: Long = 0L
 
     val reorderCompleted = Channel<Boolean>()
 
     fun onEvent(event: ProgramsEvent){
         when (event) {
             is ProgramsEvent.InitProgramView -> {
+                planId = event.planId
+                getAiSummaryJob?.cancel()
+                getAiSummaryJob = viewModelScope.launch {
+                    combine(
+                        repository.getPlan(event.planId),
+                        onDeviceAi.generatingPlanIds,
+                        onDeviceAi.enabled,
+                        onDeviceAi.personality
+                    ) { plan, generatingIds, aiEnabled, personality ->
+                        // hidden once the user turns the feature off
+                        _state.update { it.copy(
+                            aiSummary = plan?.aiSummary
+                                ?.takeIf { aiEnabled }
+                                ?.let { summary -> parsePlanAiSummary(summary) },
+                            isGeneratingAiSummary = aiEnabled && event.planId in generatingIds,
+                            aiPersonality = personality
+                        ) }
+                    }.collect()
+                }
                 getProgramsJob?.cancel()
                 getProgramsJob = viewModelScope.launch {
                     combine(
@@ -85,6 +125,18 @@ class ProgramsViewModel @Inject constructor(private val repository: Repository):
 
                     }.collect()
                 }
+            }
+            is ProgramsEvent.EnsureAiSummary -> {
+                viewModelScope.launch { onDeviceAi.ensurePlanSummary(event.planId) }
+            }
+            is ProgramsEvent.RegenerateAiSummary -> {
+                onDeviceAi.generatePlanSummary(planId, regenerate = true)
+            }
+            is ProgramsEvent.SetAiPersonality -> {
+                viewModelScope.launch { onDeviceAi.setPersonality(event.personality) }
+            }
+            is ProgramsEvent.DisableAi -> {
+                viewModelScope.launch { onDeviceAi.disable() }
             }
             is ProgramsEvent.AddProgram -> {
                 viewModelScope.launch {

@@ -1,11 +1,19 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+// the stacks of the top level routes, the current one is the last
+@Serializable
+private data class SavedStacks(val stacks: List<List<SavedRoute>>)
 
 // used when navigating back with a result
 class ResultKey<T>(val id: String)
@@ -32,7 +40,47 @@ open class DestinationsNavigator(private val startKey: TopLevelRoute) {
     // back to the startKey, so stacks sitting in between are not part of it.
     val visibleBackStack: SnapshotStateList<Route> = mutableStateListOf(startKey)
 
+    // false once it went anywhere (or was restored)
+    private var isNew = true
+
+    /**
+     * The stacks, for [restoreState]. A stack ends before the first screen that can't be opened
+     * again ([SavedRoute]). Null to start from [startKey]: during a workout, as Home offers to
+     * resume it.
+     */
+    fun saveState(): String? {
+        if (topLevelStacks.values.any { stack -> stack.any { it is WorkoutDestination } }) return null
+        val stacks = topLevelStacks.values
+            .map { stack -> stack.takeWhile { it is SavedRoute }.map { it as SavedRoute } }
+            .filter { it.isNotEmpty() }
+        return Json.encodeToString(SavedStacks(stacks))
+    }
+
+    /**
+     * Opens the screens of [saveState] again after Android closed the app. Does nothing if this
+     * navigator is already in use (e.g. on rotation, where it is retained) or if the state can't be
+     * read (e.g. saved by an older version of the app).
+     */
+    fun restoreState(state: String?) {
+        if (!isNew) return
+        isNew = false
+        if (state == null) return
+        val stacks = runCatching { Json.decodeFromString<SavedStacks>(state).stacks }
+            .onFailure { Log.w("DestinationsNavigator", "Could not restore the screens", it) }
+            .getOrNull()
+            ?.filter { it.firstOrNull() is TopLevelRoute }
+            .orEmpty()
+        if (stacks.isEmpty()) return
+        topLevelStacks = LinkedHashMap()
+        stacks.forEach { stack ->
+            topLevelStacks[stack.first() as TopLevelRoute] = stack.toMutableStateList<Route>()
+        }
+        topLevelKey = topLevelStacks.keys.last()
+        updateBackStack()
+    }
+
     private fun updateBackStack() {
+        isNew = false
         backStack.apply {
             clear()
             addAll(topLevelStacks.flatMap { it.value })

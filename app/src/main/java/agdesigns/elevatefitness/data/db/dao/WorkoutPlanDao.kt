@@ -17,7 +17,7 @@ interface WorkoutPlanDao {
     @Query("SELECT * FROM `plan`")
     fun getPlans(): Flow<List<WorkoutPlan>>
 
-    @Query("SELECT * FROM `plan` WHERE `plan`.planId LIKE :planId")
+    @Query("SELECT * FROM `plan` WHERE `plan`.planId = :planId")
     fun getPlan(planId: Long): Flow<WorkoutPlan?>
 
     @Query(
@@ -38,4 +38,7 @@ interface WorkoutPlanDao {
 
     @Update(entity = WorkoutPlan::class)
     suspend fun updateName(workoutPlanRename: WorkoutPlanRename)
+
+    @Query("UPDATE `plan` SET aiSummary = :aiSummary WHERE planId = :planId")
+    suspend fun updateAiSummary(planId: Long, aiSummary: String?)
 }

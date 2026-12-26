@@ -7,6 +7,8 @@ import agdesigns.elevatefitness.presentation.screens.home.Home
 import agdesigns.elevatefitness.presentation.screens.select_values.SelectValuesScreen
 import agdesigns.elevatefitness.presentation.screens.workout.Workout
 import agdesigns.elevatefitness.presentation.screens.workout.WorkoutViewModel
+import agdesigns.elevatefitness.widget.programToStart
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,7 +16,11 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import agdesigns.elevatefitness.presentation.theme.PerfectGymCoachTheme
 import android.util.Log
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.wear.compose.material3.AppScaffold
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -49,7 +55,21 @@ class WearActivity : ComponentActivity() {
     @Inject
     lateinit var wearRepository: WearRepository
 
+    // program to start on the phone, asked by the widget. Null once handled
+    private var programToStart by mutableStateOf<Long?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        programToStart = programToStart(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // not when recreated or opened from the recent apps: the intent is still the same one
+        val isOldIntent = savedInstanceState != null ||
+                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!isOldIntent)
+            programToStart = programToStart(intent)
+
         // only intent we have now is to autoopen workout "elevatefitnesswear://startworkout"
         val isOpenWorkoutIntent = intent.data?.let {
             it.scheme == BuildConfig.WEAR_SCHEME && it.authority == "startworkout"
@@ -78,6 +98,11 @@ class WearActivity : ComponentActivity() {
                     ) {
                         val backStack = rememberNavBackStack(*initialStack)
                         val strategy = rememberSwipeDismissableSceneStrategy<NavKey>()
+                        LaunchedEffect(programToStart) {
+                            // a workout is open: starting another one would replace it
+                            if (backStack.lastOrNull() != Destination.HomeDestination)
+                                programToStart = null
+                        }
                         AppScaffold {
                             NavDisplay(
                                 backStack = backStack,
@@ -85,6 +110,8 @@ class WearActivity : ComponentActivity() {
                                 entryProvider = entryProvider {
                                     entry<Destination.HomeDestination> {
                                         Home(
+                                            programToStart = programToStart,
+                                            onProgramStartHandled = { programToStart = null },
                                             openWorkoutScreen = {
                                                 backStack.add(Destination.WorkoutDestination)
                                             }

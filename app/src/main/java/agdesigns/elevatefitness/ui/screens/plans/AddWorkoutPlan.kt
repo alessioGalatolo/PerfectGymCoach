@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.SharableElement
 import agdesigns.elevatefitness.data.SharedWorkoutPlanModel
@@ -27,10 +30,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Article
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -68,7 +67,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.FixedScale
@@ -105,7 +103,7 @@ fun AddWorkoutPlan(
     LaunchedEffect(Unit) {
         changePrimaryActionContent(
             PrimaryActionContent(
-                icon = Icons.Default.Add,
+                icon = sharedR.drawable.ic_add,
                 labelId = R.string.add_icon_workout_plan,
                 onClick = {
                     viewModel.onEvent(PlansEvent.TogglePlanDialogue)
@@ -188,7 +186,7 @@ fun AddWorkoutPlan(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Article,
+                            painterResource(sharedR.drawable.ic_article),
                             contentDescription = null,
                             modifier = Modifier.padding(8.dp).size(IconButtonDefaults.mediumIconSize)
                         )
@@ -258,7 +256,7 @@ fun AddWorkoutPlan(
     }
     Scaffold (
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = fabHeight())) },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
@@ -276,7 +274,7 @@ fun AddWorkoutPlan(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -287,8 +285,7 @@ fun AddWorkoutPlan(
         if (state.workoutPlanMapPrograms.isEmpty() && state.mainPlanMapPrograms == null) {
             // if you have no plans
             EmptyScreenInfo(
-                icon = Icons.Default.ContentPaste,
-                iconDescriptionRes = R.string.empty_home,
+                icon = sharedR.drawable.ic_content_paste,
                 titleRes = R.string.empty_home,
                 subtitleRes = R.string.empty_plans
             ) {
@@ -377,10 +374,10 @@ fun AddWorkoutPlan(
                                         }
                                     }
                                 },
-                                swipeIcon = Icons.Default.Archive,
+                                swipeIcon = sharedR.drawable.ic_archive,
                                 swipeDescription = stringResource(R.string.archive_plan_action),
                                 swipeBackgroundColor = MaterialTheme.colorScheme.errorContainer,
-                                primaryActionIcon = Icons.Default.Favorite,
+                                primaryActionIcon = sharedR.drawable.ic_push_pin_filled,
                                 primaryActionDescription = stringResource(R.string.current_plan),
                                 onPrimaryAction = {
                                     viewModel.onEvent(PlansEvent.SetCurrentPlan(plan.planId))
@@ -391,21 +388,21 @@ fun AddWorkoutPlan(
                                 },
                                 trailingActions = listOf(
                                     IconAndLabel(
-                                        Icons.Default.DriveFileRenameOutline,
+                                        sharedR.drawable.ic_drive_file_rename_outline,
                                         stringResource(R.string.rename),
                                         onClick = {
                                             viewModel.onEvent(PlansEvent.ToggleChangeNameDialog(plan.planId))
                                         }
                                     ),
                                     IconAndLabel(
-                                        Icons.Default.Share,
+                                        sharedR.drawable.ic_share,
                                         stringResource(R.string.share_plan),
                                         onClick = {
                                             planToShare = plan.planId
                                         }
                                     ),
                                     IconAndLabel(
-                                        Icons.Default.ContentCopy,
+                                        sharedR.drawable.ic_content_copy,
                                         stringResource(R.string.duplicate),
                                         onClick = {
                                             scope.launch {
@@ -415,7 +412,7 @@ fun AddWorkoutPlan(
                                     ),
                                     // TODO: re-add but disable action
     //                                IconAndLabel(
-    //                                    Icons.Default.Archive,
+    //                                    sharedR.drawable.ic_archive,
     //                                    stringResource(R.string.archive_plan_action),
     //                                    onClick = {
     //                                        scope.launch {
@@ -504,10 +501,10 @@ fun AddWorkoutPlan(
                                     }
                                 }
                             },
-                            swipeIcon = Icons.Default.Archive,
+                            swipeIcon = sharedR.drawable.ic_archive,
                             swipeDescription = stringResource(R.string.archive_plan_action),
                             swipeBackgroundColor = MaterialTheme.colorScheme.errorContainer,
-                            primaryActionIcon = Icons.Default.FavoriteBorder,
+                            primaryActionIcon = sharedR.drawable.ic_push_pin,
                             primaryActionDescription = stringResource(
                                 R.string.set_as_current_plan
                             ),
@@ -520,21 +517,21 @@ fun AddWorkoutPlan(
                             },
                             trailingActions = listOf(
                                 IconAndLabel(
-                                    Icons.Default.DriveFileRenameOutline,
+                                    sharedR.drawable.ic_drive_file_rename_outline,
                                     stringResource(R.string.rename),
                                     onClick = {
                                         viewModel.onEvent(PlansEvent.ToggleChangeNameDialog(plan.first.planId))
                                     }
                                 ),
                                 IconAndLabel(
-                                    Icons.Default.Share,
+                                    sharedR.drawable.ic_share,
                                     stringResource(R.string.share_plan),
                                     onClick = {
                                         planToShare = plan.first.planId
                                     }
                                 ),
                                 IconAndLabel(
-                                    Icons.Default.ContentCopy,
+                                    sharedR.drawable.ic_content_copy,
                                     stringResource(R.string.duplicate),
                                     onClick = {
                                         scope.launch {
@@ -543,7 +540,7 @@ fun AddWorkoutPlan(
                                     }
                                 ),
                                 IconAndLabel(
-                                    Icons.Default.Archive,
+                                    sharedR.drawable.ic_archive,
                                     stringResource(R.string.archive_plan_action),
                                     onClick = {
                                         scope.launch {
@@ -598,7 +595,7 @@ fun AddWorkoutPlan(
                                     horizontalArrangement = Arrangement.Start,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.Archive, contentDescription = "")
+                                    Icon(painterResource(sharedR.drawable.ic_archive), contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(stringResource(R.string.archived_plans_title), style = MaterialTheme.typography.headlineSmall)
                                 }
@@ -625,10 +622,10 @@ fun LazyItemScope.PlanCard(
     showCantSwipeError: () -> Unit = {},
     onSwipe: (Long) -> Unit = {},
     swipeBackgroundColor: Color = Color.White,
-    swipeIcon: ImageVector? = null,
+    @DrawableRes swipeIcon: Int? = null,
     swipeDescription: String? = null,
     swipeToDismissBoxState: SwipeToDismissBoxState? = null,
-    primaryActionIcon: ImageVector? = null,
+    @DrawableRes primaryActionIcon: Int? = null,
     primaryActionDescription: String? = null,
     onPrimaryAction: (() -> Unit) = {},
     modifier: Modifier = Modifier,
@@ -735,7 +732,7 @@ fun LazyItemScope.PlanCard(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Icon(
-                                swipeIcon,
+                                painterResource(swipeIcon),
                                 contentDescription = swipeDescription,
                                 modifier = Modifier
                                     .padding(horizontal = 20.dp)
@@ -806,7 +803,7 @@ fun LazyItemScope.PlanCard(
                         shapes = ButtonDefaults.shapes(),
                         enabled = canBeSwiped
                     ) {
-                        Icon(primaryActionIcon, primaryActionDescription)
+                        Icon(painterResource(primaryActionIcon), null)
                         if (primaryActionDescription != null) {
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                             Text(primaryActionDescription)
@@ -841,7 +838,7 @@ fun ColumnScope.GeneratePlanButton(navigator: DestinationsNavigator){
         },
         modifier = Modifier.align(Alignment.CenterHorizontally))
     {
-        Icon(Icons.Filled.AutoAwesome, stringResource(R.string.generate_a_new_plan))
+        Icon(painterResource(sharedR.drawable.ic_auto_awesome), null)
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(R.string.generate_a_new_plan))
     }

@@ -23,4 +23,7 @@
     <string name="set_types_drop_set">Drop set</string>
     <string name="set_types_failure">Failure</string>
     <string name="set_types_awesome">Suggested sets</string>
+    <string name="rom_cm">ROM (cm)</string>
+    <string name="rom_in">ROM (in)</string>
+    <string name="inches_short">in</string>
 </resources>

@@ -1,10 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,7 +66,7 @@ fun ArchivedPlans(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            painter = painterResource(sharedR.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.go_back_icon)
                         )
                     }
@@ -78,8 +77,7 @@ fun ArchivedPlans(
         if (archiveState.archivedPlans.isEmpty()) {
             // if you have no archived plans (happens if unarchiving all plans)
             EmptyScreenInfo(
-                Icons.Default.ContentPaste,
-                R.string.you_don_t_have_any_archived_plans,
+                sharedR.drawable.ic_content_paste,
                 R.string.you_don_t_have_any_archived_plans
             )
         } else {
@@ -126,9 +124,9 @@ fun ArchivedPlans(
                                 }
                             },
                             swipeBackgroundColor = Color.Green.copy(alpha = 0.3f),
-                            swipeIcon = Icons.Default.Unarchive,
+                            swipeIcon = sharedR.drawable.ic_unarchive,
                             swipeDescription = stringResource(R.string.unarchive_plan),
-                            primaryActionIcon = Icons.Default.Unarchive,
+                            primaryActionIcon = sharedR.drawable.ic_unarchive,
                             primaryActionDescription = stringResource(R.string.unarchive_plan),
                             onPrimaryAction = {
                                 scope.launch {

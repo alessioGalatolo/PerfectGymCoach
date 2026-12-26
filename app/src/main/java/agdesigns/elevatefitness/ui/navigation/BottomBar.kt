@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import androidx.annotation.DrawableRes
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import agdesigns.elevatefitness.ui.screens.history.History
@@ -7,52 +9,48 @@ import agdesigns.elevatefitness.ui.screens.home.Home
 import agdesigns.elevatefitness.ui.screens.profile.Profile
 import agdesigns.elevatefitness.ui.screens.statistics.Statistics
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.serialization.Serializable
 
-sealed interface BottomBarDestination: TopLevelRoute {
+@Serializable
+sealed interface BottomBarDestination: TopLevelRoute, SavedRoute {
     val label: Int
-    val icon: ImageVector
-    val iconSelected: ImageVector
+    @get:DrawableRes val icon: Int
+    @get:DrawableRes val iconSelected: Int
 }
 
 
+@Serializable
 data object HomeDestination: BottomBarDestination {
     override val label = R.string.home
-    override val icon = Icons.Outlined.Home
-    override val iconSelected = Icons.Filled.Home
+    override val icon = sharedR.drawable.ic_home
+    override val iconSelected = sharedR.drawable.ic_home_filled
 }
 
+@Serializable
 data object HistoryDestination: BottomBarDestination {
     override val label = R.string.history
-    override val icon = Icons.Outlined.History
-    override val iconSelected = Icons.Filled.History
+    override val icon = sharedR.drawable.ic_history
+    override val iconSelected = sharedR.drawable.ic_history_filled
 }
 
+@Serializable
 data object StatisticsDestination: BottomBarDestination {
     override val label = R.string.statistics
-    override val icon = Icons.Outlined.Analytics
-    override val iconSelected = Icons.Filled.Analytics
+    override val icon = sharedR.drawable.ic_analytics
+    override val iconSelected = sharedR.drawable.ic_analytics_filled
 }
 
+@Serializable
 data object ProfileDestination: BottomBarDestination {
-    override val label = R.string.profile
-    override val icon = Icons.Outlined.Person
-    override val iconSelected = Icons.Filled.Person
+    override val label = R.string.you
+    override val icon = sharedR.drawable.ic_person
+    override val iconSelected = sharedR.drawable.ic_person_filled
 }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -80,8 +78,7 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
                 sceneKey = HistoryDetailSceneKey,
                 detailPlaceholder = {
                     EmptyScreenInfo(
-                        Icons.Default.History,
-                        R.string.no_workout_selected,
+                        sharedR.drawable.ic_history,
                         titleRes = R.string.no_workout_selected,
                         subtitleRes = R.string.no_workout_selected_info
                     )
@@ -104,7 +101,10 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
                 refreshContentRequest = refreshContentFlow
             )
         }
-        entry<ProfileDestination>(metadata = FadeThroughTransition) {
+        // Only split when a page is opened, like Statistics
+        entry<ProfileDestination>(
+            metadata = FadeThroughTransition + ListDetailSceneStrategy.listPane(sceneKey = ProfileDetailSceneKey)
+        ) {
             Profile(
                 navigator = destinationsNavigator,
                 refreshContentRequest = refreshContentFlow

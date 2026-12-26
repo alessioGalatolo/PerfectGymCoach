@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.AchievementType
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
@@ -18,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -105,7 +105,7 @@ private val TROPHY_SIZE = 48.dp
 private val ROW_SLIDE_DISTANCE = 24.dp
 
 @Composable
-private fun formatWeight(kg: Double, useImperialSystem: Boolean, fractionDigits: Int = 1): String {
+internal fun formatWeight(kg: Double, useImperialSystem: Boolean, fractionDigits: Int = 1): String {
     val value = NumberFormat.getNumberInstance().apply { maximumFractionDigits = fractionDigits }
         .format(maybeKgToLb(kg, useImperialSystem))
     return "$value ${stringResource(if (useImperialSystem) R.string.lb else R.string.kg)}"
@@ -304,7 +304,7 @@ private fun TrophyBadge(play: Boolean) {
                 .background(MaterialTheme.colorScheme.tertiary, MaterialShapes.Cookie9Sided.toShape())
         )
         Icon(
-            Icons.Default.EmojiEvents,
+            painterResource(sharedR.drawable.ic_trophy),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onTertiary,
             modifier = Modifier
@@ -369,7 +369,7 @@ private fun AchievementRow(
                 )
         ) {
             Icon(
-                achievement.type.icon,
+                painterResource(achievement.type.icon),
                 contentDescription = null,
                 tint = if (isRecord) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onTertiaryContainer,
@@ -586,7 +586,7 @@ fun ExerciseAchievementBadges(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        achievement.type.icon,
+                        painterResource(achievement.type.icon),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(14.dp)
@@ -641,7 +641,7 @@ fun AchievementsNote(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Default.EmojiEvents,
+                painterResource(sharedR.drawable.ic_trophy),
                 contentDescription = stringResource(R.string.achievements),
                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier.size(16.dp)

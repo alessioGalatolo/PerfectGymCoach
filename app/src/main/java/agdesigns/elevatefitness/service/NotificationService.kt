@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.service
 
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.MainActivity
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.WORKOUT_NOTIFICATION_BRIDGE_TAG
@@ -13,7 +14,9 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
@@ -22,13 +25,20 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmapOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.NumberFormat
 import java.util.logging.Level
 import java.util.logging.Logger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
+
+private const val TRACKER_SIZE_DP = 20
+private const val TRACKER_GLYPH_INSET_DP = 3
 
 
 data class WorkoutNotificationState(
@@ -135,9 +145,7 @@ class NotificationService @Inject constructor(
         // color for exercises missing at least a set
         val segmentUnfinishedColor = Color.YELLOW
 
-
-        var progressStyle = NotificationCompat.ProgressStyle()
-            // TODO: these don't work as intended. Only 4 points get drawn at wrong places
+        // TODO: these don't work as intended. Only 4 points get drawn at wrong places
 //                .setProgressPoints(
 //                    notificationState.setsPerExercise.runningFold(
 //                        initial = 0
@@ -147,34 +155,77 @@ class NotificationService @Inject constructor(
 //                        NotificationCompat.ProgressStyle.Point(it * 100 / totalSets).setColor(pointColor)
 //                    }
 //                )
+        // segments are styled by completion rather than by position: exercises can be done out of
+        // order (e.g. 1 -> 3 -> 2), so one after the tracker may already be complete. Hence
+        // styledByProgress = false (the system would fade everything after the tracker) and the
+        // fading of not-yet-started exercises is done by hand
+        val segmentNotStartedColor = Color.argb(
+            Color.alpha(segmentColor) / 2,
+            Color.red(segmentColor),
+            Color.green(segmentColor),
+            Color.blue(segmentColor)
+        )
+        val progressStyle = NotificationCompat.ProgressStyle()
+            .setStyledByProgress(false)
             .setProgressSegments(
-                state.setsPerExercise.mapIndexed { index, it ->
-                    val color = if (index <= state.currentExercise) {
-                        if (state.setsDonePerExercise.getOrNull(index) == it)
-                            segmentFinishedColor
-                        else
-                            segmentUnfinishedColor
-                    } else {
-                        segmentColor
+                state.setsPerExercise.mapIndexed { index, sets ->
+                    val setsDone = state.setsDonePerExercise.getOrNull(index) ?: 0
+                    val color = when {
+                        setsDone >= sets -> segmentFinishedColor
+                        index <= state.currentExercise || setsDone > 0 -> segmentUnfinishedColor
+                        else -> segmentNotStartedColor
                     }
-                    NotificationCompat.ProgressStyle.Segment(it * 100 / totalSets).setColor(color)
+                    NotificationCompat.ProgressStyle.Segment(sets * 100 / totalSets).setColor(color)
                 }
             )
 
+        // the tracker marks where the user is: the current exercise
         var progress = 0
         for (i in 0 until state.currentExercise) {
             progress += state.setsPerExercise.getOrNull(i) ?: 0
         }
         progress += state.setsDonePerExercise.getOrNull(state.currentExercise) ?: 0
-        return progressStyle.setProgress(progress * 100 / state.setsPerExercise.sum() )
-            .setProgressTrackerIcon(
-                IconCompat.createFromIcon(
-                    context,
-                    getTintedIcon(context, R.drawable.icon_dumbbell)
-                )
-            )
+        return progressStyle.setProgress(progress * 100 / totalSets)
+            .setProgressTrackerIcon(IconCompat.createWithBitmap(getTrackerBitmap()))
     }
 
+    private var cachedTracker: Pair<Boolean, Bitmap>? = null
+
+    /**
+     * Tracker icon: the exercise glyph on a disc contrasting with the notification background,
+     * so it stays readable on top of the (brightly colored) bar.
+     */
+    private fun getTrackerBitmap(): Bitmap {
+        val night = context.resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        cachedTracker?.let { (cachedNight, bitmap) -> if (cachedNight == night) return bitmap }
+
+        val discColor = if (night) Color.WHITE else Color.rgb(0x1C, 0x1B, 0x1F)
+        val glyphColor = if (night) Color.BLACK else Color.WHITE
+        // the system draws the tracker 20dp tall: render at that size in pixels so it stays sharp
+        val density = context.resources.displayMetrics.density
+        val size = (TRACKER_SIZE_DP * density).roundToInt()
+        val inset = (TRACKER_GLYPH_INSET_DP * density).roundToInt()
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        canvas.drawCircle(
+            size / 2f, size / 2f, size / 2f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = discColor }
+        )
+        ContextCompat.getDrawable(context, sharedR.drawable.ic_exercise)?.mutate()?.apply {
+            setTint(glyphColor)
+            setBounds(inset, inset, size - inset, size - inset)
+            draw(canvas)
+        }
+        cachedTracker = night to bitmap
+        return bitmap
+    }
+
+    suspend fun preloadExerciseImage(imageRes: Int) = withContext(Dispatchers.IO) {
+        getExerciseImage(imageRes)
+    }
+
+    @Synchronized
     private fun getExerciseImage(imageRes: Int): Bitmap? {
         if (imageRes == cachedImageRes)
             return cachedImage
@@ -251,7 +302,7 @@ class NotificationService @Inject constructor(
                 .setWhen(state.restTimestamp)
                 .setStyle(progressStyle)
                 .setLargeIcon(
-                    getTintedIcon(context, R.drawable.timer_icon)
+                    getTintedIcon(context, sharedR.drawable.ic_timer)
                 )
                 .build()
         } else {

@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndEquipment
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
@@ -36,8 +38,6 @@ import coil3.request.crossfade
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.barbellResFromWeight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
 
 // Shows a nice list of records
@@ -106,7 +106,7 @@ fun LazyListScope.ExerciseRecordsList(
                             if (exercise.setTypes?.getOrElse(index) { SetType.NORMAL } == SetType.NORMAL)
                                 Text((index + 1 - warmupSets).toString())
                             else if (exercise.setTypes?.getOrNull(index) == SetType.AWESOME) {
-                                Icon(Icons.Default.AutoAwesome, stringResource(SetType.AWESOME.displayRes))
+                                Icon(painterResource(sharedR.drawable.ic_auto_awesome), stringResource(SetType.AWESOME.displayRes))
                             } else {
                                 Text(
                                     stringResource(

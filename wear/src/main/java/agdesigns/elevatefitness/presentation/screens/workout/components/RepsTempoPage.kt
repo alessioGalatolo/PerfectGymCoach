@@ -52,12 +52,15 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
+import agdesigns.elevatefitness.shared.metersToCmOrIn
+import agdesigns.elevatefitness.shared.R as sharedR
 
 @Composable
 fun RepsTempoPage(
     state: WorkoutState,
     pagerState: PagerState,
     setResult: RepAndTempoCounter.SetResult? = null,
+    imperialSystem: Boolean = false,
 ) {
     val localView = LocalView.current
     val haptics = LocalHapticFeedback.current
@@ -90,7 +93,7 @@ fun RepsTempoPage(
                     Text(stringResource(R.string.tracking_not_supported))
                 } else if (isRest) {
                     if (setResult != null && setResult.reps.isNotEmpty()) {
-                        PaceChart(setResult)
+                        PaceChart(setResult, imperialSystem)
                     }
                 } else {
                     // count reps
@@ -146,10 +149,10 @@ fun RepsTempoPage(
 }
 
 @Composable
-fun PaceChart(result: RepAndTempoCounter.SetResult) {
+fun PaceChart(result: RepAndTempoCounter.SetResult, imperialSystem: Boolean) {
     val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(result) {
-        val romValues = result.reps.map { it.rangeOfMotionM * 100.0 }
+    LaunchedEffect(result, imperialSystem) {
+        val romValues = result.reps.map { metersToCmOrIn(it.rangeOfMotionM, imperialSystem) }
         val durationValues = result.reps.map { (it.concentricMs + it.eccentricMs) }
         modelProducer.runTransaction {
             columnSeries { series(romValues) }
@@ -181,7 +184,7 @@ fun PaceChart(result: RepAndTempoCounter.SetResult) {
                         MaterialTheme.colorScheme.secondary,
                         MaterialTheme.shapes.extraSmall
                     ))
-                Text(stringResource(R.string.rom_cm))//, style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(if (imperialSystem) sharedR.string.rom_in else sharedR.string.rom_cm))//, style = MaterialTheme.typography.labelSmall)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,

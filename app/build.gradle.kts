@@ -44,8 +44,8 @@ android {
         minSdk = 26
         // wait on targeting sdk 37 as it will break volume change from watch when workout not in foreground
         targetSdk = 36
-        versionCode = 41
-        versionName = "0.1.5"
+        versionCode = 43
+        versionName = "0.1.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -124,7 +124,9 @@ dependencies {
     implementation(libs.firebase.crashlytics)
 
     implementation(libs.health.connect)
+    implementation(libs.mlkit.genai.prompt)
     implementation(libs.vico.compose)
+    implementation(libs.maplibre.android)
     implementation(libs.vico.compose.m3)
     implementation(project(":shared"))
     implementation(platform(libs.compose.bom))
@@ -140,7 +142,11 @@ dependencies {
     implementation(libs.reorderable)
 
     implementation(libs.wearable.play.services)
-    implementation(libs.graphs)
+    implementation(libs.graphs) {
+        // the library wrongly declares its test dependency as a runtime one: it would ship in
+        // the app and pin the instrumented tests to an old androidx.test version
+        exclude(group = "androidx.test.ext")
+    }
     implementation(libs.palette.ktx)
     implementation(libs.coil.compose)
 
@@ -160,7 +166,7 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.core.ktx)
-    implementation(libs.compose.icons)
+    implementation(libs.work.runtime)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.lifecycle.viewmodel.compose)
@@ -170,7 +176,16 @@ dependencies {
     implementation(libs.horologist.datalayer.phone)
     implementation(libs.horologist.datalayer)
     implementation(libs.horologist.datalayer.grpc)
+    // widgets
+    implementation(libs.compose.remote.creation)
+    implementation(libs.compose.remote.core)
+    implementation(libs.compose.remote.player.view)
+    implementation(libs.compose.remote.player.core)
+    testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.room.testing)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.test.manifest)

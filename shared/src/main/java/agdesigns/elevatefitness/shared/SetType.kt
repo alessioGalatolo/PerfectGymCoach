@@ -1,19 +1,13 @@
 package agdesigns.elevatefitness.shared
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Thermostat
-import androidx.compose.material.icons.filled.Whatshot
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
 
-enum class SetType(val nameResKey: String, val icon: ImageVector) {
-    WARMUP("set_types_warmup", Icons.Default.Thermostat),
-    NORMAL("set_types_normal", Icons.AutoMirrored.Filled.TrendingFlat),
-    DROP_SET("set_types_drop_set", Icons.AutoMirrored.Filled.TrendingDown),
-    FAILURE("set_types_failure", Icons.Default.Whatshot),
-    AWESOME("set_types_awesome", Icons.Default.AutoAwesome);
+enum class SetType(val nameResKey: String, @DrawableRes val icon: Int) {
+    WARMUP("set_types_warmup", R.drawable.ic_thermostat),
+    NORMAL("set_types_normal", R.drawable.ic_trending_flat),
+    DROP_SET("set_types_drop_set", R.drawable.ic_trending_down),
+    FAILURE("set_types_failure", R.drawable.ic_whatshot),
+    AWESOME("set_types_awesome", R.drawable.ic_auto_awesome);
 
     val displayRes: Int
         get() = when (this) {

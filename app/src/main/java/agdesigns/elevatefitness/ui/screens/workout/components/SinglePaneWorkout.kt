@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.Theme
@@ -16,14 +18,13 @@ import agdesigns.elevatefitness.ui.screens.workout.WorkoutPagesContent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutState
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutViewModel
 import android.util.Log
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -37,16 +38,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -59,6 +59,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -106,6 +107,22 @@ fun SharedTransitionScope.SinglePaneWorkout(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
 
+    /*
+     The bottom bar text fields sit at the very bottom of the screen. In the default (pan)
+     soft input mode the window re-pans to the cursor on every keystroke, hiding the rest of
+     the bottom bar. Use adjustResize while this screen is shown and let the bottom bar
+     handle the IME insets itself.
+     */
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val previousMode = window?.attributes?.softInputMode
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose {
+            if (previousMode != null) window.setSoftInputMode(previousMode)
+        }
+    }
+
     var fabHeight by remember(mediaState.canAskAccess, mediaState.needsAccess, mediaControlsDismissed) {
         val visibleFabHeight = SwipeableMediaPlayingDefaults.totalHeight +
                 16.dp // fab bottom padding
@@ -151,7 +168,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        painter = painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon),
                     )
                 }
@@ -194,7 +211,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                         )
                     ) {
                         Icon(
-                            Icons.Default.DoneAll,
+                            painterResource(sharedR.drawable.ic_done_all),
                             stringResource(R.string.complete_workout),
                         )
                     }
@@ -210,7 +227,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                 WorkoutBottomBar(
                     workoutState = workoutState,
                     currentExerciseState = currentExerciseState,
-                    contentPadding = WindowInsets.navigationBars.asPaddingValues() +
+                    contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues() +
                             PaddingValues(horizontal = 16.dp),
                     containerColor = NavigationBarDefaults.containerColor,
                     hideMainAction = false,
@@ -238,11 +255,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                         viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise)
                     },
                     goToNextExercise = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(
-                                pagerState.currentPage + 1
-                            )
-                        }
+                        viewModel.onEvent(WorkoutEvent.GoToNextExercise)
                     },
                     updateReps = { value ->
                         viewModel.onEvent(WorkoutEvent.UpdateReps(value))
@@ -316,21 +329,6 @@ fun SharedTransitionScope.SinglePaneWorkout(
         darkTheme = useDarkTheme,
         scrollState = scrollState,
     ) { currentBottomPadding ->
-        val progressAnim = animateFloatAsState(
-            targetValue = currentExerciseState.restProgress,
-            animationSpec = tween(
-                500, // rest progress gets updated every 500 millis, slowly progress
-                easing = LinearEasing
-            ),
-        )
-        val exerciseTimerProgressAnim = animateFloatAsState(
-            targetValue = currentExerciseState.exerciseTimerProgress,
-            animationSpec = tween(
-                500, // exercise timer progress gets updated every 500 millis, slowly progress
-                easing = LinearEasing
-            ),
-        )
-
         /*
         Bottom padding can become 0.dp when scrolling pager as it makes bottomBar disappear
         This would cause some content to shift abruptly and that is not desirable
@@ -357,8 +355,8 @@ fun SharedTransitionScope.SinglePaneWorkout(
             workoutState = workoutState,
             bottomPadding = bottomPadding,
             fabHeight = fabHeight,
-            restCounterProgress = progressAnim.value,
-            exerciseTimerCounterProgress = exerciseTimerProgressAnim.value,
+            restCounterProgress = currentExerciseState.restProgress,
+            exerciseTimerCounterProgress = currentExerciseState.exerciseTimerProgress,
             showTitle = true,
             title = title,
             addSet = { viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise) },
@@ -457,6 +455,8 @@ fun SharedTransitionScope.SinglePaneWorkout(
                 )
             },
             finishWorkout = completeWorkout,
+            openGymPicker = { viewModel.onEvent(WorkoutEvent.ToggleGymDialog) },
+            dismissGymCard = { viewModel.onEvent(WorkoutEvent.DismissGymCard) },
             updateUserWeight = {
                 viewModel.onEvent(
                     WorkoutEvent.UpdateUserWeight(

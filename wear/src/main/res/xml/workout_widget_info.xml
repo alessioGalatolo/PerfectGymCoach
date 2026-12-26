@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wearwidget-provider
+    description="@string/widget_description"
+    icon="@mipmap/ic_launcher"
+    label="@string/widget_label"
+    preferredType="LARGE">
+
+    <container
+        type="SMALL"
+        previewImage="@drawable/widget_preview_small" />
+    <container
+        type="LARGE"
+        previewImage="@drawable/widget_preview_large" />
+</wearwidget-provider>

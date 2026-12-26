@@ -1,11 +1,11 @@
 package agdesigns.elevatefitness.ui.common
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -184,8 +184,8 @@ fun WorkoutCard(
                                     .padding(8.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.RocketLaunch,
-                                    stringResource(R.string.quick_start_icon)
+                                    painterResource(sharedR.drawable.ic_rocket_launch),
+                                    null
                                 )
                                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                                 Text(stringResource(R.string.quick_start))

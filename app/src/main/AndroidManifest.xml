@@ -2,17 +2,33 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Only used by the widgets, which are disabled where it is not supported (see
+         @bool/widgets_supported) -->
+    <uses-sdk tools:overrideLibrary="androidx.compose.remote.creation.compose" />
+
     <!--Permission for posting notifications-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- map tiles of the gyms map (OpenFreeMap) -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Health Connect permissions -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE"/>
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED"/>
-<!--  TODO: re-enable   -->
-<!--    <uses-permission android:name="android.permission.health.READ_WEIGHT"/>-->
-<!--    <uses-permission android:name="android.permission.health.WRITE_WEIGHT"/>-->
+    <!-- Optional: body weight sync, only requested when the user turns it on -->
+    <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT"/>
+    <!-- Optional: weights from more than 30 days before Health Connect was connected -->
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY"/>
     <!--Permission for live update eligibility-->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+    <!-- Optional, only used on demand to auto select the gym of a workout -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Location is not required: the app works the same on devices without it -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
     <!-- Keep alive   -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -168,6 +184,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="${phoneScheme}"
+                    android:host="resumeworkout" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="${phoneScheme}"
                     android:host="bringtoforeground" />
             </intent-filter>
 
@@ -211,6 +235,31 @@
 
 
         </activity>
+
+        <receiver
+            android:name=".widget.NextWorkoutWidgetProvider"
+            android:enabled="@bool/widgets_supported"
+            android:exported="false"
+            android:label="@string/widget_next_workout_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_workout_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WeekWidgetProvider"
+            android:enabled="@bool/widgets_supported"
+            android:exported="false"
+            android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

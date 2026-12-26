@@ -143,13 +143,8 @@ class MediaPlayingRepository @Inject constructor(
             }
 
             if (media.artwork != null) {
-                imagesStore.updateData {
-                    // avoid sending if same bitmap
-                    if (it.getOrNull(0) == media.artwork)
-                        it
-                    else
-                        listOf(media.artwork)
-                }
+                // the store skips the write if the artwork did not change
+                imagesStore.setBitmaps(listOf(media.artwork))
             }
         }
     }

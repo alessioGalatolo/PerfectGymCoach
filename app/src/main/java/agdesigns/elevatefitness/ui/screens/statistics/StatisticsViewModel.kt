@@ -15,6 +15,7 @@ import agdesigns.elevatefitness.ui.common.MeanLineKey
 import agdesigns.elevatefitness.utils.StreakWorkout
 import agdesigns.elevatefitness.utils.VolumeComparison
 import agdesigns.elevatefitness.utils.calculateWeeklyStreaks
+import agdesigns.elevatefitness.utils.collectWhileObserved
 import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.generateVolumeProgressionData
 import agdesigns.elevatefitness.utils.getVolumeComparison
@@ -25,9 +26,11 @@ import agdesigns.elevatefitness.shared.maybeKgToLb
 import agdesigns.elevatefitness.ui.common.WorkoutFrequencyLabelsKey
 import agdesigns.elevatefitness.ui.common.chartColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import com.jaikeerthick.composable_graphs.composables.donut.model.DonutData
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
@@ -66,11 +69,6 @@ data class StatisticsState(
     val equipmentUsage: List<Pair<Int, DonutData>> = emptyList(),
     val selectedTimeFrame: TimeFrame = TimeFrame.MONTH,
     val volumeMuscleFilter: Muscle = Muscle.EVERYTHING,
-    val allExerciseRecords: List<ExerciseRecordAndEquipment> = emptyList(),
-    val allWorkouts: List<WorkoutRecord> = emptyList(),
-    val programToPlan: Map<Long, Long> = emptyMap(),
-    val planSizes: Map<Long, Int> = emptyMap(),
-    val currentPlanId: Long? = null,
     val progressTextRes: Int = R.string.stats_loading_generic,
     val volumeIndex2Date: Map<Int, String> = emptyMap(),
     val volumeComparison: VolumeComparison? = null,
@@ -121,6 +119,19 @@ class StatisticsViewModel @Inject constructor(
     private val _state = MutableStateFlow(StatisticsState())
     val state: StateFlow<StatisticsState> = _state.asStateFlow()
 
+    // everything needed to compute the statistics, kept to skip useless computations
+    private data class StatisticsSource(
+        val useImperialSystem: Boolean,
+        val workouts: List<WorkoutRecord>,
+        val exerciseRecords: List<ExerciseRecordAndEquipment>,
+        val exercises: List<Exercise>,
+        val programToPlan: Map<Long, Long>,
+        val planSizes: Map<Long, Int>,
+        val currentPlanId: Long?
+    )
+
+    private val source = MutableStateFlow<StatisticsSource?>(null)
+
     var computeStatisticsJob: Job? = null
     var changeVolumeChartJob: Job? = null
 
@@ -153,29 +164,45 @@ class StatisticsViewModel @Inject constructor(
             combine(
                 preferences.getImperialSystem(),
                 repository.getWorkoutHistory(),
-                repository.getAllExerciseRecordsAndEquipment(),
+                combine(
+                    repository.getAllExerciseRecordsAndEquipment(),
+                    repository.getExercises(Muscle.EVERYTHING),
+                    ::Pair
+                ),
                 repository.getPlanMapPrograms(),
                 preferences.getCurrentPlan()
-            ) { useImperial, workouts, exerciseRecords, planPrograms, currentPlanId ->
-                _state.update { it.copy(
-                    allExerciseRecords = exerciseRecords,
-                    allWorkouts = workouts,
+            ) { useImperial, workouts, (exerciseRecords, exercises), planPrograms, currentPlanId ->
+                val newSource = StatisticsSource(
                     useImperialSystem = useImperial,
+                    workouts = workouts,
+                    exerciseRecords = exerciseRecords,
+                    exercises = exercises,
                     programToPlan = planPrograms.flatMap { (plan, programs) ->
                         programs.map { it.programId to plan.planId }
                     }.toMap(),
                     planSizes = planPrograms.entries.associate { it.key.planId to it.value.size },
                     currentPlanId = currentPlanId
-                ) }
-                computeStatistics()
-            }.collect()
+                )
+                // compared here (and not by the StateFlow) as it is slow with a long history
+                newSource.takeIf { it != source.value }
+            }
+                .flowOn(Dispatchers.Default)
+                .filterNotNull()
+                .collectWhileObserved(_state) { newSource ->
+                    source.value = newSource
+                    _state.update { it.copy(useImperialSystem = newSource.useImperialSystem) }
+                    computeStatistics()
+                }
         }
     }
 
 
     private fun computeStatistics() {
+        // not loaded yet, will be called again when it is
+        val source = source.value ?: return
         computeStatisticsJob?.cancel()
-        computeStatisticsJob = viewModelScope.launch {
+        computeStatisticsJob = viewModelScope.launch(Dispatchers.Default) {
+            val exercisesById = source.exercises.associateBy { it.exerciseId }
             _state.update { it.copy(isLoading = true) }
             val timeFrame = _state.value.selectedTimeFrame
 
@@ -197,9 +224,9 @@ class StatisticsViewModel @Inject constructor(
                 )
             }
             _state.update { it.copy(progressTextRes = R.string.stats_loading_filtering) }
-            val nonEmptyWorkouts = state.value.allWorkouts.filter { it.startDate != null }
+            val nonEmptyWorkouts = source.workouts.filter { it.startDate != null }
                 .filter { it.durationSeconds > 0 }
-            val recordList = state.value.allExerciseRecords
+            val recordList = source.exerciseRecords
 
             val workoutsDateFiltered = nonEmptyWorkouts.filter {
                 it.startDate!!.isAfter(startDate) && it.startDate.isBefore(endDate)
@@ -212,9 +239,9 @@ class StatisticsViewModel @Inject constructor(
             _state.update { it.copy(progressTextRes = R.string.stats_loading_computing) }
             val totalWorkouts = workoutsDateFiltered.size
             val rawVolumeKg = recordsDateFiltered.sumOf {
-                computeVolume(it.weights, it.reps, it.tare, it.equipment).toDouble()
+                computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey).toDouble()
             }
-            val totalVolume = maybeKgToLb(rawVolumeKg, state.value.useImperialSystem)
+            val totalVolume = maybeKgToLb(rawVolumeKg, source.useImperialSystem)
             val volumeComparison = getVolumeComparison(rawVolumeKg, false)
             val avgDuration = if (workoutsDateFiltered.isNotEmpty()) {
                 workoutsDateFiltered.map { it.durationSeconds }.average().toLong()
@@ -228,10 +255,10 @@ class StatisticsViewModel @Inject constructor(
             _state.update { it.copy(progressTextRes = R.string.stats_loading_calculating) }
             val (currentStreak, longestStreak) = calculateWeeklyStreaks(
                 workouts = nonEmptyWorkouts.map {
-                    StreakWorkout(it.startDate!!.toLocalDate(), state.value.programToPlan[it.extProgramId])
+                    StreakWorkout(it.startDate!!.toLocalDate(), source.programToPlan[it.extProgramId])
                 },
-                planSizes = state.value.planSizes,
-                currentPlanId = state.value.currentPlanId,
+                planSizes = source.planSizes,
+                currentPlanId = source.currentPlanId,
                 firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
             )
 
@@ -242,18 +269,19 @@ class StatisticsViewModel @Inject constructor(
                     recordsDateFiltered
                 } else {
                     recordsDateFiltered.filter {
-                        val ex = repository.getExercise(it.extExerciseId)
-                            .first()
-                        ex.primaryMuscle == muscle || ex.secondaryMuscles.contains(muscle)
+                        val ex = exercisesById[it.extExerciseId]
+                        ex != null && (ex.primaryMuscle == muscle || ex.secondaryMuscles.contains(muscle))
                     }
                 }
                 generateVolumeProgressionData(
                     recordsForVolume,
                     timeFrame,
-                    state.value.useImperialSystem
+                    source.useImperialSystem
                 )
             }
-            updateVolumeChart(state.value.volumeMuscleFilter, volumeProgressions)
+            withContext(Dispatchers.Main.immediate) {
+                updateVolumeChart(state.value.volumeMuscleFilter, volumeProgressions)
+            }
             _state.update { it.copy(progressTextRes = R.string.stats_loading_counting) }
             val monthlyWorkouts = generateMonthlyWorkoutData(nonEmptyWorkouts)
             viewModelScope.launch {
@@ -274,33 +302,36 @@ class StatisticsViewModel @Inject constructor(
             }
 
             _state.update { it.copy(progressTextRes = R.string.stats_loading_computing_muscle) }
-            val muscleDistribution = generateMuscleDistribution(recordsDateFiltered)
+            val muscleDistribution = generateMuscleDistribution(recordsDateFiltered, exercisesById)
             _state.update { it.copy(progressTextRes = R.string.stats_loading_deriving) }
-            val topExercises = generateTopExercises(recordsDateFiltered, state.value.useImperialSystem)
+            val topExercises = generateTopExercises(recordsDateFiltered, exercisesById, source.useImperialSystem)
             _state.update { it.copy(progressTextRes = R.string.stats_loading_prs) }
-            val recentPRs = generateRecentPRs(recordsDateFiltered, state.value.useImperialSystem)
+            val recentPRs = generateRecentPRs(recordsDateFiltered, exercisesById, source.useImperialSystem)
             _state.update { it.copy(progressTextRes = R.string.stats_loading_equipment) }
-            val equipmentUsage = generateEquipmentUsage(recordsDateFiltered)
+            val equipmentUsage = generateEquipmentUsage(recordsDateFiltered, exercisesById)
 
-            _state.update {
-                it.copy(
-                    isLoading = false,
-                    totalWorkouts = totalWorkouts,
-                    totalVolume = totalVolume,
-                    avgWorkoutDuration = avgDuration,
-                    totalCalories = totalCalories,
-                    avgCalories = avgCalories,
-                    currentStreak = currentStreak,
-                    longestStreak = longestStreak,
-                    muscleGroupDistribution = muscleDistribution,
-                    topExercises = topExercises,
-                    recentPRs = recentPRs,
-                    equipmentUsage = equipmentUsage,
-                    progressTextRes = R.string.stats_loading_done,
-                    volumeChartData = volumeProgressions,
-                    volumeComparison = volumeComparison,
-                    nonEmptyWorkouts = nonEmptyWorkouts.isNotEmpty()
-                )
+            // on main, where this job gets cancelled: a stale result must not replace the new one
+            withContext(Dispatchers.Main.immediate) {
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        totalWorkouts = totalWorkouts,
+                        totalVolume = totalVolume,
+                        avgWorkoutDuration = avgDuration,
+                        totalCalories = totalCalories,
+                        avgCalories = avgCalories,
+                        currentStreak = currentStreak,
+                        longestStreak = longestStreak,
+                        muscleGroupDistribution = muscleDistribution,
+                        topExercises = topExercises,
+                        recentPRs = recentPRs,
+                        equipmentUsage = equipmentUsage,
+                        progressTextRes = R.string.stats_loading_done,
+                        volumeChartData = volumeProgressions,
+                        volumeComparison = volumeComparison,
+                        nonEmptyWorkouts = nonEmptyWorkouts.isNotEmpty()
+                    )
+                }
             }
             Log.d("StatisticsViewModel", "Statistics computed successfully")
         }
@@ -359,17 +390,21 @@ class StatisticsViewModel @Inject constructor(
         return monthlyData
     }
 
-    private suspend fun generateTopExercises(records: List<ExerciseRecordAndEquipment>, useImperialSystem: Boolean): List<ExerciseStats> {
+    private fun generateTopExercises(
+        records: List<ExerciseRecordAndEquipment>,
+        exercisesById: Map<Long, Exercise>,
+        useImperialSystem: Boolean
+    ): List<ExerciseStats> {
         val exerciseStats = mutableMapOf<Long, Triple<String, Int, Float>>()
 
         records.forEach { record ->
-            val exercise = repository.getExercise(record.extExerciseId).first()
-            exercise.let {
+            exercisesById[record.extExerciseId]?.let {
                 val volume = computeVolume(
                     record.weights,
                     record.reps,
                     record.tare,
-                    record.equipment
+                    record.equipment,
+                    record.nameResKey
                 )
 
                 val current = exerciseStats[record.extExerciseId]
@@ -381,6 +416,11 @@ class StatisticsViewModel @Inject constructor(
             }
         }
 
+        // by name: the same exercise may exist more than once
+        val maxWeightByName = records
+            .groupingBy { exercisesById[it.extExerciseId]?.name }
+            .fold(0f) { max, record -> maxOf(max, record.weights.maxOrNull() ?: 0f) }
+
         return exerciseStats.entries.map { it ->
             val id = it.key
             val tripleData = it.value
@@ -388,10 +428,7 @@ class StatisticsViewModel @Inject constructor(
             val count = tripleData.second
             val totalVolume = maybeKgToLb(tripleData.third, useImperialSystem)
             val maxWeight = maybeKgToLb(
-                records
-                    .filter { record -> repository.getExercise(record.extExerciseId).first().name == name }
-                    .flatMap { it.weights }
-                    .maxOrNull() ?: 0f,
+                maxWeightByName[name] ?: 0f,
                 useImperialSystem
             )
 
@@ -400,12 +437,14 @@ class StatisticsViewModel @Inject constructor(
         .take(5)
     }
 
-    private suspend fun generateEquipmentUsage(records: List<ExerciseRecordAndEquipment>): List<Pair<Int, DonutData>> {
+    private fun generateEquipmentUsage(
+        records: List<ExerciseRecordAndEquipment>,
+        exercisesById: Map<Long, Exercise>
+    ): List<Pair<Int, DonutData>> {
         val equipmentCount = mutableMapOf<Equipment, Int>()
 
         records.forEach { record ->
-            val exercise = repository.getExercise(record.extExerciseId).first()
-            exercise.let {
+            exercisesById[record.extExerciseId]?.let {
                 equipmentCount[it.equipment] = equipmentCount.getOrDefault(it.equipment, 0) + 1
             }
         }
@@ -422,12 +461,14 @@ class StatisticsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun generateMuscleDistribution(records: List<ExerciseRecordAndEquipment>): List<Pair<Int, Float>> {
+    private fun generateMuscleDistribution(
+        records: List<ExerciseRecordAndEquipment>,
+        exercisesById: Map<Long, Exercise>
+    ): List<Pair<Int, Float>> {
         val muscleCount = mutableMapOf<Exercise.Muscle, Int>()
 
         records.forEach { record ->
-            val exercise = repository.getExercise(record.extExerciseId).first()
-            exercise.let {
+            exercisesById[record.extExerciseId]?.let {
                 muscleCount[it.primaryMuscle] = muscleCount.getOrDefault(it.primaryMuscle, 0) + 1
             }
         }
@@ -443,15 +484,18 @@ class StatisticsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun generateRecentPRs(records: List<ExerciseRecordAndEquipment>, useImperialSystem: Boolean): List<PersonalRecord> {
+    private fun generateRecentPRs(
+        records: List<ExerciseRecordAndEquipment>,
+        exercisesById: Map<Long, Exercise>,
+        useImperialSystem: Boolean
+    ): List<PersonalRecord> {
         // filter records with no weights
         val filteredRecords = records.filter { it.weights.isNotEmpty() }
 
         return filteredRecords
             .filter { it.date.isAfter(ZonedDateTime.now().minusDays(30)) }
-            .map { record ->
-                val exercise = repository.getExercise(record.extExerciseId).first()
-                exercise.let {
+            .mapNotNull { record ->
+                exercisesById[record.extExerciseId]?.let {
                     val maxWeight = record.weights.maxOrNull() ?: 0f
                     val repsAtMax = record.reps[record.weights.indexOf(maxWeight)]
                     val weight = maybeKgToLb(maxWeight + record.tare, useImperialSystem)

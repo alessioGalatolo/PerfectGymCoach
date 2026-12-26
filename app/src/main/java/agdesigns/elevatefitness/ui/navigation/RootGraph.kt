@@ -1,9 +1,10 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import androidx.compose.ui.res.painterResource
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.utils.largeLandscapeDirective
@@ -53,7 +54,7 @@ import kotlin.collections.get
 
 
 data class PrimaryActionContent(
-    val icon: ImageVector,
+    @DrawableRes val icon: Int,
     val labelId: Int,
     val showLabel: Boolean = false,
     val onClick: () -> Unit
@@ -147,17 +148,11 @@ fun RootDestinationGraph(
                 NavigationSuiteItem(
                     navigationSuiteType = navSuiteType,
                     icon = {
-                        if (selected)
-                            Icon(
-                                destination.iconSelected,
-                                contentDescription = stringResource(destination.label) +
-                                        stringResource(R.string.bottom_bar_current)
-                            )
-                        else
-                            Icon(
-                                destination.icon,
-                                contentDescription = stringResource(destination.label)
-                            )
+                        // the label is read from the item and the item announces "selected" itself
+                        Icon(
+                            painterResource(if (selected) destination.iconSelected else destination.icon),
+                            contentDescription = null
+                        )
                     },
                     label = { Text(stringResource(destination.label)) },
                     selected = selected,
@@ -199,7 +194,7 @@ fun RootDestinationGraph(
                                 modifier = fabModifier
                             ) {
                                 Icon(
-                                    imageVector = content.icon,
+                                    painter = painterResource(content.icon),
                                     contentDescription = stringResource(content.labelId),
                                     modifier = Modifier.size(
                                         FloatingActionButtonDefaults.MediumIconSize
@@ -211,8 +206,8 @@ fun RootDestinationGraph(
                                 text = { Text(stringResource(content.labelId)) },
                                 icon = {
                                     Icon(
-                                        imageVector = content.icon,
-                                        contentDescription = stringResource(content.labelId),
+                                        painter = painterResource(content.icon),
+                                        contentDescription = null,
                                         modifier = Modifier.size(
                                             FloatingActionButtonDefaults.MediumIconSize
                                         )
@@ -234,8 +229,9 @@ fun RootDestinationGraph(
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.navigation_rail_item_padding))
                         ) {
                             Icon(
-                                imageVector = content.icon,
-                                contentDescription = stringResource(content.labelId),
+                                painter = painterResource(content.icon),
+                                contentDescription = if (content.showLabel) null
+                                    else stringResource(content.labelId),
                                 modifier = Modifier.size(
                                     FloatingActionButtonDefaults.MediumIconSize
                                 )
@@ -250,7 +246,7 @@ fun RootDestinationGraph(
                             onClick = { content.onClick() },
                             icon = {
                                 Icon(
-                                    imageVector = content.icon,
+                                    painter = painterResource(content.icon),
                                     contentDescription = null,
                                 )
                             },

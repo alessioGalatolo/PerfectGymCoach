@@ -1,17 +1,17 @@
 package agdesigns.elevatefitness.ui.screens.home
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.BuildConfig
 
+import android.os.SystemClock
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import agdesigns.elevatefitness.ui.common.HealthConnectRequest
+import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -80,7 +81,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
+import kotlin.time.Duration.Companion.milliseconds
 
+// how long each exercise image of the other programs is shown for
+private const val IMAGE_FLIP_MILLIS = 2_000L
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -94,6 +98,9 @@ fun SharedTransitionScope.Home(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val requestHealthConnect = rememberHealthConnectRequester(state.healthConnect) {
+        viewModel.onEvent(HomeEvent.HealthConnectWeightPermissionsResult)
+    }
     val haptic = LocalHapticFeedback.current
     val lazyListState = rememberLazyListState()
     val multiPane = isMultiPaneLayout()
@@ -127,7 +134,7 @@ fun SharedTransitionScope.Home(
         changePrimaryActionContent (
             if (state.currentPlan == null)
                 PrimaryActionContent(
-                    icon = Icons.Default.Add,
+                    icon = sharedR.drawable.ic_add,
                     labelId = R.string.home_fap_create_plan,
                     onClick = {
                         navigator.navigate(
@@ -137,7 +144,7 @@ fun SharedTransitionScope.Home(
                 )
             else {
                 PrimaryActionContent(
-                    icon = Icons.Default.ContentPaste,
+                    icon = sharedR.drawable.ic_content_paste,
                     labelId = R.string.change_workout_plan,
                     showLabel = true,
                     onClick = {
@@ -158,7 +165,7 @@ fun SharedTransitionScope.Home(
 
     LaunchedEffect(state.currentWorkout){
         // done in order to avoid double dialog showing especially when slow transitioning into workout
-        delay(500)
+        if (state.currentWorkout != null) delay(500)
         resumeWorkoutPossible = state.currentWorkout != null
     }
     // add dynamic launcher shortcuts based on current plan
@@ -169,7 +176,7 @@ fun SharedTransitionScope.Home(
             ShortcutInfoCompat.Builder(context, "start_workout_dyn_${it.programId}")
                 .setShortLabel(getProgramDisplayName(it.name, context))
 //                .setLongLabel(context.getString(R.string.shortcut_start_workout_long))
-                .setIcon(IconCompat.createWithResource(context, R.drawable.weight_icon))
+                .setIcon(IconCompat.createWithResource(context, sharedR.drawable.ic_exercise))
                 .setIntent(Intent(Intent.ACTION_VIEW, "${BuildConfig.PHONE_SCHEME}://workout/${it.programId}".toUri()).apply {
                     setPackage(context.packageName)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -183,7 +190,7 @@ fun SharedTransitionScope.Home(
                 shortcuts.add(0,
                     ShortcutInfoCompat.Builder(context, "start_workout_dyn_${program.programId}")
                         .setShortLabel(getProgramDisplayName(program.name, context))
-                        .setIcon(IconCompat.createWithResource(context, R.drawable.icon_event_upcoming))
+                        .setIcon(IconCompat.createWithResource(context, sharedR.drawable.ic_event_upcoming))
                         .setIntent(
                             Intent(
                                 Intent.ACTION_VIEW,
@@ -213,8 +220,7 @@ fun SharedTransitionScope.Home(
     ) { innerPadding ->
         if (state.currentPlan == null) {
             EmptyScreenInfo(
-                icon = Icons.Default.Home,
-                iconDescriptionRes = R.string.home,
+                icon = sharedR.drawable.ic_home,
                 titleRes = R.string.empty_home,
                 subtitleRes = R.string.empty_home_subtitle
             ) {
@@ -223,8 +229,7 @@ fun SharedTransitionScope.Home(
             }
         } else if (state.programs?.isEmpty() == true) {
             EmptyScreenInfo(
-                icon = Icons.Outlined.Description,
-                iconDescriptionRes = R.string.empty_home_program,
+                icon = sharedR.drawable.ic_description,
                 titleRes = R.string.empty_no_programs,
                 subtitleRes = R.string.empty_home_program
             ) {
@@ -297,7 +302,9 @@ fun SharedTransitionScope.Home(
                 // Resume workout if available
                 item {
                     AnimatedVisibility(
-                        resumeWorkoutPossible,
+                        // this screen may come back after the workout ended elsewhere (e.g., opened
+                        // from the watch in another activity): hide it right away then
+                        resumeWorkoutPossible && state.currentWorkout != null,
                         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
                         exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
@@ -320,7 +327,8 @@ fun SharedTransitionScope.Home(
                                 resumeWorkoutPossible = false
                             },
                             onResume = {
-                                navigator.navigate(
+                                // still clickable while it is animating out
+                                if (state.currentWorkout != null) navigator.navigate(
                                     WorkoutDestination(
                                         programId = 0L,
                                         resumeWorkout = true
@@ -343,6 +351,22 @@ fun SharedTransitionScope.Home(
                             navigator = navigator,
                             onDismiss = { viewModel.onEvent(HomeEvent.DismissPlanChangeReminder) },
                             modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                        )
+                    }
+                }
+                // Health Connect weight sync, for who connected before it was available
+                item {
+                    AnimatedVisibility(
+                        visible = state.offerHealthConnectWeightSync,
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
+                    ) {
+                        HealthConnectWeightSyncOffer(
+                            onEnable = { requestHealthConnect(HealthConnectRequest.WEIGHT) },
+                            onDismiss = { viewModel.onEvent(HomeEvent.DismissHealthConnectWeightSyncOffer) },
+                            modifier = Modifier
+                                .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                                .padding(top = 16.dp)
                         )
                     }
                 }
@@ -418,7 +442,7 @@ fun SharedTransitionScope.Home(
                                 editProgram(currentProgram)
                             }) {
                                 Icon(
-                                    Icons.Outlined.Edit,
+                                    painterResource(sharedR.drawable.ic_edit),
                                     stringResource(R.string.edit_icon_program)
                                 )
                             }
@@ -484,10 +508,13 @@ fun SharedTransitionScope.Home(
                                     ) {
                                         // Exercise image pager
                                         if (exs.isNotEmpty()) {
+                                            // the list may keep rows composed while they are off screen
+                                            var imageVisible by remember { mutableStateOf(false) }
                                             HorizontalPager(
                                                 state = pagerState,
                                                 userScrollEnabled = false,
                                                 modifier = Modifier
+                                                    .onVisibilityChanged { imageVisible = it }
                                                     .sharedBounds(
                                                         sharedContentState = rememberSharedContentState(
                                                             workoutKey(SharedElementType.Image, program.programId)
@@ -515,11 +542,15 @@ fun SharedTransitionScope.Home(
                                                 )
                                             }
 
-                                            LaunchedEffect(state.animationTick) {
-                                                if (!animatedVisibilityScope.transition.isRunning) {
-                                                    pagerState.animateScrollToPage(
-                                                        (pagerState.currentPage + 1) % exs.size
-                                                    )
+                                            LaunchedEffect(pagerState, exs.size, imageVisible) {
+                                                while (imageVisible) {
+                                                    // aligned to the clock, so that all the rows flip together
+                                                    delay((IMAGE_FLIP_MILLIS - SystemClock.uptimeMillis() % IMAGE_FLIP_MILLIS).milliseconds)
+                                                    if (!animatedVisibilityScope.transition.isRunning) {
+                                                        pagerState.animateScrollToPage(
+                                                            (pagerState.currentPage + 1) % exs.size
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -609,7 +640,7 @@ fun SharedTransitionScope.Home(
                                                 modifier = Modifier.size(36.dp)
                                             ) {
                                                 Icon(
-                                                    Icons.Outlined.Edit,
+                                                    painterResource(sharedR.drawable.ic_edit),
                                                     contentDescription = stringResource(R.string.edit_program_icon),
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                                     modifier = Modifier.size(18.dp)
@@ -629,7 +660,7 @@ fun SharedTransitionScope.Home(
                                                     modifier = Modifier.size(36.dp) // Smaller buttons
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.RocketLaunch,
+                                                        painterResource(sharedR.drawable.ic_rocket_launch),
                                                         contentDescription = stringResource(R.string.quick_start_icon),
                                                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                                         modifier = Modifier.size(18.dp)
@@ -676,8 +707,8 @@ fun SharedTransitionScope.Home(
                                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                                 ) {
                                     Icon(
-                                        Icons.Default.Add,
-                                        contentDescription = "",
+                                        painterResource(sharedR.drawable.ic_add),
+                                        contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -761,6 +792,72 @@ fun SharedTransitionScope.Home(
     }
 }
 
+@Composable
+fun HealthConnectWeightSyncOffer(
+    onEnable: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Icon(
+                    painter = painterResource(sharedR.drawable.ic_monitor_weight),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.health_connect_weight_offer_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.health_connect_weight_offer_text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+            ) {
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Text(stringResource(R.string.health_connect_weight_offer_dismiss))
+                }
+                Button(onClick = onEnable) {
+                    Text(stringResource(R.string.health_connect_weight_sync))
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlanChangeReminder(
@@ -787,7 +884,7 @@ fun PlanChangeReminder(
                 verticalAlignment = Alignment.Top
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Info,
+                    painter = painterResource(sharedR.drawable.ic_info),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(24.dp)
@@ -817,7 +914,7 @@ fun PlanChangeReminder(
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        painter = painterResource(sharedR.drawable.ic_close),
                         contentDescription = stringResource(R.string.close_icon),
                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -841,7 +938,7 @@ fun PlanChangeReminder(
                     ),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.onTertiaryContainer)
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(sharedR.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.create_plan))
                 }
@@ -858,7 +955,7 @@ fun PlanChangeReminder(
                         contentColor = MaterialTheme.colorScheme.onTertiary
                     )
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(sharedR.drawable.ic_auto_awesome), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(R.string.generate_plan))
                 }
@@ -897,7 +994,7 @@ fun ResumeWorkoutCard(
                 )
             ) {
                 Icon(
-                    Icons.Default.Close,
+                    painterResource(sharedR.drawable.ic_close),
                     contentDescription = stringResource(R.string.close_icon)
                 )
             }

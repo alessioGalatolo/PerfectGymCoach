@@ -31,12 +31,14 @@ Built with the latest Android technologies including Jetpack Compose and Materia
 ## Features
 
 - **Material 3 Expressive** - Beautiful, colorful UI with smooth animations and physics-based interactions
+- **Gemini Nano integration** - Get AI coaching advice, all running on device
 - **Wear OS Companion** - Track workouts directly from your smartwatch
 - **Adaptive Layout** - Adapts to any screen size
 - **Custom Workout Plans** - Create and manage personalized workout routines
 - **Progress Tracking** - Monitor your fitness journey over time
 - **Intuitive UX** - Designed by someone frustrated with bad fitness app UX
-- **Privacy First** - No tracking, no analytics, your data stays on your device (only crash reports are sent, and you can turn them off)
+- **Privacy First** - No tracking, no analytics, your data stays on your device and in your own backups (only crash reports are sent to the developer, and you can turn them off)
+- **Automatic Backups** - Daily or weekly, to a folder you choose
 - **Completely Free** - No ads, no subscriptions, no paywalls
 - **Dynamic Theming** - Material You support with dynamic colors
 
@@ -94,14 +96,12 @@ For release builds:
 ### Completed
 - [x] Material 3 Expressive design implementation
 - [x] Wear OS companion app
-- [x] Progress (and ongoing) notifications (android 16+) 
+- [x] Progress (and ongoing) notifications (android 16+)
+- [x] Gemini Nano/On-Device AI Integration: On-device AI for intelligent coaching
 
 ###  In Progress
-- [ ] Gemini Nano/On-Device AI Integration: On-device AI for intelligent coaching (WIP [here](https://github.com/alessioGalatolo/PerfectGymCoach/tree/ondevice-ai))
-- [ ] Expressive typography
+- [ ] Better and more present AI coaching
 
-### Planned
-- [ ] Additional animations and transitions
 
 ## Contributing
 

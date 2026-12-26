@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.program_exercises.components
 
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.ProgramExercise
@@ -22,14 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
@@ -213,7 +207,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
 
                         ) {
                             Icon(
-                                Icons.Rounded.DragHandle,
+                                painterResource(sharedR.drawable.ic_drag_handle),
                                 contentDescription = stringResource(R.string.reorder_icon),
                                 tint = if (brightImage.value) Color.Black else Color.White
                             )
@@ -231,7 +225,7 @@ fun SharedTransitionScope.ProgramExerciseCard(
                             ) {
                                 IconButton(onClick = { menuExpanded = true }) {
                                     Icon(
-                                        Icons.Default.MoreVert,
+                                        painterResource(sharedR.drawable.ic_more_vert),
                                         contentDescription = stringResource(R.string.morevert_icon_options),
                                         tint = if (brightImage.value) Color.Black else Color.White
                                     )
@@ -255,8 +249,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         enabled = canMoveUp,
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Outlined.ArrowUpward,
-                                                contentDescription = stringResource(R.string.move_up)
+                                                painterResource(sharedR.drawable.ic_arrow_upward),
+                                                contentDescription = null
                                             )
                                         }
                                     )
@@ -270,8 +264,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         enabled = canMoveDown,
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Outlined.ArrowDownward,
-                                                contentDescription = stringResource(R.string.move_down)
+                                                painterResource(sharedR.drawable.ic_arrow_downward),
+                                                contentDescription = null
                                             )
                                         }
                                     )
@@ -291,8 +285,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         },
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Outlined.Edit,
-                                                contentDescription = stringResource(R.string.edit)
+                                                painterResource(sharedR.drawable.ic_edit),
+                                                contentDescription = null
                                             )
                                         }
                                     )
@@ -305,8 +299,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         },
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Default.ContentCopy,
-                                                contentDescription = null // FIXME
+                                                painterResource(sharedR.drawable.ic_content_copy),
+                                                contentDescription = null // the item's text describes it
                                             )
                                         }
                                     )
@@ -319,8 +313,8 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                         },
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Outlined.Delete,
-                                                contentDescription = stringResource(R.string.delete)
+                                                painterResource(sharedR.drawable.ic_delete),
+                                                contentDescription = null
                                             )
                                         }
                                     )

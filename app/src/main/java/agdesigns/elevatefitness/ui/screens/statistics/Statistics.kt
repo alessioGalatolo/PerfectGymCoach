@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import androidx.compose.foundation.layout.*
@@ -25,14 +28,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Scale
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,7 +45,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.pluralStringResource
@@ -316,11 +310,8 @@ fun Statistics(
                                         for (data in pieData) {
                                             Row {
                                                 Icon(
-                                                    Icons.Default.Circle,
-                                                    stringResource(
-                                                        R.string.circle_icon_colored,
-                                                        data.color
-                                                    ),
+                                                    painterResource(sharedR.drawable.ic_circle_filled),
+                                                    null, // legend dot: the text names the slice
                                                     tint = data.color
                                                 )
                                                 Spacer(Modifier.width(8.dp))
@@ -403,11 +394,8 @@ fun Statistics(
                                                                         for (nameDataPair in state.equipmentUsage) {
                                                                             Row {
                                                                                 Icon(
-                                                                                    Icons.Default.Circle,
-                                                                                    stringResource(
-                                                                                        R.string.circle_icon_colored,
-                                                                                        nameDataPair.second.color
-                                                                                    ),
+                                                                                    painterResource(sharedR.drawable.ic_circle_filled),
+                                                                                    null, // legend dot: the text names the slice
                                                                                     tint = nameDataPair.second.color
                                                                                 )
                                                                                 Spacer(Modifier.width(8.dp))
@@ -571,7 +559,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.total_volume),
             value = "${totalVolume.toInt()} ${if (useImperial) stringResource(R.string.lb) else stringResource(R.string.kg)}",
-            icon = Icons.Default.Scale,
+            icon = sharedR.drawable.ic_weight,
             iconColor = MaterialTheme.colorScheme.secondary,
             containerColor = Color(0xFFD0E8FF), // pastel blue
             modifier = Modifier.weight(if (wide) 2f else 1f),
@@ -583,7 +571,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.total_workouts),
             value = totalWorkouts.toString(),
-            icon = Icons.Default.FitnessCenter,
+            icon = sharedR.drawable.ic_fitness_center,
             iconColor = MaterialTheme.colorScheme.primary,
             containerColor = Color(0xFFD0F0C0), // pastel green
             modifier = Modifier.weight(1f)
@@ -593,7 +581,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.avg_duration),
             value = "${avgDuration / 60}m",
-            icon = Icons.Default.Timer,
+            icon = sharedR.drawable.ic_schedule,
             iconColor = MaterialTheme.colorScheme.tertiary,
             containerColor = Color(0xFFEADCF8), // pastel purple
             modifier = Modifier.weight(1f)
@@ -603,7 +591,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.avg_calories),
             value = "${avgCalories.toInt()}",
-            icon = Icons.Default.LocalFireDepartment,
+            icon = sharedR.drawable.ic_local_fire_department,
             iconColor = Color(0xFFFF6B35),
             containerColor = Color(0xFFFFD6D6), // reuse pastel pink/red
             modifier = Modifier.weight(1f)
@@ -613,7 +601,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.calories),
             value = "${totalCalories.toInt()} kcal",
-            icon = Icons.Default.LocalFireDepartment,
+            icon = sharedR.drawable.ic_local_fire_department,
             iconColor = Color(0xFFFF6B35),
             containerColor = Color(0xFFFFD6D6), // pastel pink/red
             modifier = Modifier.weight(1f)
@@ -623,7 +611,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.best_streak),
             value = stringResource(R.string.streak_in_weeks, longestStreak),
-            icon = Icons.Default.EmojiEvents,
+            icon = sharedR.drawable.ic_trophy,
             iconColor = Color(0xFFFFD700),
             containerColor = Color(0xFFFFF5BA), // pastel yellow
             modifier = Modifier.weight(1f)
@@ -633,7 +621,7 @@ private fun OverviewCards(
         MetricCard(
             title = stringResource(R.string.current_streak),
             value = stringResource(R.string.streak_in_weeks, currentStreak),
-            icon = Icons.Default.Whatshot,
+            icon = sharedR.drawable.ic_whatshot,
             iconColor = Color(0xFFFF9500),
             containerColor = Color(0xFFFFF5BA), // reuse pastel yellow
             modifier = Modifier.weight(1f)
@@ -670,11 +658,11 @@ private fun MetricCard(
     title: String,
     value: String,
     containerColor: Color,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     iconColor: Color,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    subtitleIcon: ImageVector? = null
+    @DrawableRes subtitleIcon: Int? = null
 ) {
     Card(
         modifier.wrapContentHeight(),
@@ -701,7 +689,7 @@ private fun MetricCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Icon(
-                    imageVector = icon,
+                    painter = painterResource(icon),
                     contentDescription = null,
                     tint = iconColor,
                     modifier = Modifier.size(20.dp)
@@ -728,7 +716,7 @@ private fun MetricCard(
                         if (subtitleIcon != null) {
                             Spacer(Modifier.width(4.dp))
                             Icon(
-                                imageVector = subtitleIcon,
+                                painter = painterResource(subtitleIcon),
                                 contentDescription = null,
                                 tint = Color.Black.copy(alpha = 0.45f),
                                 modifier = Modifier.size(12.dp)

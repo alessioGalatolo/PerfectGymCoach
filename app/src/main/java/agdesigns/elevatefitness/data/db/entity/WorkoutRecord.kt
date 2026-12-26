@@ -17,7 +17,7 @@ import java.time.ZonedDateTime
         parentColumns = ["programId"],
         childColumns = ["extProgramId"],
     )],
-    indices = [Index("extProgramId")]
+    indices = [Index("extProgramId"), Index("extGymId")]
 )
 @Parcelize
 data class WorkoutRecord(
@@ -38,9 +38,22 @@ data class WorkoutRecord(
     val maxHeartRate: Int? = null,
     val avgHeartRate: Int? = null,
     val minHeartRate: Int? = null,
+    // one sample per second, only loaded when fetching a single record
     val heartRates: List<Int>? = null,
     val watchOffsetSeconds: Long? = null, // offset between workout start and watch data start, in seconds
+    // recap written by the on-device model (Gemini Nano) when the workout is finished
+    val aiSummary: String? = null,
+    // gym the workout was done at, null if not tagged
+    val extGymId: Long? = null,
 ) : Parcelable {
+    // heart rate only comes from the watch, so it was used to track the workout
+    val recordedWithWatch: Boolean
+        get() = !heartRates.isNullOrEmpty()
+
+    // the duration is only written when the workout is finished
+    val isFinished: Boolean
+        get() = durationSeconds > 0L
+
     enum class WorkoutIntensity(val descriptionResKey: String, val metValue: Float) {
         HIGH_INTENSITY("intensities_high", 6f),
         NORMAL_INTENSITY("intensities_medium", 4.5f),
@@ -147,11 +160,12 @@ data class WorkoutRecordAndName(
     val maxHeartRate: Int? = null,
     val avgHeartRate: Int? = null,
     val minHeartRate: Int? = null,
-    val heartRates: List<Int>? = null,
     // plan the program belonged to; null for unbound workouts or programs removed from a plan
     val extPlanId: Long? = null,
     val planName: String? = null,
     val totalSets: Int = 0,
+    val extGymId: Long? = null,
+    val gymName: String? = null,
 ) : Parcelable
 
 @Parcelize

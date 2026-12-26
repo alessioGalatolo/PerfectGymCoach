@@ -19,10 +19,10 @@ interface WorkoutExerciseDao {
     @Update
     suspend fun update(exercise: WorkoutExercise)
 
-    @Query("SELECT * FROM workoutexercise WHERE extWorkoutId LIKE :workoutId")
+    @Query("SELECT * FROM workoutexercise WHERE extWorkoutId = :workoutId")
     fun getWorkoutExercises(workoutId: Long): Flow<List<WorkoutExercise>>
 
-    @Query("SELECT * FROM workoutexercise WHERE workoutExerciseId LIKE :workoutExerciseId")
+    @Query("SELECT * FROM workoutexercise WHERE workoutExerciseId = :workoutExerciseId")
     fun getWorkoutExercise(workoutExerciseId: Long): Flow<WorkoutExercise?>
 
     @Query("SELECT * FROM workoutexercise WHERE workoutExerciseId IN (:workoutExerciseIds)")

@@ -304,3 +304,6 @@ operator fun Info.VersionName.compareTo(other: Info.VersionName): Int {
         return this.patch - other.patch
     return 0
 }
+// range of motion and other short distances: centimeters, or inches with the imperial system
+fun metersToCmOrIn(meters: Float, useImperial: Boolean): Double =
+    if (useImperial) meters * 39.3701 else meters * 100.0

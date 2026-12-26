@@ -3,7 +3,7 @@
     <string name="home">Home</string>
     <string name="history">Storico</string>
     <string name="statistics">Statistiche</string>
-    <string name="profile">Profilo</string>
+    <string name="you">Tu</string>
     <string name="workout_empty_exercises">Non hai aggiunto alcun esercizio a questo programma, usa il pulsante qui sotto per aggiungerne alcuni!</string>
     <string name="volume_info">Info volume: Il termine "volume" in questo contesto indica la quantità totale di peso sollevato: Esercizi x Serie x Ripetizioni x Peso. Molti studi hanno mostrato la correlazione diretta tra il volume totale sollevato e la crescita muscolare. Ciò significa che per aumentare la massa muscolare il volume deve crescere, aumentando i pesi, il numero di ripetizioni, ecc.</string>
     <string name="calories_info">A meno che tu non abbia tracciato questo allenamento con un orologio compatibile, il consumo calorico è calcolato in base alla durata dell\'allenamento, alla sua intensità, al tuo peso corporeo e ad alcuni valori supportati dalla ricerca sul consumo energetico dell\'allenamento con i pesi. \nNB: questo consumo calorico è solo approssimativo e potrebbe non riflettere il consumo reale.</string>
@@ -18,7 +18,6 @@
     <!-- ## generic dialog -->
     <string name="dialog_confirm">Conferma</string>
     <string name="dialog_cancel">Annulla</string>
-    <string name="info">Info</string>
     <string name="more_info">Altre info</string>
     <string name="info_dialog_confirm">OK</string>
     <string name="reset">Reset</string>
@@ -71,10 +70,6 @@
     <string name="magic_generation">Generazione magica</string>
 
     <!-- # icons -->
-    <string name="chart_icon">Icona grafico</string>
-    <string name="achievement_icon">Obiettivo</string>
-    <string name="year_icon">Anno</string>
-    <string name="empty_history_icon">Storico vuoto</string>
     <string name="edit_program_icon">Modifica programma</string>
     <string name="quick_start_icon">Avvio rapido allenamento</string>
     <string name="go_back_icon">Torna indietro</string>
@@ -198,6 +193,8 @@
     <string name="no_exercises_found">Nessun esercizio trovato</string>
     <string name="exclude_all_n_results">Escludi tutti i %d risultati</string>
     <string name="clear_all_excluded">Rimuovi tutto</string>
+    <string name="clear_search">Cancella ricerca</string>
+    <string name="delete_custom_split_day">Elimina giorno %1$d</string>
     <plurals name="n_exercises_excluded">
         <item quantity="one">%d esercizio escluso</item>
         <item quantity="many">%d esercizi esclusi</item>
@@ -211,16 +208,117 @@
     <string name="generating_plan_waiting_text3">Suddividendo nei vari giorni…</string>
     <string name="generating_plan_waiting_text4">Ottenendo gli esercizi per il tuo livello di forza…</string>
     <string name="generating_plan_waiting_text5">Finalizzando il piano…</string>
-    <!-- Profile -->
+    <!-- Profile ("You" tab) -->
+    <string name="training_since">In allenamento da %1$s</string>
+    <string name="weight_history_title">Storico del peso</string>
+    <string name="weight_history_empty">Aggiorna il tuo peso nel tempo per vedere come cambia.</string>
+    <string name="weight_trend_up">+%1$s dal %2$s</string>
+    <string name="weight_trend_down">−%1$s dal %2$s</string>
+    <string name="weight_trend_stable">Nessuna variazione dal %1$s</string>
+    <string name="weight_delete_description">Elimina il peso del %1$s</string>
+    <string name="weight_delete_title">Eliminare il peso?</string>
+    <string name="weight_delete_text">%1$s, %2$s</string>
+    <string name="weight_delete_health_connect">Resta in Health Connect, puoi eliminarlo da lì.</string>
+    <string name="milestones_title">Traguardi</string>
+    <string name="milestones_workouts">Allenamenti</string>
+    <string name="milestones_volume">Volume totale</string>
+    <string name="milestones_biggest_workout">Allenamento record</string>
+    <string name="milestone_volume_to_go">Mancano %1$s per arrivare a %2$s</string>
+    <string name="data_privacy_summary_backup_due">È ora di fare un backup degli allenamenti</string>
+    <string name="last_backup">Ultimo backup di piani e allenamenti: %1$s</string>
+    <string name="backup_never">Non c\'è un backup recente dei tuoi piani e allenamenti.</string>
+    <string name="data_privacy_summary_auto_backup_failed">Il backup automatico richiede la tua attenzione</string>
+    <string name="auto_backup">Backup automatico</string>
+    <string name="auto_backup_info">Salva regolarmente allenamenti e preferenze in una cartella a tua scelta, conservando gli ultimi %1$d backup. Copia la cartella anche altrove, nel caso perdessi il telefono.</string>
+    <string name="auto_backup_daily">Ogni giorno</string>
+    <string name="auto_backup_weekly">Ogni settimana</string>
+    <string name="auto_backup_folder">Cartella: %1$s</string>
+    <string name="auto_backup_folder_missing">La cartella dei backup non è più accessibile. Sceglila di nuovo.</string>
+    <string name="auto_backup_failed">L\'ultimo backup in %1$s non è riuscito. Verrà ritentato.</string>
+    <string name="auto_backup_change_folder">Cambia cartella</string>
+    <plurals name="milestone_workouts_to_go">
+        <item quantity="one">Manca %1$d allenamento per arrivare a %2$d</item>
+        <item quantity="other">Mancano %1$d allenamenti per arrivare a %2$d</item>
+    </plurals>
+    <string name="personal_details_title">Dati personali</string>
+    <string name="training_title">Allenamento</string>
+    <string name="training_summary">Suggerimenti e incrementi predefiniti</string>
+    <string name="suggestions_title">Suggerimenti</string>
+    <string name="gyms_summary_empty">Aggiungi le palestre in cui ti alleni</string>
+    <string name="ai_coach_title">Allenatore IA</string>
+    <string name="ai_coach_summary_unavailable">Non disponibile su questo dispositivo</string>
+    <string name="summary_on">Attivo</string>
+    <string name="summary_off">Non attivo</string>
+    <string name="watch_title">Orologio</string>
+    <string name="watch_connected">Connesso</string>
+    <string name="app_settings_title">App</string>
+    <string name="app_settings_summary">Unità di misura, tema e lingua</string>
+    <string name="data_privacy_title">Dati e privacy</string>
+    <string name="data_privacy_summary">Backup e segnalazioni di arresto anomalo</string>
+    <string name="data_privacy_summary_connected">Health Connect collegato</string>
+    <string name="data_privacy_summary_not_connected">Health Connect, backup e segnalazioni di arresto anomalo</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="about_title">Informazioni</string>
+    <string name="about_summary">Feedback, codice sorgente e ringraziamenti</string>
+    <string name="profile_summary">%1$s · %2$s · IMC %3$s</string>
+    <plurals name="gyms_summary">
+        <item quantity="one">%1$d palestra</item>
+        <item quantity="other">%1$d palestre</item>
+    </plurals>
     <string name="personal_information_title">Informazioni personali</string>
     <string name="physical_measurements_title">Misure fisiche</string>
-    <string name="preferences_title">Preferenze</string>
     <string name="equipment_increments_title">Incrementi dell\'attrezzatura</string>
     <string name="barbell_increment">Incremento bilanciere</string>
     <string name="bodyweight_increment">Incremento peso corporeo</string>
     <string name="cable_increment">Incremento cavi</string>
     <string name="dumbbell_increment">Incremento manubri</string>
     <string name="machine_increment">Incremento macchine</string>
+    <string name="default_increments_description">Usati per gli allenamenti senza palestra.</string>
+    <string name="gyms_title">Palestre</string>
+    <string name="gyms_description">Associa gli allenamenti alla palestra in cui ti alleni. Ogni palestra ha i propri incrementi e i pesi suggeriti si basano sui tuoi ultimi allenamenti nella stessa palestra.</string>
+    <string name="no_gym">Nessuna palestra</string>
+    <string name="select_gym">Palestra</string>
+    <string name="select_gym_description">I suggerimenti si baseranno sui tuoi ultimi allenamenti in questa palestra. I record precedenti vengono comunque mostrati.</string>
+    <string name="new_gym">Nuova palestra</string>
+    <string name="gym_dialog_close">Chiudi</string>
+    <string name="add_gym">Aggiungi palestra</string>
+    <string name="edit_gym">Modifica palestra</string>
+    <string name="delete_gym">Elimina palestra</string>
+    <string name="gym_location">Posizione (facoltativa)</string>
+    <string name="gym_location_description">Salva la posizione della palestra per selezionarla automaticamente quando inizi un allenamento lì. La tua posizione viene usata solo sul tuo dispositivo.</string>
+    <string name="gym_location_saved">Posizione salvata. Questa palestra viene selezionata automaticamente quando inizi un allenamento nelle vicinanze.</string>
+    <string name="use_current_location">Usa la posizione attuale</string>
+    <string name="location_unavailable">Impossibile ottenere la tua posizione. Assicurati che la localizzazione sia attiva.</string>
+    <string name="location_permission_denied">Serve il permesso di localizzazione per salvare la posizione della palestra.</string>
+    <string name="gym_has_location">Posizione salvata</string>
+    <string name="gym_location_updated">Posizione salvata</string>
+    <string name="gym_location_not_saved">Nessuna posizione salvata</string>
+    <string name="update_gym_location">Aggiorna posizione</string>
+    <string name="gym_name">Nome della palestra</string>
+    <string name="gym_name_placeholder">es. Palestra in centro</string>
+    <string name="gym_increments_description">Di quanto cambia il peso a ogni passo in questa palestra, ad es. i dischi più leggeri o gli scatti delle macchine.</string>
+    <string name="use_default_increments">Usa predefiniti</string>
+    <string name="delete_gym_question">Eliminare %1$s?</string>
+    <string name="delete_gym_description">Gli allenamenti fatti in questa palestra vengono mantenuti, ma non saranno più associati ad essa.</string>
+    <string name="training_at_gym">Ti alleni a %1$s</string>
+    <string name="which_gym_question">In che palestra sei?</string>
+    <string name="gym_selection_none">Scegli una palestra per basare pesi suggeriti e incrementi sulla sua attrezzatura.</string>
+    <string name="gym_selection_nearby">Selezionata automaticamente perché sei nelle vicinanze. Pesi suggeriti e incrementi si basano su questa palestra.</string>
+    <string name="gym_selection_last_workout">La stessa palestra del tuo ultimo allenamento. Pesi suggeriti e incrementi si basano su questa palestra.</string>
+    <string name="change_gym">Cambia</string>
+    <string name="choose_gym">Scegli</string>
+    <string name="no_gym_description">Usa gli incrementi predefiniti</string>
+    <string name="edit_gym_named">Modifica %1$s</string>
+    <string name="this_gym">%1$s · questa palestra</string>
+    <string name="gyms_map">Mappa delle palestre</string>
+    <string name="gyms_map_empty">Nessuna delle tue palestre ha ancora una posizione salvata.</string>
+    <string name="pick_on_map">Scegli sulla mappa</string>
+    <string name="pick_gym_location">Posizione della palestra</string>
+    <string name="pick_gym_location_hint">Sposta la mappa per mettere il segnaposto sulla tua palestra</string>
+    <string name="set_gym_location">Imposta posizione</string>
+    <string name="map_notice_title">Le mappe usano un servizio online</string>
+    <string name="map_notice_description">Le mappe vengono scaricate da OpenFreeMap, un servizio di mappe gratuito e open source. Come qualsiasi sito web, riceve il tuo indirizzo IP e l\'area della mappa che stai guardando, che può rivelare approssimativamente dove si trovano le tue palestre. La tua posizione e i dettagli delle palestre non vengono inviati.\n\nNulla viene scaricato finché non continui.</string>
+    <string name="map_notice_accept">Continua</string>
     <string name="feedback_title">Feedback</string>
     <string name="bug_report_title">Segnalazione bug</string>
     <string name="bug_report_info">Si aprirà esternamente, una volta lì tocca su \'New issue\'. Richiede un account GitHub.</string>
@@ -295,7 +393,6 @@
     <string name="s_header5_top_exercises">Esercizi principali</string>
     <string name="s_header6_recent_personal_records">Record personali recenti</string>
     <string name="s_header7_equipment_usage">Uso dell\'attrezzatura</string>
-    <string name="circle_icon_colored">Un cerchio %1$s.</string>
     <string name="total_workouts">Allenamenti totali</string>
     <string name="total_volume">Volume totale</string>
     <string name="avg_duration">Durata media</string>
@@ -311,10 +408,8 @@
     </plurals>
     <!-- View exercises -->
     <string name="search_exercise">Cerca esercizio…</string>
-    <string name="search_icon">Cerca</string>
     <string name="close_icon_clear_textfield">Cancella</string>
     <string name="bigger_exercise_image">Immagine esercizio più grande</string>
-    <string name="done_icon_item_selected">Selezionato</string>
     <string name="primary_muscle">"Muscolo principale: "</string>
     <string name="secondary_muscles">"Muscoli secondari: "</string>
     <string name="i_variations_available">%1$s+ varianti disponibili</string>
@@ -500,10 +595,10 @@
     <string name="exercise_dumbbell_deadlift_name">Stacco con manubri</string>
     <string name="exercise_dumbbell_deadlift_description">Per eseguire lo stacco con manubri, inizia stando in piedi con i piedi alla larghezza delle anche, tenendo un manubrio in ciascuna mano davanti alle cosce. I palmi devono essere rivolti verso il corpo. Spingi indietro i fianchi e piega leggermente le ginocchia, abbassando i manubri lungo la parte frontale delle gambe fino a circa metà stinco. Mantieni la schiena dritta e guarda avanti per tenere il collo in posizione neutra. Spingi con i talloni per tornare in piedi, portando i fianchi in avanti e riportando i manubri nella posizione iniziale. Ripeti per il numero desiderato di ripetizioni.</string>
 
-    <string name="exercise_dumbbell_shrug_name">Scrollate con manubri</string>
+    <string name="exercise_dumbbell_shrug_name">Scrollata con manubri</string>
     <string name="exercise_dumbbell_shrug_description">Per eseguire le scrollate con manubri, stai in piedi con i piedi alla larghezza delle spalle e un manubrio in ciascuna mano, braccia lungo i fianchi, palmi rivolti verso l\'interno. Mantieni le braccia dritte e solleva le spalle verso le orecchie in un movimento di scrollata. Tieni la contrazione in alto per un momento, poi abbassa lentamente le spalle nella posizione iniziale. Ripeti l\'esercizio per il numero desiderato di ripetizioni, mantenendo sempre il controllo del movimento.</string>
 
-    <string name="exercise_upright_dumbbell_row_name">Tirate al mento con manubri</string>
+    <string name="exercise_upright_dumbbell_row_name">Tirata al mento con manubri</string>
     <string name="exercise_upright_dumbbell_row_description">Stai con i piedi alla larghezza delle spalle, tenendo i manubri davanti a te con i palmi rivolti al corpo. Solleva i manubri verticalmente fino al petto, tenendoli vicini al corpo e con i gomiti rivolti verso l\'esterno. Abbassa lentamente.</string>
 
     <!-- ABS -->
@@ -691,7 +786,7 @@
     <string name="exercise_bulgarian_split_squat_name">Affondo bulgaro</string>
     <string name="exercise_bulgarian_split_squat_description">Stai con un piede sollevato dietro di te su una panca. Con il piede anteriore avanti, abbassa il corpo piegando il ginocchio anteriore, mantenendo il busto eretto. Spingi con il tallone per tornare all\'inizio.</string>
 
-    <string name="exercise_dumbbell_lunges_name">Affondi con manubri</string>
+    <string name="exercise_dumbbell_lunges_name">Affondo con manubri</string>
     <string name="exercise_dumbbell_lunges_description">Tieni un manubrio in ogni mano con le braccia lungo i fianchi. Fai un passo avanti con una gamba e abbassa il corpo finché il ginocchio anteriore non è a 90°. Spingi per tornare e ripeti con l\'altra gamba.</string>
 
     <string name="exercise_goblet_squat_name">Goblet squat</string>
@@ -889,11 +984,10 @@
     <string name="average">Media</string>
     <string name="_1rm_calculation_method">Metodo per calcolare 1RM</string>
     <string name="this_workout">Questo allenamento</string>
-    <string name="workout_intensity_info">Selezione un valore per finire l\'allenamento. Questo valore verrà utilizzato per avere una stima migliore delle calorie consumate</string>
+    <string name="workout_intensity_info">Seleziona un valore per finire l\'allenamento. Questo valore verrà utilizzato per avere una stima migliore delle calorie consumate</string>
     <string name="workout_intensity_intensity_info">. La freccia indica l\'intensità selezionata nell\'ultimo allenamento.</string>
     <string name="select_secondary_muscle_subtitle">Facoltativo - Seleziona altri muscoli allenati</string>
     <string name="recent_searches">Ricerche recenti</string>
-    <string name="history_icon_recent_search">Icona ricerca recente</string>
     <string name="results">Risultati</string>
     <string name="system_default">Default sistema</string>
     <string name="language">Lingua:</string>
@@ -902,6 +996,8 @@
     <string name="backup_error">Impossibile eseguire il backup, sorry!</string>
     <string name="restore_success">Backup ripristinato con successo!</string>
     <string name="restore_error">Impossibile ripristinare il backup, sorry!</string>
+    <string name="restore_restart_info">L\'app verrà riavviata per caricare i dati ripristinati.</string>
+    <string name="restore_restart">Riavvia</string>
     <string name="backup_and_restore">Backup e ripristino</string>
     <string name="backup_export">Esporta</string>
     <string name="backup_import">Importa</string>
@@ -972,9 +1068,55 @@
     <string name="permanent_modification_replace">Sostituisci %1$s con %2$s</string>
 
     <!-- Smart features -->
-    <string name="smart_features_title">Funzionalità smart</string>
     <string name="suggest_reps_weight">Suggerisci ripetizioni e peso negli allenamenti</string>
-    <string name="suggest_workout_modifications">Suggeriscie modifiche all\'allenamento in base alle sessioni precedenti</string>
+    <string name="suggest_workout_modifications">Suggerisci modifiche all\'allenamento in base alle sessioni precedenti</string>
+    <string name="on_device_ai">Allenatore IA (Gemini Nano)</string>
+    <string name="on_device_ai_info">Scrive un riepilogo e delle linee guida per i nuovi piani generati e un commento di ogni allenamento completato. Funziona interamente sul tuo dispositivo, nulla viene inviato online</string>
+    <string name="on_device_ai_info_download">Scrive un riepilogo e delle linee guida per i nuovi piani generati e un commento di ogni allenamento completato, interamente sul tuo dispositivo. Richiede Gemini Nano 3 o 4, che deve prima essere scaricato: un download pesante che può richiedere molto tempo e consumare parecchi dati</string>
+    <string name="on_device_ai_unavailable">Gemini Nano non è disponibile su questo dispositivo</string>
+    <string name="on_device_ai_downloading">Download del modello di IA in corso… Può richiedere molto tempo, nel frattempo puoi continuare a usare l\'app</string>
+    <string name="on_device_ai_downloading_progress">Download del modello di IA in corso (%1$s finora)… Può richiedere molto tempo, nel frattempo puoi continuare a usare l\'app</string>
+    <string name="on_device_ai_needs_download">Il modello di IA deve ancora essere scaricato, verrà riprovato automaticamente. I nuovi piani e allenamenti avranno il loro riepilogo quando li aprirai in seguito</string>
+    <string name="on_device_ai_unsupported_version">Questo dispositivo ha una versione precedente di Gemini Nano (%1$s). L\'allenatore IA richiede Gemini Nano 3 o 4</string>
+    <string name="on_device_ai_language_title">L\'allenatore IA funziona meglio in inglese</string>
+    <string name="on_device_ai_language_info">L\'app non è in inglese. Nelle altre lingue l\'allenatore può usare frasi goffe o sbagliate e confondere i nomi degli esercizi. Controlla i suoi consigli prima di seguirli.</string>
+    <string name="on_device_ai_language_turn_on">Attiva comunque</string>
+    <string name="on_device_ai_language_changed_title">Tenere attivo l\'allenatore IA?</string>
+    <string name="on_device_ai_language_changed_info">La lingua dell\'app è cambiata e l\'allenatore IA funziona meglio in inglese. Nelle altre lingue può usare frasi goffe o sbagliate e confondere i nomi degli esercizi.\n\nL\'allenatore è in pausa finché non scegli.</string>
+    <string name="on_device_ai_language_keep_on">Tieni attivo</string>
+    <string name="on_device_ai_language_turn_off">Disattiva</string>
+    <string name="on_device_ai_download_title">Scaricare il modello di IA?</string>
+    <string name="on_device_ai_download_info">Gemini Nano funziona sul tuo dispositivo, quindi il modello deve prima essere scaricato. È un download pesante (può superare un gigabyte): può richiedere molto tempo e consumare parecchi dati, per questo è consigliato connettersi al Wi-Fi.\n\nIl download continua in background e puoi continuare a usare l\'app. I piani generati e gli allenamenti completati nel frattempo avranno il loro riepilogo quando li apri entro una settimana.</string>
+    <string name="on_device_ai_download_confirm">Scarica</string>
+    <string name="on_device_ai_personality">Personalità: %1$s</string>
+    <string name="on_device_ai_personality_very_encouraging">Molto incoraggiante</string>
+    <string name="on_device_ai_personality_encouraging">Incoraggiante</string>
+    <string name="on_device_ai_personality_balanced">Equilibrata</string>
+    <string name="on_device_ai_personality_critical">Critica</string>
+    <string name="on_device_ai_personality_very_critical">Molto critica</string>
+    <string name="on_device_ai_personality_positive_end">Positiva</string>
+    <string name="on_device_ai_personality_critical_end">Diretta</string>
+    <string name="on_device_ai_personality_info">Vale per i nuovi riepiloghi, quelli già scritti non vengono modificati</string>
+    <string name="plan_ai_summary_title">Guida al piano</string>
+    <string name="plan_ai_summary_generating">Sto scrivendo un riepilogo del tuo piano…</string>
+    <string name="plan_ai_summary_guidelines">Linee guida</string>
+    <string name="plan_ai_summary_show_guidelines">Mostra linee guida</string>
+    <string name="plan_ai_summary_hide_guidelines">Nascondi linee guida</string>
+    <string name="plan_ai_summary_disclaimer">Generato sul tuo dispositivo da Gemini Nano, può commettere errori</string>
+    <string name="ai_feedback_regenerate">Riscrivi</string>
+    <string name="ai_feedback_dislike">Non mi piace</string>
+    <string name="ai_feedback_what_went_wrong">Cosa non andava?</string>
+    <string name="ai_feedback_inaccurate">Impreciso</string>
+    <string name="ai_feedback_not_helpful">Poco utile</string>
+    <string name="ai_feedback_personality">Tono sbagliato</string>
+    <string name="ai_feedback_not_working">Non funziona bene</string>
+    <string name="ai_feedback_inaccurate_info">Gemini Nano è un modello piccolo che funziona sul tuo dispositivo, quindi può sbagliare. Prova a riscriverlo: ogni versione è un po\' diversa.</string>
+    <string name="ai_feedback_not_helpful_info">Prova a riscriverlo: ogni versione è un po\' diversa e potrebbe essere più utile.</string>
+    <string name="ai_feedback_personality_info">Puoi cambiare la personalità del coach, da più incoraggiante a più diretta. Vale per i prossimi riepiloghi: riscrivi questo per vedere la differenza.</string>
+    <string name="ai_feedback_not_working_info">Se il coach AI non funziona bene sul tuo dispositivo, puoi disattivarlo. Puoi riattivarlo quando vuoi da Allenatore IA nella scheda Tu.</string>
+    <string name="ai_feedback_turn_off">Disattiva coach AI</string>
+    <string name="workout_ai_summary_title">Il commento del coach</string>
+    <string name="workout_ai_summary_generating">Sto scrivendo un riepilogo del tuo allenamento…</string>
     <string name="in_rest_hints_wear">Guida tra le serie per cambiare peso, ripetizioni, ecc.</string>
     <string name="developer_options_title">Opzioni sviluppatore</string>
     <string name="developer_mode">Modalità sviluppatore</string>
@@ -1018,7 +1160,6 @@
     <string name="sensor_recordings_export_error">Impossibile esportare le registrazioni dei sensori</string>
 
     <!-- Wearable -->
-    <string name="wearable_title">Orologio</string>
     <string name="no_wearable_connected">Nessun orologio connesso</string>
     <string name="no_wearable_connected_info">Connetti un orologio Wear OS per sbloccare altre funzionalità</string>
     <string name="info_icon_wearable">Come connettere un orologio</string>
@@ -1035,7 +1176,25 @@
     <string name="integrations_title">Integrazioni</string>
     <string name="health_connect_info">Collegati per esportare automaticamente i tuoi allenamenti</string>
     <string name="health_connect_connected">Collegato: gli allenamenti saranno esportati automaticamente</string>
-    <string name="health_connect_problems">Problema nella connessione! Ri-controlla i permessi</string>
+    <string name="health_connect_connected_no_calories">Collegato: gli allenamenti saranno esportati automaticamente, senza calorie</string>
+    <string name="health_connect_connected_only_calories">Collegato: saranno esportate solo le calorie dei tuoi allenamenti</string>
+    <string name="health_connect_connected_no_workouts">Collegato: gli allenamenti non vengono esportati</string>
+    <string name="health_connect_install_info">Installa o aggiorna Health Connect per esportare automaticamente i tuoi allenamenti</string>
+    <string name="health_connect_install">Installa</string>
+    <string name="health_connect_status_workouts">Salvare gli allenamenti</string>
+    <string name="health_connect_status_calories">Salvare le calorie bruciate</string>
+    <string name="health_connect_status_read_weight">Leggere il peso</string>
+    <string name="health_connect_status_write_weight">Salvare il peso</string>
+    <string name="health_connect_status_past_weights">Leggere i pesi precedenti</string>
+    <string name="health_connect_status_allowed">Consentito</string>
+    <string name="health_connect_status_not_allowed">Non consentito</string>
+    <string name="health_connect_manage_permissions">Gestisci permessi</string>
+    <string name="health_connect_open">Apri Health Connect</string>
+    <string name="health_connect_blocked_title">Consenti da Health Connect</string>
+    <string name="health_connect_blocked_text">Health Connect non chiede più un permesso dopo che è stato negato due volte. Puoi ancora concederlo: apri Health Connect, vai in Autorizzazioni app e scegli %1$s.</string>
+    <string name="health_connect_weight_sync_read_only">Il tuo peso viene letto da Health Connect, ma non salvato lì</string>
+    <string name="health_connect_weight_sync_write_only">Il tuo peso viene salvato in Health Connect, ma non letto da lì</string>
+    <string name="health_connect_permissions_intro_optional">Health Connect ti chiederà i permessi che scegli qui. Sono tutti facoltativi, ecco a cosa serve ciascuno:</string>
     <string name="health_connect_connect">Collega</string>
     <string name="health_connect_export">Esporta</string>
     <string name="health_connect_connect_and_export">Collega ed Esporta</string>
@@ -1043,6 +1202,31 @@
     <string name="health_connect_exported">Esportato in Health Connect</string>
     <string name="health_connect_export_error">Esportazione fallita. Tocca per riprovare.</string>
     <string name="health_connect_retry">Riprova</string>
+    <string name="health_connect_permissions_title">Collega Health Connect</string>
+    <string name="health_connect_permissions_intro">Health Connect ti chiederà questi permessi. Ecco a cosa serve ciascuno:</string>
+    <string name="health_connect_permission_exercise">Allenamento (scrittura)</string>
+    <string name="health_connect_permission_exercise_reason">Salva ogni allenamento completato come sessione di sollevamento pesi, con i suoi esercizi, serie, ripetizioni e pesi.</string>
+    <string name="health_connect_permission_calories">Calorie attive bruciate (scrittura)</string>
+    <string name="health_connect_permission_calories_reason">Salva le calorie bruciate durante ogni allenamento, stimate dalla sua intensità o misurate dal tuo orologio.</string>
+    <string name="health_connect_permission_weight">Peso (lettura e scrittura)</string>
+    <string name="health_connect_permission_weight_reason">Legge il tuo peso, usato per stimare le calorie e il carico degli esercizi a corpo libero, e salva il peso che inserisci nell\'app. Puoi concedere anche solo uno dei due.</string>
+    <string name="weight_import_title">Importa pesi precedenti</string>
+    <string name="weight_import_info">Health Connect condivide solo i pesi fino a 30 giorni prima del collegamento. Puoi consentire l\'accesso anche a quelli precedenti.</string>
+    <string name="weight_import_none">Nessun altro peso trovato in Health Connect</string>
+    <string name="weight_import_error">Impossibile leggere i pesi precedenti. Controlla i permessi in Health Connect.</string>
+    <string name="health_connect_permission_past_data">Dati passati (lettura), facoltativo</string>
+    <string name="health_connect_permission_past_data_reason">Legge i pesi di oltre 30 giorni prima del collegamento a Health Connect, per mostrare come è cambiato il tuo peso nel tempo.</string>
+    <plurals name="weight_import_success">
+        <item quantity="one">%1$d peso importato</item>
+        <item quantity="other">%1$d pesi importati</item>
+    </plurals>
+    <string name="health_connect_permissions_footer">Nient\'altro viene letto. I tuoi dati sulla salute restano sul tuo dispositivo e puoi cambiare questi permessi in qualsiasi momento da Health Connect.</string>
+    <string name="health_connect_permissions_continue">Continua</string>
+    <string name="health_connect_weight_sync">Sincronizza peso corporeo</string>
+    <string name="health_connect_weight_sync_info">Mantieni il tuo peso sincronizzato con Health Connect</string>
+    <string name="health_connect_weight_offer_title">Sincronizza il tuo peso</string>
+    <string name="health_connect_weight_offer_text">Elevate Fitness ora può mantenere il tuo peso sincronizzato con Health Connect, così lo inserisci una volta sola.</string>
+    <string name="health_connect_weight_offer_dismiss">Non ora</string>
     <string name="health_connect_backfill_title">Esportare gli allenamenti passati?</string>
     <plurals name="health_connect_backfill_text">
         <item quantity="one">Hai %1$d allenamento non ancora presente in Health Connect. Vuoi esportarlo ora?</item>
@@ -1083,9 +1267,7 @@
         <item quantity="many">" ~ %1$d giorni fa"</item>
         <item quantity="other">" ~ %1$d giorni fa"</item>
     </plurals>
-    <string name="bottom_bar_current">" (attuale)"</string>
     <string name="last_set_tracking_data">Dati tracciati ultima serie</string>
-    <string name="rom_cm">ROM (cm)</string>
     <string name="duration_ms">Tempo (ms)</string>
     <string name="centimeters_short">cm</string>
     <string name="milliseconds_short">ms</string>
@@ -1182,5 +1364,27 @@
     <plurals name="achievement_new_prs">
         <item quantity="one">Nuovo record: %2$s</item>
         <item quantity="other">%1$d nuovi record: %2$s</item>
+    </plurals>
+
+    <!-- ## home screen widgets-->
+    <string name="widget_next_workout_label">Prossimo allenamento</string>
+    <string name="widget_next_workout_description">Il prossimo allenamento del tuo piano, pronto da iniziare</string>
+    <string name="widget_week_label">Questa settimana</string>
+    <string name="widget_week_description">Gli allenamenti di questa settimana e la tua serie</string>
+    <string name="widget_start">Inizia</string>
+    <string name="widget_workout_in_progress">Allenamento in corso</string>
+    <string name="widget_no_plan">Ancora nessun piano</string>
+    <string name="widget_no_plan_info">Tocca per crearne uno</string>
+    <plurals name="widget_exercises">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <plurals name="widget_week_progress">
+        <item quantity="one">%1$d di %2$d allenamento</item>
+        <item quantity="other">%1$d di %2$d allenamenti</item>
+    </plurals>
+    <plurals name="widget_streak">
+        <item quantity="one">%1$d settimana di fila</item>
+        <item quantity="other">%1$d settimane di fila</item>
     </plurals>
 </resources>

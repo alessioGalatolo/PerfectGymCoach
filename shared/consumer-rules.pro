@@ -20,5 +20,6 @@
 -keep,allowoptimization class agdesigns.elevatefitness.shared.grpc.Workout
 -keep,allowoptimization class agdesigns.elevatefitness.shared.grpc.Workout$WorkoutStaticData
 -keep,allowoptimization class agdesigns.elevatefitness.shared.grpc.Workout$WorkoutDynamicData
+-keep,allowoptimization class agdesigns.elevatefitness.shared.grpc.Workout$WidgetData
 -keep,allowoptimization class agdesigns.elevatefitness.shared.grpc.Media
 -keep,allowoptimization class agdesigns.elevatefitness.shared.grpc.Media$MediaPlaying

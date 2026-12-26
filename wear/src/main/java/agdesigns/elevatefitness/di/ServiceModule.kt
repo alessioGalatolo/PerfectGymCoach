@@ -6,6 +6,7 @@ import android.content.Context
 import android.util.Log
 import agdesigns.elevatefitness.shared.WorkoutDataDynamicSerializer
 import agdesigns.elevatefitness.shared.WorkoutDataStaticSerializer
+import agdesigns.elevatefitness.shared.WidgetDataSerializer
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.data.store.ProtoDataListener
@@ -52,6 +53,8 @@ object ServiceModule {
         registerSerializer(WorkoutDataDynamicSerializer)
 
         registerSerializer(MediaSerializer)
+
+        registerSerializer(WidgetDataSerializer)
     }
 
     @ServiceScoped
