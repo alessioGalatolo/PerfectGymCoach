@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.health.connect.client.PermissionController
-import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
+import agdesigns.elevatefitness.ui.common.HealthConnectRequest
+import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,6 +98,9 @@ fun SharedTransitionScope.Home(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val requestHealthConnect = rememberHealthConnectRequester(state.healthConnect) {
+        viewModel.onEvent(HomeEvent.HealthConnectWeightPermissionsResult)
+    }
     val haptic = LocalHapticFeedback.current
     val lazyListState = rememberLazyListState()
     val multiPane = isMultiPaneLayout()
@@ -355,31 +356,13 @@ fun SharedTransitionScope.Home(
                 }
                 // Health Connect weight sync, for who connected before it was available
                 item {
-                    val healthConnectContext = LocalContext.current
-                    val weightPermissionsLauncher = rememberLauncherForActivityResult(
-                        PermissionController.createRequestPermissionResultContract()
-                    ) {
-                        viewModel.onEvent(HomeEvent.HealthConnectWeightPermissionsResult)
-                    }
-                    var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
-                    if (showPermissionsDialog) {
-                        HealthConnectPermissionsDialog(
-                            onConfirm = { request ->
-                                showPermissionsDialog = false
-                                viewModel.onEvent(HomeEvent.EnableHealthConnectWeightSync)
-                                weightPermissionsLauncher.launch(request.permissions(healthConnectContext))
-                            },
-                            onDismiss = { showPermissionsDialog = false },
-                            weightOnly = true
-                        )
-                    }
                     AnimatedVisibility(
                         visible = state.offerHealthConnectWeightSync,
                         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
                         exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
                         HealthConnectWeightSyncOffer(
-                            onEnable = { showPermissionsDialog = true },
+                            onEnable = { requestHealthConnect(HealthConnectRequest.WEIGHT) },
                             onDismiss = { viewModel.onEvent(HomeEvent.DismissHealthConnectWeightSyncOffer) },
                             modifier = Modifier
                                 .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))

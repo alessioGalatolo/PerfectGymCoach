@@ -4,17 +4,17 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.shared.maybeKgToLb
-import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
+import agdesigns.elevatefitness.ui.common.HealthConnectRequest
 import agdesigns.elevatefitness.ui.common.TrendLineChart
 import agdesigns.elevatefitness.ui.common.formatWeight
 import agdesigns.elevatefitness.ui.common.lazyGroupedCard
 import agdesigns.elevatefitness.ui.common.readableContentPadding
+import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import agdesigns.elevatefitness.utils.BodyWeightTrend
 import agdesigns.elevatefitness.utils.DailyWeight
 import agdesigns.elevatefitness.utils.bodyWeightTrend
 import agdesigns.elevatefitness.utils.dailyWeights
 import agdesigns.elevatefitness.utils.plus
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,11 +49,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
@@ -76,6 +75,13 @@ internal fun WeightPage(
     viewModel: ProfileViewModel,
     innerPadding: PaddingValues
 ) {
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(ProfileEvent.RefreshHealthConnectStatus())
+        onPauseOrDispose {}
+    }
+    val requestHealthConnect = rememberHealthConnectRequester(state.healthConnect) {
+        viewModel.onEvent(ProfileEvent.PastWeightsPermissionResult)
+    }
     val history = state.weightHistory
     val dailyWeights = remember(history) { dailyWeights(history).takeLast(MAX_CHART_POINTS) }
     var toDelete by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -127,10 +133,10 @@ internal fun WeightPage(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            if (state.canImportPastWeights) {
+            if (state.healthConnect.needsPastDataPermission) {
                 item {
                     ImportPastWeightsCard(
-                        onResult = { viewModel.onEvent(ProfileEvent.PastWeightsPermissionResult) }
+                        onImport = { requestHealthConnect(HealthConnectRequest.PAST_WEIGHTS) }
                     )
                     Spacer(Modifier.height(16.dp))
                 }
@@ -174,25 +180,7 @@ internal fun WeightPage(
 }
 
 @Composable
-private fun ImportPastWeightsCard(onResult: () -> Unit) {
-    val context = LocalContext.current
-    val permissionLauncher = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract()
-    ) {
-        onResult()
-    }
-    // the permission is explained before Health Connect asks for it
-    var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
-    if (showPermissionsDialog) {
-        HealthConnectPermissionsDialog(
-            onConfirm = { request ->
-                showPermissionsDialog = false
-                permissionLauncher.launch(request.permissions(context))
-            },
-            onDismiss = { showPermissionsDialog = false },
-            pastWeightsOnly = true
-        )
-    }
+private fun ImportPastWeightsCard(onImport: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -205,7 +193,7 @@ private fun ImportPastWeightsCard(onResult: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium
             )
             FilledTonalButton(
-                onClick = { showPermissionsDialog = true },
+                onClick = onImport,
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .align(Alignment.End)
@@ -235,7 +223,7 @@ private fun DeleteWeightDialog(
                         bodyWeight.date.toLocalDate().localized()
                     )
                 )
-                if (state.healthConnectWeightSync) {
+                if (state.healthConnect.isWeightSyncActive) {
                     Text(
                         stringResource(R.string.weight_delete_health_connect),
                         modifier = Modifier.padding(top = 8.dp)

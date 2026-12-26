@@ -59,7 +59,7 @@ The Wear OS companion app uses the same notification and background permissions 
 - **Exercise Activity** – to track more accurately the calories you burn during the workout.
 
 **Health Connect**
-The companion phone app integrates with Health Connect to read and write your health data. The app explains each permission before Health Connect asks for it. The following permissions are requested:
+The companion phone app integrates with Health Connect to read and write your health data. The app explains each permission before Health Connect asks for it. All of them are optional and you can grant any combination. The following permissions can be requested:
 - **Write Exercise** – to save your completed workout sessions to Health Connect.
 - **Write Active Calories Burned** – to record the active calories burned during a workout session.
 - **Read Weight** and **Write Weight** (optional, only if you turn on *Sync body weight*) – to read your weight, used to estimate calories and the load of bodyweight exercises and to show how it changes over time, and to save the weight you enter in the app. You can grant either one on its own, and turn the sync off at any time in *You → Data and privacy*.

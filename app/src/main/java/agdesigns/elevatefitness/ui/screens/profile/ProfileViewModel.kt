@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.ui.screens.profile
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.BackupRepository
 import agdesigns.elevatefitness.data.HealthConnectRepository
+import agdesigns.elevatefitness.data.HealthConnectStatus
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
@@ -31,6 +32,8 @@ import io.grpc.StatusException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.math.pow
@@ -57,13 +60,7 @@ data class ProfileState(
     val lockHorizontalScroll: Boolean = false,
     val autoOpenWear: Boolean = false,
     val crashReporting: Boolean = true,
-    val isHealthConnectAvailable: Boolean = false,
-    val hasHealthConnectPermissions: Boolean = false,
-    val hasSomeHealthConnectPermissions: Boolean = false,
-    // body weight kept in sync with health connect (turned on and allowed)
-    val healthConnectWeightSync: Boolean = false,
-    // older weights need one more Health Connect permission
-    val canImportPastWeights: Boolean = false,
+    val healthConnect: HealthConnectStatus = HealthConnectStatus(),
     val weightImportOutcome: WeightImportOutcome? = null,
     // number of past workouts not yet in health connect, non-null while the backfill offer is shown
     val healthConnectBackfillOffer: Int? = null,
@@ -161,14 +158,14 @@ sealed class ProfileEvent{
 
     data object ResetOutcomeMessage: ProfileEvent()
 
-    data object RefreshHealthConnectStatus : ProfileEvent()
+    // permissions can change outside of the app: sent every time a screen showing them is resumed.
+    // Only the page of health connect offers to export the past workouts
+    data class RefreshHealthConnectStatus(val offerBackfill: Boolean = false) : ProfileEvent()
 
     // sent after the user went through the health connect permission screen
-    data object HealthConnectPermissionsResult : ProfileEvent()
+    data class HealthConnectPermissionsResult(val syncWeight: Boolean) : ProfileEvent()
 
-    // the user picked whether to sync the weight in the dialog explaining the permissions,
-    // before the permissions are requested
-    data class SetHealthConnectWeightSync(val enabled: Boolean) : ProfileEvent()
+    data object DisableHealthConnectWeightSync : ProfileEvent()
 
     data object ConfirmHealthConnectBackfill : ProfileEvent()
 
@@ -217,6 +214,8 @@ class ProfileViewModel @Inject constructor(
     private val _state = MutableStateFlow(ProfileState())
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
+    private val healthConnectMutex = Mutex()
+
     init {
         viewModelScope.launch {
             repository.getGyms().collect { gyms -> _state.update { it.copy(gyms = gyms) } }
@@ -251,17 +250,6 @@ class ProfileViewModel @Inject constructor(
             // e.g. a previous download failed or was interrupted
             if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
                 onDeviceAi.downloadModel()
-            }
-        }
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isHealthConnectAvailable = healthConnectRepository.isAvailable,
-                    hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions(),
-                    hasSomeHealthConnectPermissions = healthConnectRepository.hasSomeWorkoutPermissions(),
-                    healthConnectWeightSync = healthConnectRepository.isWeightSyncActive(),
-                    canImportPastWeights = healthConnectRepository.needsPastDataPermission()
-                )
             }
         }
         viewModelScope.launch {
@@ -342,7 +330,7 @@ class ProfileViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            healthConnectRepository.importNewerWeight()
+            refreshHealthConnectStatus()
         }
         viewModelScope.launch {
             repository.getBodyWeightHistory().collect { history ->
@@ -384,13 +372,10 @@ class ProfileViewModel @Inject constructor(
             }
             is ProfileEvent.PastWeightsPermissionResult -> {
                 viewModelScope.launch {
-                    val denied = healthConnectRepository.needsPastDataPermission()
-                    val imported = if (denied) null else healthConnectRepository.importNewerWeight()
-                    _state.update {
-                        it.copy(
-                            canImportPastWeights = denied,
-                            weightImportOutcome = WeightImportOutcome(imported)
-                        )
+                    // this also tells how many were imported, if it was allowed
+                    refreshHealthConnectStatus()
+                    if (state.value.healthConnect.needsPastDataPermission) {
+                        _state.update { it.copy(weightImportOutcome = WeightImportOutcome(null)) }
                     }
                 }
             }
@@ -658,22 +643,19 @@ class ProfileViewModel @Inject constructor(
             }
             is ProfileEvent.RefreshHealthConnectStatus -> {
                 viewModelScope.launch {
-                    refreshHealthConnectStatus()
+                    refreshHealthConnectStatus(event.offerBackfill)
                 }
             }
             is ProfileEvent.HealthConnectPermissionsResult -> {
                 viewModelScope.launch {
-                    val wasConnected = state.value.hasHealthConnectPermissions
-                    if (refreshHealthConnectStatus() && !wasConnected) {
-                        maybeOfferHealthConnectBackfill()
-                    }
+                    if (event.syncWeight) healthConnectRepository.enableWeightSyncIfAllowed()
+                    refreshHealthConnectStatus(offerBackfill = true)
                 }
             }
-            is ProfileEvent.SetHealthConnectWeightSync -> {
+            is ProfileEvent.DisableHealthConnectWeightSync -> {
                 viewModelScope.launch {
-                    preferences.setHealthConnectWeightSync(event.enabled)
-                    // turning it off needs no permission request, the result never comes then
-                    if (!event.enabled) refreshHealthConnectStatus()
+                    preferences.setHealthConnectWeightSync(false)
+                    refreshHealthConnectStatus()
                 }
             }
             is ProfileEvent.ConfirmHealthConnectBackfill -> {
@@ -691,31 +673,24 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private suspend fun refreshHealthConnectStatus(): Boolean {
-        val hasPermissions = healthConnectRepository.hasWorkoutPermissions()
-        // weight sync stays off if the user asked for it but then denied every weight permission
-        if (preferences.getHealthConnectWeightSync().first() &&
-            !healthConnectRepository.hasSomeWeightPermissions()
-        ) {
-            preferences.setHealthConnectWeightSync(false)
+    // one at a time: a permission result and the resume of the screen arrive together
+    private suspend fun refreshHealthConnectStatus(offerBackfill: Boolean = false) = healthConnectMutex.withLock {
+        val previous = state.value.healthConnect
+        val status = healthConnectRepository.getStatus()
+        _state.update { it.copy(healthConnect = status) }
+        val imported = healthConnectRepository.importNewerWeight()
+        // older weights were just allowed: say how many were found
+        if (previous.needsPastDataPermission && HealthConnectStatus.READ_PAST_DATA in status.granted) {
+            _state.update { it.copy(weightImportOutcome = WeightImportOutcome(imported)) }
         }
-        _state.update {
-            it.copy(
-                hasHealthConnectPermissions = hasPermissions,
-                hasSomeHealthConnectPermissions = healthConnectRepository.hasSomeWorkoutPermissions(),
-                healthConnectWeightSync = healthConnectRepository.isWeightSyncActive(),
-                    canImportPastWeights = healthConnectRepository.needsPastDataPermission()
-            )
-        }
-        healthConnectRepository.importNewerWeight()
-        return hasPermissions
+        if (offerBackfill && status.canExportSessions) maybeOfferHealthConnectBackfill()
     }
 
     private suspend fun getWorkoutsToExport() = repository.getWorkoutHistory().first()
         .filter { it.healthRecordId == null && it.startDate != null && it.durationSeconds > 0 }
         .sortedBy { it.startDate }
 
-    // only offered the first time the user connects health connect
+    // only offered once
     private suspend fun maybeOfferHealthConnectBackfill() {
         if (preferences.getHealthConnectBackfillOffered().first()) return
         if (state.value.healthConnectBackfillProgress != null) return
@@ -743,7 +718,7 @@ class ProfileViewModel @Inject constructor(
                 .distinct()
             healthConnectRepository.writeWorkout(workout, programName, exerciseRecords)
                 .onSuccess { healthRecordId ->
-                    repository.updateWorkoutRecordHealthId(workout.workoutId, healthRecordId)
+                    healthRecordId?.let { repository.updateWorkoutRecordHealthId(workout.workoutId, it) }
                     exported++
                 }
                 .onFailure { failed++ }

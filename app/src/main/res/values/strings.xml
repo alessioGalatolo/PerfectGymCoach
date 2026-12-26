@@ -246,7 +246,6 @@
     <string name="data_privacy_title">Data and privacy</string>
     <string name="data_privacy_summary">Backup and crash reports</string>
     <string name="data_privacy_summary_connected">Health Connect connected</string>
-    <string name="data_privacy_summary_problems">Health Connect needs your attention</string>
     <string name="data_privacy_summary_not_connected">Health Connect, backup and crash reports</string>
     <string name="privacy_title">Privacy</string>
     <string name="about_title">About</string>
@@ -1162,7 +1161,25 @@
     <string name="health_connect_title" translatable="false">Health Connect</string>
     <string name="health_connect_info">Connect to export your workouts automatically</string>
     <string name="health_connect_connected">Connected — workouts will be automatically exported</string>
-    <string name="health_connect_problems">Problem connecting! Please review the permissions</string>
+    <string name="health_connect_connected_no_calories">Connected — workouts will be automatically exported, without calories</string>
+    <string name="health_connect_connected_only_calories">Connected — only the calories of your workouts will be exported</string>
+    <string name="health_connect_connected_no_workouts">Connected — workouts are not exported</string>
+    <string name="health_connect_install_info">Install or update Health Connect to export your workouts automatically</string>
+    <string name="health_connect_install">Install</string>
+    <string name="health_connect_status_workouts">Save workouts</string>
+    <string name="health_connect_status_calories">Save calories burned</string>
+    <string name="health_connect_status_read_weight">Read weight</string>
+    <string name="health_connect_status_write_weight">Save weight</string>
+    <string name="health_connect_status_past_weights">Read older weights</string>
+    <string name="health_connect_status_allowed">Allowed</string>
+    <string name="health_connect_status_not_allowed">Not allowed</string>
+    <string name="health_connect_manage_permissions">Manage permissions</string>
+    <string name="health_connect_open">Open Health Connect</string>
+    <string name="health_connect_blocked_title">Allow it from Health Connect</string>
+    <string name="health_connect_blocked_text">Health Connect no longer asks for a permission after it was denied twice. You can still allow it: open Health Connect, go to App permissions and choose %1$s.</string>
+    <string name="health_connect_weight_sync_read_only">Your weight is read from Health Connect, but not saved to it</string>
+    <string name="health_connect_weight_sync_write_only">Your weight is saved to Health Connect, but not read from it</string>
+    <string name="health_connect_permissions_intro_optional">Health Connect will ask you for the permissions you choose here. All of them are optional, this is what each one is used for:</string>
     <string name="health_connect_connect">Connect</string>
     <string name="health_connect_export">Export</string>
     <string name="health_connect_connect_and_export">Connect &amp; Export</string>
@@ -1177,7 +1194,6 @@
     <string name="health_connect_permission_calories">Active calories burned (write)</string>
     <string name="health_connect_permission_calories_reason">Saves the calories burned during each workout, estimated from its intensity or measured by your watch.</string>
     <string name="health_connect_permission_weight">Weight (read and write)</string>
-    <string name="health_connect_permission_weight_optional">Weight (read and write), optional</string>
     <string name="health_connect_permission_weight_reason">Reads your weight, used to estimate calories and the load of bodyweight exercises, and saves the weight you enter in the app. You can grant only one of the two.</string>
     <string name="weight_import_title">Import older weights</string>
     <string name="weight_import_info">Health Connect only shares weights from up to 30 days before you connected it. You can allow access to the older ones too.</string>

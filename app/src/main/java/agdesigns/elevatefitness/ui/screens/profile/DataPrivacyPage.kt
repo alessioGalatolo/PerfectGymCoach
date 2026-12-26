@@ -1,12 +1,16 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.data.HealthConnectStatus
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.GroupedCard
-import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
 import agdesigns.elevatefitness.ui.common.HealthConnectRequest
+import agdesigns.elevatefitness.ui.common.installHealthConnect
+import agdesigns.elevatefitness.ui.common.openHealthConnectSettings
+import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,7 +18,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,13 +25,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun DataPrivacyPage(state: ProfileState, viewModel: ProfileViewModel) {
-    if (state.isHealthConnectAvailable) {
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(ProfileEvent.RefreshHealthConnectStatus(offerBackfill = true))
+        onPauseOrDispose {}
+    }
+    if (state.healthConnect.isAvailable || state.healthConnect.needsInstall) {
         PageSection(title = stringResource(R.string.integrations_title)) {
             HealthConnectContent(state, viewModel)
         }
@@ -45,33 +53,9 @@ internal fun DataPrivacyPage(state: ProfileState, viewModel: ProfileViewModel) {
 @Composable
 private fun HealthConnectContent(state: ProfileState, viewModel: ProfileViewModel) {
     val context = LocalContext.current
-    val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract()
-    ) {
-        viewModel.onEvent(ProfileEvent.HealthConnectPermissionsResult)
-    }
-    // permissions are explained before Health Connect asks for them
-    var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
-    var showWeightPermissionsDialog by rememberSaveable { mutableStateOf(false) }
-    val requestHealthConnect: (HealthConnectRequest) -> Unit = { request ->
-        showPermissionsDialog = false
-        showWeightPermissionsDialog = false
-        viewModel.onEvent(ProfileEvent.SetHealthConnectWeightSync(request.syncWeight))
-        healthConnectPermissionsLauncher.launch(request.permissions(context))
-    }
-    if (showPermissionsDialog) {
-        HealthConnectPermissionsDialog(
-            onConfirm = requestHealthConnect,
-            onDismiss = { showPermissionsDialog = false },
-            offerWeight = true
-        )
-    }
-    if (showWeightPermissionsDialog) {
-        HealthConnectPermissionsDialog(
-            onConfirm = requestHealthConnect,
-            onDismiss = { showWeightPermissionsDialog = false },
-            weightOnly = true
-        )
+    val status = state.healthConnect
+    val requestHealthConnect = rememberHealthConnectRequester(status) { syncWeight ->
+        viewModel.onEvent(ProfileEvent.HealthConnectPermissionsResult(syncWeight))
     }
     GroupedCard(
         colors = CardDefaults.cardColors(
@@ -99,40 +83,50 @@ private fun HealthConnectContent(state: ProfileState, viewModel: ProfileViewMode
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            if (state.hasHealthConnectPermissions)
-                                stringResource(R.string.health_connect_connected)
-                            else if (state.hasSomeHealthConnectPermissions)
-                                stringResource(R.string.health_connect_problems)
-                            else
-                                stringResource(R.string.health_connect_info),
+                            stringResource(
+                                when {
+                                    status.needsInstall -> R.string.health_connect_install_info
+                                    !status.isConnected -> R.string.health_connect_info
+                                    status.canExportSessions && status.canExportCalories ->
+                                        R.string.health_connect_connected
+                                    status.canExportSessions -> R.string.health_connect_connected_no_calories
+                                    status.canExportCalories -> R.string.health_connect_connected_only_calories
+                                    else -> R.string.health_connect_connected_no_workouts
+                                }
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    if (state.hasHealthConnectPermissions) {
+                    if (status.needsInstall) {
+                        TextButton(onClick = { installHealthConnect(context) }) {
+                            Text(stringResource(R.string.health_connect_install))
+                        }
+                    } else if (status.isConnected) {
                         Icon(
                             painterResource(sharedR.drawable.ic_check_circle_filled),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
                     } else {
-                        TextButton(onClick = { showPermissionsDialog = true }) {
+                        TextButton(onClick = { requestHealthConnect(HealthConnectRequest.CONNECT) }) {
                             Text(stringResource(R.string.health_connect_connect))
                         }
                     }
                 }
-                if (state.hasHealthConnectPermissions) {
+                if (status.isConnected) {
+                    HealthConnectPermissions(status)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
                             .toggleable(
-                                value = state.healthConnectWeightSync,
+                                value = status.isWeightSyncActive,
                                 role = Role.Switch,
                                 onValueChange = { enable ->
-                                    if (enable) showWeightPermissionsDialog = true
-                                    else viewModel.onEvent(ProfileEvent.SetHealthConnectWeightSync(false))
+                                    if (enable) requestHealthConnect(HealthConnectRequest.WEIGHT)
+                                    else viewModel.onEvent(ProfileEvent.DisableHealthConnectWeightSync)
                                 }
                             )
                     ) {
@@ -142,16 +136,29 @@ private fun HealthConnectContent(state: ProfileState, viewModel: ProfileViewMode
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
-                                stringResource(R.string.health_connect_weight_sync_info),
+                                stringResource(
+                                    when {
+                                        !status.isWeightSyncActive || (status.canReadWeight && status.canWriteWeight) ->
+                                            R.string.health_connect_weight_sync_info
+                                        status.canReadWeight -> R.string.health_connect_weight_sync_read_only
+                                        else -> R.string.health_connect_weight_sync_write_only
+                                    }
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         Switch(
-                            checked = state.healthConnectWeightSync,
+                            checked = status.isWeightSyncActive,
                             onCheckedChange = null
                         )
+                    }
+                    TextButton(
+                        onClick = { openHealthConnectSettings(context) },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.health_connect_manage_permissions))
                     }
                 }
                 state.healthConnectBackfillProgress?.let { progress ->
@@ -172,6 +179,59 @@ private fun HealthConnectContent(state: ProfileState, viewModel: ProfileViewMode
                 }
             }
         }
+    }
+}
+
+/** What Health Connect allows and what it does not, one permission per row. */
+@Composable
+private fun HealthConnectPermissions(status: HealthConnectStatus) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        PermissionStatusRow(R.string.health_connect_status_workouts, status.canExportSessions)
+        PermissionStatusRow(R.string.health_connect_status_calories, status.canExportCalories)
+        PermissionStatusRow(R.string.health_connect_status_read_weight, status.canReadWeight)
+        PermissionStatusRow(R.string.health_connect_status_write_weight, status.canWriteWeight)
+        // useless without reading the weight, and missing in older versions of Health Connect
+        if (status.isPastDataSupported && status.canReadWeight) {
+            PermissionStatusRow(
+                R.string.health_connect_status_past_weights,
+                HealthConnectStatus.READ_PAST_DATA in status.granted
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionStatusRow(@StringRes label: Int, allowed: Boolean) {
+    // every permission is optional: a missing one is not shown as an error
+    val color = if (allowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            // read as one: "Save workouts, Allowed"
+            .semantics(mergeDescendants = true) {}
+    ) {
+        Icon(
+            painterResource(if (allowed) sharedR.drawable.ic_check_circle_filled else sharedR.drawable.ic_remove),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            stringResource(
+                if (allowed) R.string.health_connect_status_allowed
+                else R.string.health_connect_status_not_allowed
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = color
+        )
     }
 }
 

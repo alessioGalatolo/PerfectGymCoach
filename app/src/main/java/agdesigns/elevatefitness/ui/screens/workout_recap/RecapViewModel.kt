@@ -2,6 +2,7 @@ package agdesigns.elevatefitness.ui.screens.workout_recap
 
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.HealthConnectRepository
+import agdesigns.elevatefitness.data.HealthConnectStatus
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.utils.cleanWorkoutAiSummary
 import agdesigns.elevatefitness.data.PreferenceRepository
@@ -68,8 +69,7 @@ data class RecapState(
     val exerciseHeartRates: Map<Long, List<Int>> = emptyMap(),
     val imperialSystem: Boolean = false,
     val index2date: Map<Int, ZonedDateTime> = emptyMap(),
-    val isHealthConnectAvailable: Boolean = false,
-    val hasHealthConnectPermissions: Boolean = false,
+    val healthConnect: HealthConnectStatus = HealthConnectStatus(),
     val healthConnectExportStatus: HealthConnectExportStatus = HealthConnectExportStatus.NOT_EXPORTED,
     val healthConnectExportError: String? = null,
     // recap written by the on-device model, null if there is none (yet)
@@ -126,22 +126,13 @@ class RecapViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isHealthConnectAvailable = healthConnectRepository.isAvailable,
-                    hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions()
-                )
-            }
-        }
-        viewModelScope.launch {
             combine(
                 state.map { it.workoutRecord }.distinctUntilChanged(),
-                state.map { it.hasHealthConnectPermissions }.distinctUntilChanged(),
+                state.map { it.healthConnect.canExportWorkouts }.distinctUntilChanged(),
                 state.map { it.programName }.distinctUntilChanged(),
                 state.map { it.exerciseRecords }.distinctUntilChanged()
             ) { record, hasPermissions, programName, exerciseRecords ->
                 if (record == null) return@combine
-                if (!hasPermissions) return@combine
                 // exercise records and program name are loaded together, wait for them
                 if (exerciseRecords.isEmpty()) return@combine
                 tryExportToHealthConnect(
@@ -162,7 +153,11 @@ class RecapViewModel @Inject constructor(
             }
             is RecapEvent.SetWorkoutId -> {
                 if (event.workoutId != state.value.workoutId) {
-                    _state.update { it.copy(workoutId = event.workoutId) }
+                    _state.update { it.copy(
+                        workoutId = event.workoutId,
+                        healthConnectExportStatus = HealthConnectExportStatus.NOT_EXPORTED,
+                        healthConnectExportError = null
+                    ) }
                     retrieveAchievementsJob?.cancel()
                     retrieveAchievementsJob = viewModelScope.launch {
                         repository.getWorkoutAchievements(event.workoutId).collect { achievements ->
@@ -390,16 +385,15 @@ class RecapViewModel @Inject constructor(
             is RecapEvent.ExportToHealthConnect -> {
                 tryExportToHealthConnect(
                     state.value.workoutRecord,
-                    state.value.hasHealthConnectPermissions,
+                    state.value.healthConnect.canExportWorkouts,
                     state.value.programName,
                     state.value.exerciseRecords
                 )
             }
             is RecapEvent.RefreshHealthConnectPermissions -> {
                 viewModelScope.launch {
-                    _state.update {
-                        it.copy(hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions())
-                    }
+                    val status = healthConnectRepository.getStatus()
+                    _state.update { it.copy(healthConnect = status) }
                 }
             }
             is RecapEvent.EnsureAiSummary -> {
@@ -424,11 +418,12 @@ class RecapViewModel @Inject constructor(
         exerciseRecords: List<ExerciseRecordAndInfo>
     ) {
         if (record == null) return
-        if (!hasPermissions) return
+        // also if the permissions were revoked in the meantime
         if (record.healthRecordId != null) {
             _state.update { it.copy(healthConnectExportStatus = HealthConnectExportStatus.EXPORTED) }
             return
         }
+        if (!hasPermissions) return
         // avoid exporting the same workout twice
         when (state.value.healthConnectExportStatus) {
             HealthConnectExportStatus.EXPORTING, HealthConnectExportStatus.EXPORTED -> return
@@ -447,10 +442,7 @@ class RecapViewModel @Inject constructor(
                 exerciseRecords
             ).onSuccess { healthRecordId ->
                 _state.update { it.copy(healthConnectExportStatus = HealthConnectExportStatus.EXPORTED) }
-                repository.updateWorkoutRecordHealthId(
-                    record.workoutId,
-                    healthRecordId
-                )
+                healthRecordId?.let { repository.updateWorkoutRecordHealthId(record.workoutId, it) }
             }.onFailure { e ->
                 _state.update {
                     it.copy(

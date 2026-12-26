@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -49,6 +50,10 @@ fun Profile(
 ) {
     val state by viewModel.state.collectAsState()
     val scrollState = rememberScrollState()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(ProfileEvent.RefreshHealthConnectStatus())
+        onPauseOrDispose {}
+    }
     LaunchedEffect(refreshContentRequest) {
         refreshContentRequest.collect {
             if (it == ProfileDestination) {
@@ -132,12 +137,9 @@ private fun aiCoachSummary(state: ProfileState): String = stringResource(
 @Composable
 private fun dataPrivacySummary(state: ProfileState): String = stringResource(
     when {
-        // problems first
-        state.isHealthConnectAvailable && !state.hasHealthConnectPermissions &&
-                state.hasSomeHealthConnectPermissions -> R.string.data_privacy_summary_problems
         state.isBackupDue -> R.string.data_privacy_summary_backup_due
-        !state.isHealthConnectAvailable -> R.string.data_privacy_summary
-        state.hasHealthConnectPermissions -> R.string.data_privacy_summary_connected
+        !state.healthConnect.isAvailable -> R.string.data_privacy_summary
+        state.healthConnect.isConnected -> R.string.data_privacy_summary_connected
         else -> R.string.data_privacy_summary_not_connected
     }
 )

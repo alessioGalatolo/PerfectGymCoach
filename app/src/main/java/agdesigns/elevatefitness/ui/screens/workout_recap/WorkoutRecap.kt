@@ -10,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -19,7 +18,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import agdesigns.elevatefitness.ui.common.HealthConnectPermissionsDialog
+import agdesigns.elevatefitness.ui.common.HealthConnectRequest
+import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
@@ -41,7 +41,6 @@ import agdesigns.elevatefitness.ui.common.columnProviderWithHighlight
 import agdesigns.elevatefitness.ui.common.highlightSeriesKey
 import agdesigns.elevatefitness.ui.common.lineProviderWithHighlight
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,7 +59,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
-import androidx.health.connect.client.PermissionController
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
@@ -128,7 +126,13 @@ fun WorkoutRecap(
     // the recap may have been opened with the phone locked, when the model can't be used
     LifecycleResumeEffect(workoutId) {
         viewModel.onEvent(RecapEvent.EnsureAiSummary(workoutId))
+        // permissions can change outside of the app
+        viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
         onPauseOrDispose {}
+    }
+    // weight sync is left to the profile. The workout is exported as soon as it is allowed
+    val requestHealthConnect = rememberHealthConnectRequester(state.healthConnect) {
+        viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
     }
     val volumeDialogIsOpen = rememberSaveable { mutableStateOf(false) }
     // celebrate the achievements only once, not every time the card is scrolled back into view
@@ -818,26 +822,8 @@ fun WorkoutRecap(
                         }
                     }
                     // Health Connect export card
-                    if (state.isHealthConnectAvailable && state.workoutRecord != null) {
+                    if (state.healthConnect.isAvailable && state.workoutRecord != null) {
                         item {
-                            val healthConnectContext = LocalContext.current
-                            val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
-                                PermissionController.createRequestPermissionResultContract()
-                            ) {
-                                viewModel.onEvent(RecapEvent.RefreshHealthConnectPermissions)
-                            }
-                            // permissions are explained before Health Connect asks for them,
-                            // weight sync is left to the profile
-                            var showPermissionsDialog by rememberSaveable { mutableStateOf(false) }
-                            if (showPermissionsDialog) {
-                                HealthConnectPermissionsDialog(
-                                    onConfirm = { request ->
-                                        showPermissionsDialog = false
-                                        healthConnectPermissionsLauncher.launch(request.permissions(healthConnectContext))
-                                    },
-                                    onDismiss = { showPermissionsDialog = false }
-                                )
-                            }
                             Card(
                                 modifier = Modifier
                                     .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
@@ -909,14 +895,14 @@ fun WorkoutRecap(
                                         }
 
                                         HealthConnectExportStatus.NOT_EXPORTED -> {
-                                            if (state.hasHealthConnectPermissions) {
+                                            if (state.healthConnect.canExportWorkouts) {
                                                 TextButton(onClick = {
                                                     viewModel.onEvent(RecapEvent.ExportToHealthConnect)
                                                 }) {
                                                     Text(stringResource(R.string.health_connect_export))
                                                 }
                                             } else {
-                                                TextButton(onClick = { showPermissionsDialog = true }) {
+                                                TextButton(onClick = { requestHealthConnect(HealthConnectRequest.WORKOUTS) }) {
                                                     Text(stringResource(R.string.health_connect_connect_and_export))
                                                 }
                                             }
