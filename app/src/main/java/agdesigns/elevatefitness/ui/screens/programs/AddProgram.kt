@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgramRename
@@ -47,7 +48,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
-import agdesigns.elevatefitness.data.PlanAiSummary
+import agdesigns.elevatefitness.utils.PlanAiSummary
 import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -69,6 +70,11 @@ fun SharedTransitionScope.AddProgram(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(planId) {
         viewModel.onEvent(ProgramsEvent.InitProgramView(planId))
+    }
+    // the model can only be used in the foreground, so writing the summary may have failed before
+    LifecycleResumeEffect(planId) {
+        viewModel.onEvent(ProgramsEvent.EnsureAiSummary(planId))
+        onPauseOrDispose {}
     }
     val haptic = LocalHapticFeedback.current
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Remote Compose, which draws the widgets, requires Android 10 -->
+    <bool name="widgets_supported">false</bool>
+</resources>

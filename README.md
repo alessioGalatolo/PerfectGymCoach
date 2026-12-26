@@ -94,14 +94,12 @@ For release builds:
 ### Completed
 - [x] Material 3 Expressive design implementation
 - [x] Wear OS companion app
-- [x] Progress (and ongoing) notifications (android 16+) 
+- [x] Progress (and ongoing) notifications (android 16+)
+- [x] Gemini Nano/On-Device AI Integration: On-device AI for intelligent coaching
 
 ###  In Progress
-- [ ] Gemini Nano/On-Device AI Integration: On-device AI for intelligent coaching (WIP [here](https://github.com/alessioGalatolo/PerfectGymCoach/tree/ondevice-ai))
-- [ ] Expressive typography
+- [ ] Better and more present AI coaching
 
-### Planned
-- [ ] Additional animations and transitions
 
 ## Contributing
 

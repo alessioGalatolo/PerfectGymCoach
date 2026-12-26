@@ -16,6 +16,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import agdesigns.elevatefitness.data.db.entity.Theme
+import agdesigns.elevatefitness.ui.common.OnDeviceAiLanguageCheck
 import agdesigns.elevatefitness.ui.navigation.DeepLinkMatcher
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.HomeDestination
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
             ElevateFitnessTheme (darkTheme = darkTheme) {
                 ProvideVicoTheme(rememberM3VicoTheme()) {
                     RootDestinationGraph(navigator = navigator)
+                    OnDeviceAiLanguageCheck()
                 }
             }
         }

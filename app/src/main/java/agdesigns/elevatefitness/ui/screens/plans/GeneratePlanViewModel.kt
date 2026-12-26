@@ -97,11 +97,7 @@ class GeneratePlanViewModel @Inject constructor(
                         )
                         preferences.setCurrentPlanIfNone(planId, true)
                         // runs in the background (if enabled), the plan screen shows it when ready
-                        onDeviceAi.generatePlanSummary(
-                            planId,
-                            event.goalChoice,
-                            event.expertiseLevel
-                        )
+                        onDeviceAi.generatePlanSummary(planId)
 
                         _state.update { it.copy(
                             generatedPlan = repository.getPlan(planId).first()

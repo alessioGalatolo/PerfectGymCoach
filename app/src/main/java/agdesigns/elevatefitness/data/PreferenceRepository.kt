@@ -395,6 +395,17 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.onDeviceAi] = newValue
     }
 
+    /** Languages (ISO codes) for which the user accepted that the AI coach works best in English. */
+    fun getOnDeviceAiAcceptedLanguages(): Flow<Set<String>> = preferenceFlow {
+        it[PrefKeys.onDeviceAiAcceptedLanguages].orEmpty().split(',').filter(String::isNotEmpty).toSet()
+    }
+
+    suspend fun acceptOnDeviceAiLanguage(language: String) = dataStore.edit {
+        val accepted = it[PrefKeys.onDeviceAiAcceptedLanguages].orEmpty().split(',').filter(String::isNotEmpty)
+        // a string and not a set, which the backups do not include
+        it[PrefKeys.onDeviceAiAcceptedLanguages] = (accepted + language).distinct().joinToString(",")
+    }
+
     /** Tone of the AI coach, from 0 (very encouraging) to [AI_PERSONALITY_MAX] (very critical). */
     fun getOnDeviceAiPersonality(): Flow<Int> = preferenceFlow {
         (it[PrefKeys.onDeviceAiPersonality] ?: AI_PERSONALITY_DEFAULT).coerceIn(0, AI_PERSONALITY_MAX)
@@ -504,6 +515,7 @@ internal object PrefKeys {
     val recordSensorData = booleanPreferencesKey("Record sensor data")
     val wearKeepScreenOn = booleanPreferencesKey("Wear keep screen on")
     val onDeviceAi = booleanPreferencesKey("On device AI")
+    val onDeviceAiAcceptedLanguages = stringPreferencesKey("On device AI accepted languages")
     val onDeviceAiPersonality = intPreferencesKey("On device AI personality")
     val reviewedModificationsWorkouts = stringPreferencesKey("Reviewed modifications workouts")
 }

@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.ui.screens.workout_recap
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
 import android.text.format.DateUtils
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -122,6 +123,11 @@ fun WorkoutRecap(
     val scope = rememberCoroutineScope()
     LaunchedEffect(workoutId) {
         viewModel.onEvent(RecapEvent.SetWorkoutId(workoutId))
+    }
+    // the recap may have been opened with the phone locked, when the model can't be used
+    LifecycleResumeEffect(workoutId) {
+        viewModel.onEvent(RecapEvent.EnsureAiSummary(workoutId))
+        onPauseOrDispose {}
     }
     val volumeDialogIsOpen = rememberSaveable { mutableStateOf(false) }
     // celebrate the achievements only once, not every time the card is scrolled back into view
@@ -272,25 +278,6 @@ fun WorkoutRecap(
                             }
                         }
                     }
-                    if (state.achievements.isNotEmpty()) {
-                        item {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                AchievementsCard(
-                                    achievements = state.achievements,
-                                    useImperialSystem = state.imperialSystem,
-                                    animate = !achievementsCelebrated.value,
-                                    onAnimationStarted = { achievementsCelebrated.value = true },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
-                                        .padding(bottom = 8.dp)
-                                )
-                            }
-                        }
-                    }
                     if (state.aiSummary != null || state.isGeneratingAiSummary) {
                         item(key = "ai_summary") {
                             Surface(
@@ -304,6 +291,25 @@ fun WorkoutRecap(
                                     onRegenerate = { viewModel.onEvent(RecapEvent.RegenerateAiSummary) },
                                     onPersonalityChange = { viewModel.onEvent(RecapEvent.SetAiPersonality(it)) },
                                     onDisable = { viewModel.onEvent(RecapEvent.DisableAi) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                        .padding(bottom = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (state.achievements.isNotEmpty()) {
+                        item {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                AchievementsCard(
+                                    achievements = state.achievements,
+                                    useImperialSystem = state.imperialSystem,
+                                    animate = !achievementsCelebrated.value,
+                                    onAnimationStarted = { achievementsCelebrated.value = true },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))

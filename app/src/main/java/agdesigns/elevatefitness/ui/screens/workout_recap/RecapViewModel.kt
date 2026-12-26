@@ -3,7 +3,7 @@ package agdesigns.elevatefitness.ui.screens.workout_recap
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
-import agdesigns.elevatefitness.data.cleanWorkoutAiSummary
+import agdesigns.elevatefitness.utils.cleanWorkoutAiSummary
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -83,6 +83,8 @@ sealed class RecapEvent{
     data class SetWorkoutId(val workoutId: Long): RecapEvent()
     data object ExportToHealthConnect : RecapEvent()
     data object RefreshHealthConnectPermissions : RecapEvent()
+    // writes the recap of a recent workout if it is missing
+    data class EnsureAiSummary(val workoutId: Long) : RecapEvent()
     data object RegenerateAiSummary : RecapEvent()
     data class SetAiPersonality(val personality: Int) : RecapEvent()
     data object DisableAi : RecapEvent()
@@ -399,6 +401,9 @@ class RecapViewModel @Inject constructor(
                         it.copy(hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions())
                     }
                 }
+            }
+            is RecapEvent.EnsureAiSummary -> {
+                viewModelScope.launch { onDeviceAi.ensureWorkoutSummary(event.workoutId) }
             }
             is RecapEvent.RegenerateAiSummary -> {
                 onDeviceAi.generateWorkoutSummary(state.value.workoutId, regenerate = true)

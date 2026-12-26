@@ -226,6 +226,8 @@ fun OnDeviceAiPersonalitySlider(
     // local value so dragging is smooth, saved once the user lets go
     var sliderValue by remember(personality) { mutableFloatStateOf(personality.toFloat()) }
     val shownLevel = sliderValue.roundToInt()
+    // the info is only useful after changing it
+    var changed by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         Text(
             stringResource(
@@ -247,7 +249,10 @@ fun OnDeviceAiPersonalitySlider(
             value = sliderValue,
             onValueChange = { sliderValue = it },
             onValueChangeFinished = {
-                if (sliderValue.roundToInt() != personality) onPersonalityChange(sliderValue.roundToInt())
+                if (sliderValue.roundToInt() != personality) {
+                    changed = true
+                    onPersonalityChange(sliderValue.roundToInt())
+                }
             },
             valueRange = 0f..AI_PERSONALITY_MAX.toFloat(),
             steps = AI_PERSONALITY_MAX - 1,
@@ -265,7 +270,13 @@ fun OnDeviceAiPersonalitySlider(
                 color = labelColor
             )
         }
-        if (showInfo) {
+        AnimatedVisibility(
+            showInfo && changed,
+            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
+        ) {
             Text(
                 stringResource(R.string.on_device_ai_personality_info),
                 style = MaterialTheme.typography.bodySmall,

@@ -74,6 +74,8 @@ data class ProfileState(
     val hasConnectedWatch: Boolean = false,
     val wearSupportsTempoRom: Boolean? = null,
     val onDeviceAi: Boolean = false,
+    // the coach writes best in English, the user has to accept it to turn it on
+    val onDeviceAiNotInEnglish: Boolean = false,
     val onDeviceAiPersonality: Int = AI_PERSONALITY_DEFAULT,
     val onDeviceAiStatus: OnDeviceAiStatus = OnDeviceAiStatus.UNKNOWN,
     val onDeviceAiDownloadedBytes: Long? = null,
@@ -210,11 +212,15 @@ class ProfileViewModel @Inject constructor(
             }.collect()
         }
         viewModelScope.launch {
+            onDeviceAi.refreshLanguage()
+            onDeviceAi.notInEnglish.collect { notInEnglish ->
+                _state.update { it.copy(onDeviceAiNotInEnglish = notInEnglish) }
+            }
+        }
+        viewModelScope.launch {
             val aiStatus = onDeviceAi.refreshStatus()
             // e.g. a previous download failed or was interrupted
-            if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first() &&
-                preferences.getDeveloperMode().first()
-            ) {
+            if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
                 onDeviceAi.downloadModel()
             }
         }
@@ -499,6 +505,8 @@ class ProfileViewModel @Inject constructor(
             }
             is ProfileEvent.ToggleOnDeviceAi -> {
                 viewModelScope.launch {
+                    // the warning on the language was shown before turning it on
+                    if (event.newValue) onDeviceAi.acceptLanguage()
                     preferences.setOnDeviceAi(event.newValue)
                     if (event.newValue) {
                         // fetch the model now, so it's ready when the next plan is generated

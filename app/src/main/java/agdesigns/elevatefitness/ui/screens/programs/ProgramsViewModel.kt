@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
-import agdesigns.elevatefitness.data.PlanAiSummary
+import agdesigns.elevatefitness.utils.PlanAiSummary
 import agdesigns.elevatefitness.data.Repository
-import agdesigns.elevatefitness.data.parsePlanAiSummary
+import agdesigns.elevatefitness.utils.parsePlanAiSummary
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanUpdateProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
@@ -43,6 +43,9 @@ sealed class ProgramsEvent{
     data class ToggleChangeNameDialog(val programId: Long = 0) : ProgramsEvent()
 
     data class InitProgramView(val planId: Long): ProgramsEvent()
+
+    // writes the summary of a recently generated plan if it is missing
+    data class EnsureAiSummary(val planId: Long): ProgramsEvent()
 
     data class AddProgram(val workoutProgram: WorkoutProgram): ProgramsEvent()
 
@@ -123,8 +126,11 @@ class ProgramsViewModel @Inject constructor(
                     }.collect()
                 }
             }
+            is ProgramsEvent.EnsureAiSummary -> {
+                viewModelScope.launch { onDeviceAi.ensurePlanSummary(event.planId) }
+            }
             is ProgramsEvent.RegenerateAiSummary -> {
-                onDeviceAi.regeneratePlanSummary(planId)
+                onDeviceAi.generatePlanSummary(planId, regenerate = true)
             }
             is ProgramsEvent.SetAiPersonality -> {
                 viewModelScope.launch { onDeviceAi.setPersonality(event.personality) }

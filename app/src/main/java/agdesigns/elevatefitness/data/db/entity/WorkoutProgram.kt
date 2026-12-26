@@ -53,6 +53,11 @@ fun getProgramDisplayName(name: String): String {
     }
 }
 
+/** Resource keys of the muscles trained by a generated program, empty if it is not generated (or renamed). */
+fun getProgramMuscleKeys(name: String): Set<String> =
+    if (name.startsWith(GENERATED_PROGRAM_PREFIX)) name.removePrefix(GENERATED_PROGRAM_PREFIX).split(", ").toSet()
+    else emptySet()
+
 fun getProgramDisplayName(name: String, context: Context): String {
     // check if generated program, otherwise return original name
     return if (name.startsWith(GENERATED_PROGRAM_PREFIX)) {
