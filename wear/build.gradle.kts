@@ -54,8 +54,8 @@ android {
         applicationId = "agdesigns.elevatefitness"
         minSdk = 30
         targetSdk = 37
-        versionCode = 42  // cannot match app version
-        versionName = "0.1.5" // match phone app version + eventual revisions
+        versionCode = 44  // cannot match app version
+        versionName = "0.1.6" // match phone app version + eventual revisions
 
         // Deep link schemes used between phone and watch. Debug builds use their own so that
         // debug and release installed side by side don't both match a link: the system would
