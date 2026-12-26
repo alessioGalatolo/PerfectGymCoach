@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 import javax.inject.Inject
+import kotlin.math.pow
 
 data class ProfileState(
     val weight: Float = 0f,
@@ -81,7 +82,10 @@ data class ProfileState(
     val onDeviceAiDownloadedBytes: Long? = null,
     val onDeviceAiModelName: String? = null,
     val gyms: List<Gym> = emptyList(),
-)
+) {
+    /** 0 if the height is not known */
+    val bmi: Float get() = if (height != 0f) weight / (height / 100).pow(2) else 0f
+}
 
 data class HealthConnectBackfillProgress(val done: Int, val total: Int)
 

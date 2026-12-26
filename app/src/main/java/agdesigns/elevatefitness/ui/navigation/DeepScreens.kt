@@ -21,6 +21,9 @@ import agdesigns.elevatefitness.ui.screens.plans.CustomizePlanGeneration
 import agdesigns.elevatefitness.ui.screens.plans.CustomizePlanViewModel
 import agdesigns.elevatefitness.ui.screens.plans.ExcludeExercisesScreen
 import agdesigns.elevatefitness.ui.screens.plans.ViewGeneratedPlan
+import agdesigns.elevatefitness.ui.screens.profile.ProfilePage
+import agdesigns.elevatefitness.ui.screens.profile.ProfilePageScreen
+import agdesigns.elevatefitness.ui.screens.profile.ProfileViewModel
 import agdesigns.elevatefitness.ui.screens.program_exercises.AddProgramExercise
 import agdesigns.elevatefitness.ui.screens.programs.AddProgram
 import agdesigns.elevatefitness.ui.screens.statistics.ExerciseStats
@@ -156,6 +159,12 @@ data class ReceivePlanDestination(
     val sharedText: String
 ): Route
 
+/** A page of the "You" tab, shares the [viewModel] of the tab */
+data class ProfilePageDestination(
+    val page: ProfilePage,
+    val viewModel: ProfileViewModel
+): Route
+
 data class WorkoutRecapDestination(
     val workoutId: Long
 ): Route
@@ -165,6 +174,7 @@ data class WorkoutRecapDestination(
 internal object HistoryDetailSceneKey
 internal object ProgramDetailSceneKey
 internal object StatisticsDetailSceneKey
+internal object ProfileDetailSceneKey
 
 // Custom metadata key added to every detailPane entry. The SceneStrategy wrapper in RootGraph
 // reads this to decide whether to activate the two-pane layout at all, so that a listPane shown
@@ -346,6 +356,17 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
             ReceivePlanScreen(
                 navigator = navigator,
                 sharedText = it.sharedText
+            )
+        }
+        entry<ProfilePageDestination>(
+            metadata = SlideTransition
+                    + ListDetailSceneStrategy.detailPane(sceneKey = ProfileDetailSceneKey)
+                    + mapOf(DETAIL_PANE_METADATA_KEY to true)
+        ) {
+            ProfilePageScreen(
+                page = it.page,
+                navigator = navigator,
+                viewModel = it.viewModel
             )
         }
         entry<WorkoutRecapDestination>(

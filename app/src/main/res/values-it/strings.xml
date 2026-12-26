@@ -3,7 +3,7 @@
     <string name="home">Home</string>
     <string name="history">Storico</string>
     <string name="statistics">Statistiche</string>
-    <string name="profile">Profilo</string>
+    <string name="you">Tu</string>
     <string name="workout_empty_exercises">Non hai aggiunto alcun esercizio a questo programma, usa il pulsante qui sotto per aggiungerne alcuni!</string>
     <string name="volume_info">Info volume: Il termine "volume" in questo contesto indica la quantità totale di peso sollevato: Esercizi x Serie x Ripetizioni x Peso. Molti studi hanno mostrato la correlazione diretta tra il volume totale sollevato e la crescita muscolare. Ciò significa che per aumentare la massa muscolare il volume deve crescere, aumentando i pesi, il numero di ripetizioni, ecc.</string>
     <string name="calories_info">A meno che tu non abbia tracciato questo allenamento con un orologio compatibile, il consumo calorico è calcolato in base alla durata dell\'allenamento, alla sua intensità, al tuo peso corporeo e ad alcuni valori supportati dalla ricerca sul consumo energetico dell\'allenamento con i pesi. \nNB: questo consumo calorico è solo approssimativo e potrebbe non riflettere il consumo reale.</string>
@@ -208,10 +208,35 @@
     <string name="generating_plan_waiting_text3">Suddividendo nei vari giorni…</string>
     <string name="generating_plan_waiting_text4">Ottenendo gli esercizi per il tuo livello di forza…</string>
     <string name="generating_plan_waiting_text5">Finalizzando il piano…</string>
-    <!-- Profile -->
+    <!-- Profile ("You" tab) -->
+    <string name="personal_details_title">Dati personali</string>
+    <string name="training_title">Allenamento</string>
+    <string name="training_summary">Suggerimenti e incrementi predefiniti</string>
+    <string name="suggestions_title">Suggerimenti</string>
+    <string name="gyms_summary_empty">Aggiungi le palestre in cui ti alleni</string>
+    <string name="ai_coach_title">Allenatore IA</string>
+    <string name="ai_coach_summary_unavailable">Non disponibile su questo dispositivo</string>
+    <string name="summary_on">Attivo</string>
+    <string name="summary_off">Non attivo</string>
+    <string name="watch_title">Orologio</string>
+    <string name="watch_connected">Connesso</string>
+    <string name="app_settings_title">App</string>
+    <string name="app_settings_summary">Unità di misura, tema e lingua</string>
+    <string name="data_privacy_title">Dati e privacy</string>
+    <string name="data_privacy_summary">Backup e segnalazioni di arresto anomalo</string>
+    <string name="data_privacy_summary_connected">Health Connect collegato</string>
+    <string name="data_privacy_summary_problems">Health Connect richiede la tua attenzione</string>
+    <string name="data_privacy_summary_not_connected">Health Connect, backup e segnalazioni di arresto anomalo</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="about_title">Informazioni</string>
+    <string name="about_summary">Feedback, codice sorgente e ringraziamenti</string>
+    <string name="profile_summary">%1$s · %2$s · IMC %3$s</string>
+    <plurals name="gyms_summary">
+        <item quantity="one">%1$d palestra</item>
+        <item quantity="other">%1$d palestre</item>
+    </plurals>
     <string name="personal_information_title">Informazioni personali</string>
     <string name="physical_measurements_title">Misure fisiche</string>
-    <string name="preferences_title">Preferenze</string>
     <string name="equipment_increments_title">Incrementi dell\'attrezzatura</string>
     <string name="barbell_increment">Incremento bilanciere</string>
     <string name="bodyweight_increment">Incremento peso corporeo</string>
@@ -1013,7 +1038,6 @@
     <string name="permanent_modification_replace">Sostituisci %1$s con %2$s</string>
 
     <!-- Smart features -->
-    <string name="smart_features_title">Funzionalità smart</string>
     <string name="suggest_reps_weight">Suggerisci ripetizioni e peso negli allenamenti</string>
     <string name="suggest_workout_modifications">Suggerisci modifiche all\'allenamento in base alle sessioni precedenti</string>
     <string name="on_device_ai">Allenatore IA (Gemini Nano)</string>
@@ -1059,7 +1083,7 @@
     <string name="ai_feedback_inaccurate_info">Gemini Nano è un modello piccolo che funziona sul tuo dispositivo, quindi può sbagliare. Prova a riscriverlo: ogni versione è un po\' diversa.</string>
     <string name="ai_feedback_not_helpful_info">Prova a riscriverlo: ogni versione è un po\' diversa e potrebbe essere più utile.</string>
     <string name="ai_feedback_personality_info">Puoi cambiare la personalità del coach, da più incoraggiante a più diretta. Vale per i prossimi riepiloghi: riscrivi questo per vedere la differenza.</string>
-    <string name="ai_feedback_not_working_info">Se il coach AI non funziona bene sul tuo dispositivo, puoi disattivarlo. Puoi riattivarlo quando vuoi dalle funzionalità smart nel tuo profilo.</string>
+    <string name="ai_feedback_not_working_info">Se il coach AI non funziona bene sul tuo dispositivo, puoi disattivarlo. Puoi riattivarlo quando vuoi da Allenatore IA nella scheda Tu.</string>
     <string name="ai_feedback_turn_off">Disattiva coach AI</string>
     <string name="workout_ai_summary_title">Il commento del coach</string>
     <string name="workout_ai_summary_generating">Sto scrivendo un riepilogo del tuo allenamento…</string>
@@ -1106,7 +1130,6 @@
     <string name="sensor_recordings_export_error">Impossibile esportare le registrazioni dei sensori</string>
 
     <!-- Wearable -->
-    <string name="wearable_title">Orologio</string>
     <string name="no_wearable_connected">Nessun orologio connesso</string>
     <string name="no_wearable_connected_info">Connetti un orologio Wear OS per sbloccare altre funzionalità</string>
     <string name="info_icon_wearable">Come connettere un orologio</string>

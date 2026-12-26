@@ -42,7 +42,7 @@ data object StatisticsDestination: BottomBarDestination {
 }
 
 data object ProfileDestination: BottomBarDestination {
-    override val label = R.string.profile
+    override val label = R.string.you
     override val icon = sharedR.drawable.ic_person
     override val iconSelected = sharedR.drawable.ic_person_filled
 }
@@ -95,7 +95,10 @@ fun EntryProviderScope< Any>.bottomBarEntryBuilder(
                 refreshContentRequest = refreshContentFlow
             )
         }
-        entry<ProfileDestination>(metadata = FadeThroughTransition) {
+        // Only split when a page is opened, like Statistics
+        entry<ProfileDestination>(
+            metadata = FadeThroughTransition + ListDetailSceneStrategy.listPane(sceneKey = ProfileDetailSceneKey)
+        ) {
             Profile(
                 navigator = destinationsNavigator,
                 refreshContentRequest = refreshContentFlow

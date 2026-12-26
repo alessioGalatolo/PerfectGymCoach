@@ -3,7 +3,7 @@
     <string name="home">Home</string>
     <string name="history">History</string>
     <string name="statistics">Statistics</string>
-    <string name="profile">Profile</string>
+    <string name="you">You</string>
     <string name="workout_empty_exercises">You have no exercises added to this program, use the button below to add some!</string>
     <string name="volume_info">Volume info: The term \'volume\' in this context is used to indicate the total amount of weight lifted: Exercises x Sets x Reps x Weight. Many studies have shown the direct correlation between total volume lifted and growth in muscle. This means that in order to build bigger muscles the volume must increase either by increasing the weights, the number of reps, etc. </string>
     <string name="calories_info">Unless you have tracked this workout through a compatible watch, the calorie consumption is calculated based on the workout time, its intensity, your body weight and some research-backed values for weight training energy consumption. \nNB: this calorie consumption is only approximated and may not reflect the actual consumption.</string>
@@ -207,10 +207,35 @@
     <string name="generating_plan_waiting_text3">Arranging days split…</string>
     <string name="generating_plan_waiting_text4">Getting exercises for your strength…</string>
     <string name="generating_plan_waiting_text5">Finalising the plan…</string>
-    <!-- Profile -->
+    <!-- Profile ("You" tab) -->
+    <string name="personal_details_title">Personal details</string>
+    <string name="training_title">Training</string>
+    <string name="training_summary">Suggestions and default increments</string>
+    <string name="suggestions_title">Suggestions</string>
+    <string name="gyms_summary_empty">Add the gyms you train at</string>
+    <string name="ai_coach_title">AI coach</string>
+    <string name="ai_coach_summary_unavailable">Not available on this device</string>
+    <string name="summary_on">On</string>
+    <string name="summary_off">Off</string>
+    <string name="watch_title">Watch</string>
+    <string name="watch_connected">Connected</string>
+    <string name="app_settings_title">App</string>
+    <string name="app_settings_summary">Units, theme and language</string>
+    <string name="data_privacy_title">Data and privacy</string>
+    <string name="data_privacy_summary">Backup and crash reports</string>
+    <string name="data_privacy_summary_connected">Health Connect connected</string>
+    <string name="data_privacy_summary_problems">Health Connect needs your attention</string>
+    <string name="data_privacy_summary_not_connected">Health Connect, backup and crash reports</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="about_title">About</string>
+    <string name="about_summary">Feedback, source code and acknowledgements</string>
+    <string name="profile_summary">%1$s · %2$s · BMI %3$s</string>
+    <plurals name="gyms_summary">
+        <item quantity="one">%1$d gym</item>
+        <item quantity="other">%1$d gyms</item>
+    </plurals>
     <string name="personal_information_title">Personal Information</string>
     <string name="physical_measurements_title">Physical Measurements</string>
-    <string name="preferences_title">Preferences</string>
     <string name="equipment_increments_title">Equipment Increments</string>
     <string name="barbell_increment">Barbell increment</string>
     <string name="bodyweight_increment">Bodyweight increment</string>
@@ -1008,7 +1033,6 @@
     <string name="permanent_modification_replace">Replace %1$s with %2$s</string>
 
     <!-- Smart features -->
-    <string name="smart_features_title">Smart features</string>
     <string name="suggest_reps_weight">Suggest reps and weight in workout</string>
     <string name="suggest_workout_modifications">Suggest workout modifications based on previous sessions</string>
     <string name="on_device_ai">AI Coach (Gemini Nano)</string>
@@ -1054,7 +1078,7 @@
     <string name="ai_feedback_inaccurate_info">Gemini Nano is a small model that runs on your device, so it can get things wrong. Try writing it again: every version is a bit different.</string>
     <string name="ai_feedback_not_helpful_info">Try writing it again: every version is a bit different and may be more useful.</string>
     <string name="ai_feedback_personality_info">You can change the coach\'s personality, from more encouraging to more direct. It applies to the next summaries: write this one again to see the difference.</string>
-    <string name="ai_feedback_not_working_info">If the AI coach doesn\'t work well on your device, you can turn it off. You can turn it back on any time from the smart features in your profile.</string>
+    <string name="ai_feedback_not_working_info">If the AI coach doesn\'t work well on your device, you can turn it off. You can turn it back on any time from AI coach in the You tab.</string>
     <string name="ai_feedback_turn_off">Turn off AI coach</string>
     <string name="workout_ai_summary_title">Coach\'s recap</string>
     <string name="workout_ai_summary_generating">Writing a recap of your workout…</string>
@@ -1098,7 +1122,6 @@
     <string name="sensor_recordings_export_error">Could not export sensor recordings</string>
 
     <!-- Wearable -->
-    <string name="wearable_title">Wearable</string>
     <string name="no_wearable_connected">No wearable connected</string>
     <string name="no_wearable_connected_info">Connect a Wear OS watch to unlock more features</string>
     <string name="info_icon_wearable">How to connect a wearable</string>
