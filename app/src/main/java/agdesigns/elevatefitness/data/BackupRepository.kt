@@ -340,7 +340,7 @@ class DatabaseBackupManager @Inject constructor(
                 val floatPrefs = mutableMapOf<String, Float>()
                 val longPrefs = mutableMapOf<String, Long>()
 
-                currentPrefs.asMap().forEach { (key, value) ->
+                currentPrefs.asMap().filterKeys { it !in PrefKeys.autoBackupKeys }.forEach { (key, value) ->
                     when (value) {
                         is String -> stringPrefs[key.name] = value
                         is Int -> intPrefs[key.name] = value
@@ -361,7 +361,7 @@ class DatabaseBackupManager @Inject constructor(
                 // Write to URI
                 context.contentResolver.openOutputStream(backupPath)?.use { outputStream ->
                     outputStream.write(json.toByteArray())
-                }
+                } ?: return@withContext Result.failure(IOException("Failed to open output stream"))
                 Result.success(Unit)
             } catch (e: Exception) {
                 Result.failure(e)
@@ -432,7 +432,10 @@ class DatabaseBackupManager @Inject constructor(
 
                 // 4) Apply atomically – if anything throws inside, nothing is committed
                 dataStore.edit { preferences ->
-                    preferences.clear()
+                    // everything is replaced, except the automatic backups of this phone
+                    preferences.asMap().keys
+                        .filter { it !in PrefKeys.autoBackupKeys }
+                        .forEach { preferences.remove(it) }
 
                     backup.stringPrefs.forEach { (keyName, value) ->
                         preferences[stringPreferencesKey(keyName)] = value

@@ -227,6 +227,15 @@
     <string name="data_privacy_summary_backup_due">È ora di fare un backup degli allenamenti</string>
     <string name="last_backup">Ultimo backup di piani e allenamenti: %1$s</string>
     <string name="backup_never">Non c\'è un backup recente dei tuoi piani e allenamenti.</string>
+    <string name="data_privacy_summary_auto_backup_failed">Il backup automatico richiede la tua attenzione</string>
+    <string name="auto_backup">Backup automatico</string>
+    <string name="auto_backup_info">Salva regolarmente allenamenti e preferenze in una cartella a tua scelta, conservando gli ultimi %1$d backup. Copia la cartella anche altrove, nel caso perdessi il telefono.</string>
+    <string name="auto_backup_daily">Ogni giorno</string>
+    <string name="auto_backup_weekly">Ogni settimana</string>
+    <string name="auto_backup_folder">Cartella: %1$s</string>
+    <string name="auto_backup_folder_missing">La cartella dei backup non è più accessibile. Sceglila di nuovo.</string>
+    <string name="auto_backup_failed">L\'ultimo backup in %1$s non è riuscito. Verrà ritentato.</string>
+    <string name="auto_backup_change_folder">Cambia cartella</string>
     <plurals name="milestone_workouts_to_go">
         <item quantity="one">Manca %1$d allenamento per arrivare a %2$d</item>
         <item quantity="other">Mancano %1$d allenamenti per arrivare a %2$d</item>

@@ -127,7 +127,9 @@ fun Profile(
                     ProfilePage.ABOUT to stringResource(R.string.about_summary)
                 ),
                 onOpen = openPage,
-                highlighted = ProfilePage.DATA_PRIVACY.takeIf { state.isBackupDue }
+                highlighted = ProfilePage.DATA_PRIVACY.takeIf {
+                    state.isBackupDue || state.autoBackup?.needsAttention == true
+                }
             )
         }
     }
@@ -149,6 +151,7 @@ private fun aiCoachSummary(state: ProfileState): String = stringResource(
 @Composable
 private fun dataPrivacySummary(state: ProfileState): String = stringResource(
     when {
+        state.autoBackup?.needsAttention == true -> R.string.data_privacy_summary_auto_backup_failed
         state.isBackupDue -> R.string.data_privacy_summary_backup_due
         !state.healthConnect.isAvailable -> R.string.data_privacy_summary
         state.healthConnect.isConnected -> R.string.data_privacy_summary_connected

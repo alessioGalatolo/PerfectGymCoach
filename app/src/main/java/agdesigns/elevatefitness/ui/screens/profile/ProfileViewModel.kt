@@ -1,6 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.data.AutoBackupInterval
+import agdesigns.elevatefitness.data.AutoBackupRepository
+import agdesigns.elevatefitness.data.AutoBackupStatus
 import agdesigns.elevatefitness.data.BackupRepository
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.HealthConnectStatus
@@ -93,6 +96,9 @@ data class ProfileState(
     // null if there are no workouts yet
     val milestones: Milestones? = null,
     val lastBackup: ZonedDateTime? = null,
+    // null if automatic backups are off
+    val autoBackup: AutoBackupStatus? = null,
+    val isAutoBackupLoading: Boolean = false,
 ) {
     val isBackupDue: Boolean
         get() = isBackupDue(lastBackup, milestones?.workouts?.current?.toInt() ?: 0)
@@ -160,6 +166,16 @@ sealed class ProfileEvent{
 
     data class ImportPreferences(val fileUri: Uri): ProfileEvent()
 
+    /** Also used to change the folder, [folderUri] is a document tree */
+    data class EnableAutoBackup(val folderUri: Uri): ProfileEvent()
+
+    data object DisableAutoBackup: ProfileEvent()
+
+    data class SetAutoBackupInterval(val newInterval: AutoBackupInterval): ProfileEvent()
+
+    // the folder can be deleted outside of the app: sent when the page showing it is resumed
+    data object RefreshAutoBackup: ProfileEvent()
+
     data object ResetOutcomeMessage: ProfileEvent()
 
     // permissions can change outside of the app: sent every time a screen showing them is resumed.
@@ -207,6 +223,7 @@ sealed class ProfileEvent{
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
+    private val autoBackupRepository: AutoBackupRepository,
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val healthConnectRepository: HealthConnectRepository,
@@ -323,6 +340,9 @@ class ProfileViewModel @Inject constructor(
         }
         viewModelScope.launch {
             preferences.getLastBackup().collect { date -> _state.update { it.copy(lastBackup = date) } }
+        }
+        viewModelScope.launch {
+            autoBackupRepository.status.collect { status -> _state.update { it.copy(autoBackup = status) } }
         }
         viewModelScope.launch {
             sensorRecordingsRepository.count.collect { count ->
@@ -519,6 +539,30 @@ class ProfileViewModel @Inject constructor(
                     Log.d("ProfileViewModel", "ImportDatabase: $r")
                 }
             }
+            is ProfileEvent.EnableAutoBackup -> {
+                viewModelScope.launch {
+                    _state.update { it.copy(isAutoBackupLoading = true) }
+                    val result = autoBackupRepository.enable(event.folderUri)
+                    _state.update {
+                        it.copy(
+                            isAutoBackupLoading = false,
+                            backupOutcomeResId = if (result.isSuccess) R.string.backup_success
+                                else R.string.backup_error
+                        )
+                    }
+                }
+            }
+            is ProfileEvent.DisableAutoBackup -> {
+                viewModelScope.launch {
+                    autoBackupRepository.disable()
+                }
+            }
+            is ProfileEvent.SetAutoBackupInterval -> {
+                viewModelScope.launch {
+                    autoBackupRepository.setInterval(event.newInterval)
+                }
+            }
+            is ProfileEvent.RefreshAutoBackup -> autoBackupRepository.refreshStatus()
             is ProfileEvent.ExportPreferences -> {
                 viewModelScope.launch {
                     _state.update { it.copy(isPreferencesBackupLoading = true) }

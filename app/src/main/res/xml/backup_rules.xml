@@ -1,13 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Google backup up to Android 11, newer versions use data_extraction_rules.xml: keep them in sync.
+   Everything is included except what is listed here. Over 25 MB nothing at all is backed up, so
+   exclude any file that can get big and is not needed after a restore.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- raw recordings of the watch sensors (developer option) -->
+    <exclude domain="file" path="sensor_recordings/" />
+    <!-- cache of the map tiles (MapLibre) -->
+    <exclude domain="file" path="mbgl-offline.db" />
+    <exclude domain="file" path="mbgl-offline.db-journal" />
+    <!-- copy of the database made before restoring a backup -->
+    <exclude domain="database" path="workout-database.pre-restore.bak" />
 </full-backup-content>

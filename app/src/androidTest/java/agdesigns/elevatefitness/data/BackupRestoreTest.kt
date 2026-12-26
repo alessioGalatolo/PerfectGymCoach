@@ -121,6 +121,28 @@ class BackupRestoreTest {
     }
 
     @Test
+    fun preferencesBackupLeavesOutTheAutomaticBackupFolder() = runBlocking {
+        dataStore.edit {
+            it[PrefKeys.userName] = "Before"
+            it[PrefKeys.autoBackupFolder] = "content://old"
+        }
+        assertTrue(manager.backupDataStore(backupUri).isSuccess)
+        assertTrue("content://old" !in backupFile.readText())
+        dataStore.edit {
+            it[PrefKeys.userName] = "After"
+            it[PrefKeys.wearKeepScreenOn] = true
+            it[PrefKeys.autoBackupFolder] = "content://new"
+        }
+
+        assertTrue(manager.restoreByReplacing(backupUri).isSuccess)
+
+        val prefs = dataStore.data.first()
+        assertEquals("Before", prefs[PrefKeys.userName])
+        assertNull(prefs[PrefKeys.wearKeepScreenOn])
+        assertEquals("content://new", prefs[PrefKeys.autoBackupFolder])
+    }
+
+    @Test
     fun olderBackupIsMigratedAndItsDataMigrationsRunAgain() = runBlocking {
         val date = 1_650_000_000_000L
         helper.createDatabase(oldBackupName, 1).use { old ->

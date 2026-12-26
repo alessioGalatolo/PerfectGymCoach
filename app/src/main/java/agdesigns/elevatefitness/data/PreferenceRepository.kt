@@ -291,6 +291,34 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.lastBackup] = date.toEpochSecond()
     }
 
+    /** null if automatic backups are off. Change it through [AutoBackupRepository]. */
+    fun getAutoBackup(): Flow<AutoBackupSettings?> = preferenceFlow { prefs ->
+        prefs[PrefKeys.autoBackupFolder]?.let { folder ->
+            AutoBackupSettings(
+                folder = folder,
+                interval = AutoBackupInterval.entries.find { it.name == prefs[PrefKeys.autoBackupInterval] }
+                    ?: DEFAULT_AUTO_BACKUP_INTERVAL,
+                lastFailed = prefs[PrefKeys.autoBackupFailed] ?: false
+            )
+        }
+    }
+
+    suspend fun setAutoBackupFolder(folder: String) = dataStore.edit {
+        it[PrefKeys.autoBackupFolder] = folder
+    }
+
+    suspend fun setAutoBackupInterval(interval: AutoBackupInterval) = dataStore.edit {
+        it[PrefKeys.autoBackupInterval] = interval.name
+    }
+
+    suspend fun setAutoBackupFailed(failed: Boolean) = dataStore.edit {
+        it[PrefKeys.autoBackupFailed] = failed
+    }
+
+    suspend fun clearAutoBackup() = dataStore.edit {
+        PrefKeys.autoBackupKeys.forEach { key -> it.remove(key) }
+    }
+
     fun getHealthConnectBackfillOffered(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.healthConnectBackfillOffered] ?: false
     }
@@ -506,6 +534,11 @@ internal object PrefKeys {
     val autoOpenWear = booleanPreferencesKey("Auto open wear")
     val crashReporting = booleanPreferencesKey("Crash reporting")
     val lastBackup = longPreferencesKey("Last backup")
+    val autoBackupFolder = stringPreferencesKey("Auto backup folder")
+    val autoBackupInterval = stringPreferencesKey("Auto backup interval")
+    val autoBackupFailed = booleanPreferencesKey("Auto backup failed")
+    // only make sense on this phone: not part of the exported preferences
+    val autoBackupKeys: List<Preferences.Key<*>> = listOf(autoBackupFolder, autoBackupInterval, autoBackupFailed)
     val healthConnectBackfillOffered = booleanPreferencesKey("Health connect backfill offered")
     val healthConnectWeightSync = booleanPreferencesKey("Health connect weight sync")
     val healthConnectWeightSyncOffered = booleanPreferencesKey("Health connect weight sync offered")

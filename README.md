@@ -37,7 +37,8 @@ Built with the latest Android technologies including Jetpack Compose and Materia
 - **Custom Workout Plans** - Create and manage personalized workout routines
 - **Progress Tracking** - Monitor your fitness journey over time
 - **Intuitive UX** - Designed by someone frustrated with bad fitness app UX
-- **Privacy First** - No tracking, no analytics, your data stays on your device (only crash reports are sent, and you can turn them off)
+- **Privacy First** - No tracking, no analytics, your data stays on your device and in your own backups (only crash reports are sent to the developer, and you can turn them off)
+- **Automatic Backups** - Daily or weekly, to a folder you choose
 - **Completely Free** - No ads, no subscriptions, no paywalls
 - **Dynamic Theming** - Material You support with dynamic colors
 

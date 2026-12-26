@@ -1,13 +1,16 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
 import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.data.AutoBackupInterval
 import agdesigns.elevatefitness.data.HealthConnectStatus
 import agdesigns.elevatefitness.shared.R as sharedR
+import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.ui.common.GroupedCard
 import agdesigns.elevatefitness.ui.common.HealthConnectRequest
 import agdesigns.elevatefitness.ui.common.installHealthConnect
 import agdesigns.elevatefitness.ui.common.openHealthConnectSettings
 import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
+import agdesigns.elevatefitness.utils.AUTO_BACKUPS_KEPT
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -34,6 +37,7 @@ import kotlinx.coroutines.launch
 internal fun DataPrivacyPage(state: ProfileState, viewModel: ProfileViewModel) {
     LifecycleResumeEffect(viewModel) {
         viewModel.onEvent(ProfileEvent.RefreshHealthConnectStatus(offerBackfill = true))
+        viewModel.onEvent(ProfileEvent.RefreshAutoBackup)
         onPauseOrDispose {}
     }
     if (state.healthConnect.isAvailable || state.healthConnect.needsInstall) {
@@ -259,6 +263,11 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
     ) { uri ->
         uri?.let { viewModel.onEvent(ProfileEvent.ImportPreferences(it)) }
     }
+    val chooseAutoBackupFolder = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        uri?.let { viewModel.onEvent(ProfileEvent.EnableAutoBackup(it)) }
+    }
     GroupedCard(colors = CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
@@ -279,6 +288,9 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
                         else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        subCard {
+            AutoBackupContent(state, viewModel, onChooseFolder = { chooseAutoBackupFolder.launch(null) })
         }
         subCard {
             Row(
@@ -345,6 +357,75 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
                             Text(stringResource(R.string.backup_import))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AutoBackupContent(state: ProfileState, viewModel: ProfileViewModel, onChooseFolder: () -> Unit) {
+    val autoBackup = state.autoBackup
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = autoBackup != null,
+                    enabled = !state.isAutoBackupLoading,
+                    role = Role.Switch,
+                    // it is on only once a folder is chosen
+                    onValueChange = { enable ->
+                        if (enable) onChooseFolder()
+                        else viewModel.onEvent(ProfileEvent.DisableAutoBackup)
+                    }
+                )
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.auto_backup),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    stringResource(R.string.auto_backup_info, AUTO_BACKUPS_KEPT),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            if (state.isAutoBackupLoading) CircularWavyProgressIndicator()
+            else Switch(checked = autoBackup != null, onCheckedChange = null)
+        }
+        if (autoBackup != null) {
+            ConnectedToggleButtonGroup(
+                options = AutoBackupInterval.entries,
+                selected = autoBackup.interval,
+                onSelect = { viewModel.onEvent(ProfileEvent.SetAutoBackupInterval(it)) },
+                label = { stringResource(it.displayRes) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    when {
+                        autoBackup.folderName == null -> stringResource(R.string.auto_backup_folder_missing)
+                        autoBackup.lastFailed -> stringResource(R.string.auto_backup_failed, autoBackup.folderName)
+                        else -> stringResource(R.string.auto_backup_folder, autoBackup.folderName)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (autoBackup.needsAttention) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onChooseFolder, enabled = !state.isAutoBackupLoading) {
+                    Text(stringResource(R.string.auto_backup_change_folder))
                 }
             }
         }

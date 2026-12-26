@@ -1,19 +1,24 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Google backup from Android 12, older versions use backup_rules.xml: keep them in sync.
+   Everything is included except what is listed here.
 -->
 <data-extraction-rules>
+    <!-- Over 25 MB nothing at all is backed up, so exclude any file that can get big and is not
+         needed after a restore -->
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- raw recordings of the watch sensors (developer option) -->
+        <exclude domain="file" path="sensor_recordings/" />
+        <!-- cache of the map tiles (MapLibre) -->
+        <exclude domain="file" path="mbgl-offline.db" />
+        <exclude domain="file" path="mbgl-offline.db-journal" />
+        <!-- copy of the database made before restoring a backup -->
+        <exclude domain="database" path="workout-database.pre-restore.bak" />
     </cloud-backup>
-    <!--
+    <!-- From phone to phone there is no size limit: the recordings are kept -->
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="file" path="mbgl-offline.db" />
+        <exclude domain="file" path="mbgl-offline.db-journal" />
+        <exclude domain="database" path="workout-database.pre-restore.bak" />
     </device-transfer>
-    -->
 </data-extraction-rules>

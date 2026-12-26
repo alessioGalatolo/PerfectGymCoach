@@ -1,7 +1,7 @@
 package agdesigns.elevatefitness
 
+import agdesigns.elevatefitness.data.AutoBackupRepository
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
-
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.widget.WidgetUpdater
 import android.app.Application
@@ -19,11 +19,13 @@ class MainApplication: Application() {
     @Inject lateinit var scope: CoroutineScope
     @Inject lateinit var phoneWorkoutRepository: PhoneWorkoutRepository
     @Inject lateinit var widgetUpdater: WidgetUpdater
+    @Inject lateinit var autoBackupRepository: AutoBackupRepository
 
     override fun onCreate() {
         super.onCreate()
         phoneWorkoutRepository.clearStaleWatchWorkout()
         widgetUpdater.start()
+        scope.launch { autoBackupRepository.ensureScheduled() }
         // Crashlytics persists this flag itself, keeping it in sync also covers preference imports
         scope.launch {
             preferences.getCrashReporting().distinctUntilChanged().collect {

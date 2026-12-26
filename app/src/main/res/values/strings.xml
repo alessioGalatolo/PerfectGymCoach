@@ -226,6 +226,15 @@
     <string name="data_privacy_summary_backup_due">Time to back up your workouts</string>
     <string name="last_backup">Last backup of plans and workouts: %1$s</string>
     <string name="backup_never">Your plans and workouts have no recent backup.</string>
+    <string name="data_privacy_summary_auto_backup_failed">Automatic backup needs your attention</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_info">Regularly saves your workouts and preferences to a folder you choose, keeping the last %1$d backups. Copy the folder somewhere else too, in case you lose your phone.</string>
+    <string name="auto_backup_daily">Daily</string>
+    <string name="auto_backup_weekly">Weekly</string>
+    <string name="auto_backup_folder">Folder: %1$s</string>
+    <string name="auto_backup_folder_missing">The backup folder can\'t be opened anymore. Choose it again.</string>
+    <string name="auto_backup_failed">The last backup to %1$s didn\'t work. It will be tried again.</string>
+    <string name="auto_backup_change_folder">Change folder</string>
     <plurals name="milestone_workouts_to_go">
         <item quantity="one">%1$d workout to go to reach %2$d</item>
         <item quantity="other">%1$d workouts to go to reach %2$d</item>
