@@ -34,6 +34,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
+private const val NAVIGATOR_STATE_KEY = "navigator"
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -42,6 +44,11 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var navigator: DestinationsNavigator
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(NAVIGATOR_STATE_KEY, navigator.saveState())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +113,9 @@ class MainActivity : ComponentActivity() {
                 else -> intentDeeplink ?: HomeDestination
             }
             navigator.navigate(startDestination)
+        } else {
+            // only if Android closed the app, otherwise the navigator is still there
+            navigator.restoreState(savedInstanceState.getString(NAVIGATOR_STATE_KEY))
         }
 
         // Call enableEdgeToEdge() BEFORE setContent, with a default style.

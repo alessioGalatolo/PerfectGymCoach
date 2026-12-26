@@ -12,6 +12,8 @@ import agdesigns.elevatefitness.ui.navigation.ProfileDestination
 import agdesigns.elevatefitness.ui.navigation.ProfilePageDestination
 import agdesigns.elevatefitness.utils.bodyWeightTrend
 import android.text.format.DateFormat
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
@@ -41,15 +43,25 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.SharedFlow
 
+/**
+ * The view model of the "You" tab and its pages. It belongs to the activity: exports and restores
+ * go on when a page is closed, and a page can be opened again without the tab.
+ */
+@Composable
+internal fun sharedProfileViewModel(): ProfileViewModel =
+    hiltViewModel(viewModelStoreOwner = LocalActivity.current as ComponentActivity)
+
 /** The "You" tab: a summary of the user and the list of the pages with everything else */
 @Composable
 fun Profile(
     navigator: DestinationsNavigator,
     refreshContentRequest: SharedFlow<Any>,
-    viewModel: ProfileViewModel = hiltViewModel()
+    viewModel: ProfileViewModel = sharedProfileViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val scrollState = rememberScrollState()
+    // the view model is kept: these may have changed since the tab was last opened
+    LaunchedEffect(viewModel) { viewModel.onEvent(ProfileEvent.RefreshDevices) }
     LifecycleResumeEffect(viewModel) {
         viewModel.onEvent(ProfileEvent.RefreshHealthConnectStatus())
         onPauseOrDispose {}
@@ -68,7 +80,7 @@ fun Profile(
         ProfileOutcomes(state, viewModel, snackbarHostState)
     }
     val openPage = { page: ProfilePage ->
-        navigator.navigate(ProfilePageDestination(page, viewModel))
+        navigator.navigate(ProfilePageDestination(page))
     }
 
     Scaffold(

@@ -36,13 +36,12 @@ enum class ProfilePage(@StringRes val title: Int, @DrawableRes val icon: Int) {
     ABOUT(R.string.about_title, sharedR.drawable.ic_info),
 }
 
-/** [viewModel] is the one of the tab, so exports and restores go on when the page is closed */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ProfilePageScreen(
     page: ProfilePage,
     navigator: DestinationsNavigator,
-    viewModel: ProfileViewModel
+    viewModel: ProfileViewModel = sharedProfileViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }

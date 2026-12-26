@@ -23,7 +23,6 @@ import agdesigns.elevatefitness.ui.screens.plans.ExcludeExercisesScreen
 import agdesigns.elevatefitness.ui.screens.plans.ViewGeneratedPlan
 import agdesigns.elevatefitness.ui.screens.profile.ProfilePage
 import agdesigns.elevatefitness.ui.screens.profile.ProfilePageScreen
-import agdesigns.elevatefitness.ui.screens.profile.ProfileViewModel
 import agdesigns.elevatefitness.ui.screens.program_exercises.AddProgramExercise
 import agdesigns.elevatefitness.ui.screens.programs.AddProgram
 import agdesigns.elevatefitness.ui.screens.statistics.ExerciseStats
@@ -36,19 +35,22 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import kotlinx.serialization.Serializable
 
 // dummy destination for deep links that don't actually navigate anywhere,
 // but just bring the app to the foreground
 data object NoDestination: Route
 
+@Serializable
 data class AddProgramDestination(
     val planId: Long,
     val openDialogNow: Boolean = false
-): TopLevelRoute
+): TopLevelRoute, SavedRoute
 
+@Serializable
 data class AddWorkoutPlanDestination(
     val openDialogNow: Boolean = false,
-): Route
+): SavedRoute
 
 
 data object CustomizePlanGenerationDestination: Route
@@ -61,10 +63,11 @@ data class ExcludeExercisesDestination(
     val excludedIds: List<Long> = emptyList()
 ): Route
 
+@Serializable
 data class AddProgramExerciseDestination(
     val programName: String,
     val programId: Long
-): TopLevelRoute
+): TopLevelRoute, SavedRoute
 
 /** Where [ExerciseStatsDestination] is shown on wide layouts, depends on where it's opened from */
 enum class ExerciseStatsPane {
@@ -76,11 +79,13 @@ enum class ExerciseStatsPane {
     HistoryExtra,
 }
 
+@Serializable
 data class ExerciseStatsDestination(
     val exerciseId: Long,
     val pane: ExerciseStatsPane = ExerciseStatsPane.None,
-): Route
+): SavedRoute
 
+@Serializable
 data class ViewExercisesDestination(
     val programId: Long = 0L,
     val workoutId: Long = 0L,
@@ -89,7 +94,7 @@ data class ViewExercisesDestination(
     val focusSearch: Boolean = false,
     val programName: String = "",
     val returnAfterAdding: Boolean = false
-): Route
+): SavedRoute
 
 data class AddExerciseDialogDestination(
     val previewExercise: Exercise,
@@ -125,7 +130,8 @@ data class EditGymDestination(
 }
 
 /** Map of the gyms with a saved location. */
-data object GymsMapDestination: Route
+@Serializable
+data object GymsMapDestination: SavedRoute
 
 /** Picks a gym's location on a map, starting from the given one (if any). */
 data class PickGymLocationDestination(
@@ -137,13 +143,14 @@ data class PickGymLocationDestination(
     }
 }
 
+@Serializable
 data class ExercisesByMuscleDestination(
     val programName: String = "",
     val programId: Long = 0,
     val workoutId: Long = 0,
     val returnAfterAdding: Boolean = false,
     val insertAtPosition: Int? = null,
-): Route
+): SavedRoute
 
 data class ViewGeneratedPlanDestination(
     val goalChoice: WorkoutPlanGoal,
@@ -153,21 +160,23 @@ data class ViewGeneratedPlanDestination(
     val customMuscleDays: List<List<Int>> = emptyList(),
 ): Route
 
-data object ArchivedPlansDestination: Route
+@Serializable
+data object ArchivedPlansDestination: SavedRoute
 
 data class ReceivePlanDestination(
     val sharedText: String
 ): Route
 
-/** A page of the "You" tab, shares the [viewModel] of the tab */
+/** A page of the "You" tab, shares the view model of the tab */
+@Serializable
 data class ProfilePageDestination(
-    val page: ProfilePage,
-    val viewModel: ProfileViewModel
-): Route
+    val page: ProfilePage
+): SavedRoute
 
+@Serializable
 data class WorkoutRecapDestination(
     val workoutId: Long
-): Route
+): SavedRoute
 
 // Scene key objects that separate different list-detail flows, preventing the strategy from
 // grouping entries from unrelated flows when multiple top-level stacks are active.
@@ -365,8 +374,7 @@ fun EntryProviderScope<Any>.deepScreensEntryBuilder(
         ) {
             ProfilePageScreen(
                 page = it.page,
-                navigator = navigator,
-                viewModel = it.viewModel
+                navigator = navigator
             )
         }
         entry<WorkoutRecapDestination>(

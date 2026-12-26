@@ -15,32 +15,38 @@ import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.serialization.Serializable
 
-sealed interface BottomBarDestination: TopLevelRoute {
+@Serializable
+sealed interface BottomBarDestination: TopLevelRoute, SavedRoute {
     val label: Int
     @get:DrawableRes val icon: Int
     @get:DrawableRes val iconSelected: Int
 }
 
 
+@Serializable
 data object HomeDestination: BottomBarDestination {
     override val label = R.string.home
     override val icon = sharedR.drawable.ic_home
     override val iconSelected = sharedR.drawable.ic_home_filled
 }
 
+@Serializable
 data object HistoryDestination: BottomBarDestination {
     override val label = R.string.history
     override val icon = sharedR.drawable.ic_history
     override val iconSelected = sharedR.drawable.ic_history_filled
 }
 
+@Serializable
 data object StatisticsDestination: BottomBarDestination {
     override val label = R.string.statistics
     override val icon = sharedR.drawable.ic_analytics
     override val iconSelected = sharedR.drawable.ic_analytics_filled
 }
 
+@Serializable
 data object ProfileDestination: BottomBarDestination {
     override val label = R.string.you
     override val icon = sharedR.drawable.ic_person

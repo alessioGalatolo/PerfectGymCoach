@@ -30,6 +30,7 @@ import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.grpc.StatusException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -108,6 +109,9 @@ data class HealthConnectBackfillOutcome(val exported: Int, val failed: Int)
 data class WeightImportOutcome(val imported: Int?)
 
 sealed class ProfileEvent{
+    // sent when the tab is opened
+    data object RefreshDevices: ProfileEvent()
+
     data object PastWeightsPermissionResult: ProfileEvent()
 
     data object ResetWeightImportOutcome: ProfileEvent()
@@ -215,6 +219,7 @@ class ProfileViewModel @Inject constructor(
     val state: StateFlow<ProfileState> = _state.asStateFlow()
 
     private val healthConnectMutex = Mutex()
+    private var refreshDevicesJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -240,16 +245,8 @@ class ProfileViewModel @Inject constructor(
             }.collect()
         }
         viewModelScope.launch {
-            onDeviceAi.refreshLanguage()
             onDeviceAi.notInEnglish.collect { notInEnglish ->
                 _state.update { it.copy(onDeviceAiNotInEnglish = notInEnglish) }
-            }
-        }
-        viewModelScope.launch {
-            val aiStatus = onDeviceAi.refreshStatus()
-            // e.g. a previous download failed or was interrupted
-            if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
-                onDeviceAi.downloadModel()
             }
         }
         viewModelScope.launch {
@@ -312,26 +309,9 @@ class ProfileViewModel @Inject constructor(
             }.collect()
         }
         viewModelScope.launch {
-            val apiAvailable = phoneDataLayerAppHelper.isAvailable()
-
-            if (apiAvailable) {
-                try {
-                    val hasDevice = phoneDataLayerAppHelper.connectedNodes().isNotEmpty()
-                    _state.update { it.copy(hasConnectedWatch = hasDevice) }
-                    val canTempoRomTrack = wearInfoService.getCapabilities(Empty.getDefaultInstance()).tempoRomTracking
-                    _state.update {
-                        it.copy(
-                            wearSupportsTempoRom = canTempoRomTrack
-                        )
-                    }
-                } catch (e: StatusException) {
-                    Log.w("ProfileViewModel", "Watch capability check failed", e)
-                }
-            }
-        }
-        viewModelScope.launch {
             refreshHealthConnectStatus()
         }
+        refreshDevices()
         viewModelScope.launch {
             repository.getBodyWeightHistory().collect { history ->
                 _state.update { it.copy(weightHistory = history) }
@@ -344,8 +324,6 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             preferences.getLastBackup().collect { date -> _state.update { it.copy(lastBackup = date) } }
         }
-        // recordings may have arrived from the watch while the app was not showing
-        sensorRecordingsRepository.refreshCount()
         viewModelScope.launch {
             sensorRecordingsRepository.count.collect { count ->
                 _state.update { it.copy(sensorRecordingsCount = count) }
@@ -353,8 +331,44 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    /** What is not observed: the watch and the on-device model. */
+    private fun refreshDevices() {
+        if (refreshDevicesJob?.isActive == true) return
+        onDeviceAi.refreshLanguage()
+        // recordings may have arrived from the watch while the app was not showing
+        sensorRecordingsRepository.refreshCount()
+        refreshDevicesJob = viewModelScope.launch {
+            launch {
+                val aiStatus = onDeviceAi.refreshStatus()
+                // e.g. a previous download failed or was interrupted
+                if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
+                    onDeviceAi.downloadModel()
+                }
+            }
+            launch {
+                val apiAvailable = phoneDataLayerAppHelper.isAvailable()
+
+                if (apiAvailable) {
+                    try {
+                        val hasDevice = phoneDataLayerAppHelper.connectedNodes().isNotEmpty()
+                        _state.update { it.copy(hasConnectedWatch = hasDevice) }
+                        val canTempoRomTrack = wearInfoService.getCapabilities(Empty.getDefaultInstance()).tempoRomTracking
+                        _state.update {
+                            it.copy(
+                                wearSupportsTempoRom = canTempoRomTrack
+                            )
+                        }
+                    } catch (e: StatusException) {
+                        Log.w("ProfileViewModel", "Watch capability check failed", e)
+                    }
+                }
+            }
+        }
+    }
+
     fun onEvent(event: ProfileEvent){
         when (event) {
+            is ProfileEvent.RefreshDevices -> refreshDevices()
             is ProfileEvent.UpdateName -> {
                 viewModelScope.launch {
                     preferences.setUserName(event.newName)
