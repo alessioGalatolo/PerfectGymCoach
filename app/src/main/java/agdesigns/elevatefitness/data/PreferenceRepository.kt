@@ -280,6 +280,17 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.crashReporting] = newValue
     }
 
+    /** Last time plans and workouts were backed up, null if never (or before this was stored) */
+    fun getLastBackup(): Flow<ZonedDateTime?> = preferenceFlow {
+        it[PrefKeys.lastBackup]?.let { seconds ->
+            ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneId.systemDefault())
+        }
+    }
+
+    suspend fun setLastBackup(date: ZonedDateTime) = dataStore.edit {
+        it[PrefKeys.lastBackup] = date.toEpochSecond()
+    }
+
     fun getHealthConnectBackfillOffered(): Flow<Boolean> = preferenceFlow {
         it[PrefKeys.healthConnectBackfillOffered] ?: false
     }
@@ -494,6 +505,7 @@ internal object PrefKeys {
     val mapNoticeAccepted = booleanPreferencesKey("Map notice accepted")
     val autoOpenWear = booleanPreferencesKey("Auto open wear")
     val crashReporting = booleanPreferencesKey("Crash reporting")
+    val lastBackup = longPreferencesKey("Last backup")
     val healthConnectBackfillOffered = booleanPreferencesKey("Health connect backfill offered")
     val healthConnectWeightSync = booleanPreferencesKey("Health connect weight sync")
     val healthConnectWeightSyncOffered = booleanPreferencesKey("Health connect weight sync offered")

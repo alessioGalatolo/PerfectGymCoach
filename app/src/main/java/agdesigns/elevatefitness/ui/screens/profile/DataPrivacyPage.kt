@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,6 +44,7 @@ internal fun DataPrivacyPage(state: ProfileState, viewModel: ProfileViewModel) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HealthConnectContent(state: ProfileState, viewModel: ProfileViewModel) {
+    val context = LocalContext.current
     val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract()
     ) {
@@ -55,7 +57,7 @@ private fun HealthConnectContent(state: ProfileState, viewModel: ProfileViewMode
         showPermissionsDialog = false
         showWeightPermissionsDialog = false
         viewModel.onEvent(ProfileEvent.SetHealthConnectWeightSync(request.syncWeight))
-        healthConnectPermissionsLauncher.launch(request.permissions)
+        healthConnectPermissionsLauncher.launch(request.permissions(context))
     }
     if (showPermissionsDialog) {
         HealthConnectPermissionsDialog(
@@ -206,6 +208,17 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
+            val lastBackup = state.lastBackup
+            if (lastBackup != null || state.isBackupDue) {
+                Text(
+                    if (lastBackup != null)
+                        stringResource(R.string.last_backup, lastBackup.toLocalDate().localized())
+                    else stringResource(R.string.backup_never),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (state.isBackupDue) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         subCard {
             Row(

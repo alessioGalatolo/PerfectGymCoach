@@ -209,6 +209,28 @@
     <string name="generating_plan_waiting_text4">Ottenendo gli esercizi per il tuo livello di forza…</string>
     <string name="generating_plan_waiting_text5">Finalizzando il piano…</string>
     <!-- Profile ("You" tab) -->
+    <string name="training_since">In allenamento da %1$s</string>
+    <string name="weight_history_title">Storico del peso</string>
+    <string name="weight_history_empty">Aggiorna il tuo peso nel tempo per vedere come cambia.</string>
+    <string name="weight_trend_up">+%1$s dal %2$s</string>
+    <string name="weight_trend_down">−%1$s dal %2$s</string>
+    <string name="weight_trend_stable">Nessuna variazione dal %1$s</string>
+    <string name="weight_delete_description">Elimina il peso del %1$s</string>
+    <string name="weight_delete_title">Eliminare il peso?</string>
+    <string name="weight_delete_text">%1$s, %2$s</string>
+    <string name="weight_delete_health_connect">Resta in Health Connect, puoi eliminarlo da lì.</string>
+    <string name="milestones_title">Traguardi</string>
+    <string name="milestones_workouts">Allenamenti</string>
+    <string name="milestones_volume">Volume totale</string>
+    <string name="milestones_biggest_workout">Allenamento record</string>
+    <string name="milestone_volume_to_go">Mancano %1$s per arrivare a %2$s</string>
+    <string name="data_privacy_summary_backup_due">È ora di fare un backup degli allenamenti</string>
+    <string name="last_backup">Ultimo backup di piani e allenamenti: %1$s</string>
+    <string name="backup_never">Non c\'è un backup recente dei tuoi piani e allenamenti.</string>
+    <plurals name="milestone_workouts_to_go">
+        <item quantity="one">Manca %1$d allenamento per arrivare a %2$d</item>
+        <item quantity="other">Mancano %1$d allenamenti per arrivare a %2$d</item>
+    </plurals>
     <string name="personal_details_title">Dati personali</string>
     <string name="training_title">Allenamento</string>
     <string name="training_summary">Suggerimenti e incrementi predefiniti</string>
@@ -1162,7 +1184,17 @@
     <string name="health_connect_permission_calories_reason">Salva le calorie bruciate durante ogni allenamento, stimate dalla sua intensità o misurate dal tuo orologio.</string>
     <string name="health_connect_permission_weight">Peso (lettura e scrittura)</string>
     <string name="health_connect_permission_weight_optional">Peso (lettura e scrittura), facoltativo</string>
-    <string name="health_connect_permission_weight_reason">Legge il tuo peso più recente, usato per stimare le calorie e il carico degli esercizi a corpo libero, e salva il peso che inserisci nell\'app. Puoi concedere anche solo uno dei due.</string>
+    <string name="health_connect_permission_weight_reason">Legge il tuo peso, usato per stimare le calorie e il carico degli esercizi a corpo libero, e salva il peso che inserisci nell\'app. Puoi concedere anche solo uno dei due.</string>
+    <string name="weight_import_title">Importa pesi precedenti</string>
+    <string name="weight_import_info">Health Connect condivide solo i pesi fino a 30 giorni prima del collegamento. Puoi consentire l\'accesso anche a quelli precedenti.</string>
+    <string name="weight_import_none">Nessun altro peso trovato in Health Connect</string>
+    <string name="weight_import_error">Impossibile leggere i pesi precedenti. Controlla i permessi in Health Connect.</string>
+    <string name="health_connect_permission_past_data">Dati passati (lettura), facoltativo</string>
+    <string name="health_connect_permission_past_data_reason">Legge i pesi di oltre 30 giorni prima del collegamento a Health Connect, per mostrare come è cambiato il tuo peso nel tempo.</string>
+    <plurals name="weight_import_success">
+        <item quantity="one">%1$d peso importato</item>
+        <item quantity="other">%1$d pesi importati</item>
+    </plurals>
     <string name="health_connect_permissions_footer">Nient\'altro viene letto. I tuoi dati sulla salute restano sul tuo dispositivo e puoi cambiare questi permessi in qualsiasi momento da Health Connect.</string>
     <string name="health_connect_permissions_continue">Continua</string>
     <string name="health_connect_weight_sync">Sincronizza peso corporeo</string>

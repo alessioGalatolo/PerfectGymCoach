@@ -31,6 +31,7 @@ Built with the latest Android technologies including Jetpack Compose and Materia
 ## Features
 
 - **Material 3 Expressive** - Beautiful, colorful UI with smooth animations and physics-based interactions
+- **Gemini Nano integration** - Get AI coaching advice, all running on device
 - **Wear OS Companion** - Track workouts directly from your smartwatch
 - **Adaptive Layout** - Adapts to any screen size
 - **Custom Workout Plans** - Create and manage personalized workout routines

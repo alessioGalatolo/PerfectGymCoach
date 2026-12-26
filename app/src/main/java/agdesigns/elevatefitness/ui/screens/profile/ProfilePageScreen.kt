@@ -25,6 +25,8 @@ import androidx.compose.ui.window.DialogProperties
 /** Pages opened from the list of the "You" tab */
 enum class ProfilePage(@StringRes val title: Int, @DrawableRes val icon: Int) {
     PERSONAL_DETAILS(R.string.personal_details_title, sharedR.drawable.ic_person),
+    WEIGHT(R.string.weight_history_title, sharedR.drawable.ic_monitor_weight),
+    MILESTONES(R.string.milestones_title, sharedR.drawable.ic_workspace_premium),
     TRAINING(R.string.training_title, sharedR.drawable.ic_fitness_center),
     GYMS(R.string.gyms_title, sharedR.drawable.ic_location_on),
     AI_COACH(R.string.ai_coach_title, sharedR.drawable.ic_auto_awesome),
@@ -76,6 +78,10 @@ fun ProfilePageScreen(
             )
         }
     ) { innerPadding ->
+        if (page == ProfilePage.WEIGHT) {
+            WeightPage(state, viewModel, innerPadding)
+            return@Scaffold
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier
@@ -89,6 +95,8 @@ fun ProfilePageScreen(
         ) {
             when (page) {
                 ProfilePage.PERSONAL_DETAILS -> PersonalDetailsPage(state, viewModel)
+                ProfilePage.WEIGHT -> Unit // has its own lazy list, see above
+                ProfilePage.MILESTONES -> MilestonesPage(state)
                 ProfilePage.TRAINING -> TrainingPage(state, viewModel)
                 ProfilePage.GYMS -> GymsPage(state, navigator)
                 ProfilePage.AI_COACH -> AiCoachPage(state, viewModel)
@@ -117,6 +125,19 @@ internal fun ProfileOutcomes(
             snackbarHostState.showSnackbar(it)
         }
         viewModel.onEvent(ProfileEvent.ResetOutcomeMessage)
+    }
+    val weightImportMessage = state.weightImportOutcome?.let {
+        when (it.imported) {
+            null -> stringResource(R.string.weight_import_error)
+            0 -> stringResource(R.string.weight_import_none)
+            else -> pluralStringResource(R.plurals.weight_import_success, it.imported, it.imported)
+        }
+    }
+    LaunchedEffect(weightImportMessage) {
+        weightImportMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.onEvent(ProfileEvent.ResetWeightImportOutcome)
+        }
     }
     val backfillMessage = state.healthConnectBackfillOutcome?.let {
         if (it.failed == 0)

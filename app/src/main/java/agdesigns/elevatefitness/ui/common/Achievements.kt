@@ -105,7 +105,7 @@ private val TROPHY_SIZE = 48.dp
 private val ROW_SLIDE_DISTANCE = 24.dp
 
 @Composable
-private fun formatWeight(kg: Double, useImperialSystem: Boolean, fractionDigits: Int = 1): String {
+internal fun formatWeight(kg: Double, useImperialSystem: Boolean, fractionDigits: Int = 1): String {
     val value = NumberFormat.getNumberInstance().apply { maximumFractionDigits = fractionDigits }
         .format(maybeKgToLb(kg, useImperialSystem))
     return "$value ${stringResource(if (useImperialSystem) R.string.lb else R.string.kg)}"

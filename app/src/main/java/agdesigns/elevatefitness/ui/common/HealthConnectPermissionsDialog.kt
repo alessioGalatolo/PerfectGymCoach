@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.ui.common
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.shared.R as sharedR
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,11 +23,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,14 +42,19 @@ enum class HealthConnectRequest {
     // export workouts and sync the weight
     WORKOUTS_AND_WEIGHT,
     // only weight sync, workouts are already exported
-    WEIGHT;
+    WEIGHT,
+    // weights older than what Health Connect gives by default, weight sync is already on
+    PAST_WEIGHTS;
 
-    val permissions: Set<String>
-        get() = when (this) {
+    fun permissions(context: Context): Set<String> =
+        when (this) {
             WORKOUTS -> HealthConnectRepository.REQUIRED_PERMISSIONS
             WORKOUTS_AND_WEIGHT ->
-                HealthConnectRepository.REQUIRED_PERMISSIONS + HealthConnectRepository.WEIGHT_PERMISSIONS
-            WEIGHT -> HealthConnectRepository.WEIGHT_PERMISSIONS
+                HealthConnectRepository.REQUIRED_PERMISSIONS + HealthConnectRepository.WEIGHT_PERMISSIONS +
+                        HealthConnectRepository.pastDataPermissions(context)
+            WEIGHT -> HealthConnectRepository.WEIGHT_PERMISSIONS +
+                    HealthConnectRepository.pastDataPermissions(context)
+            PAST_WEIGHTS -> HealthConnectRepository.pastDataPermissions(context)
         }
 
     val syncWeight: Boolean
@@ -56,7 +64,8 @@ enum class HealthConnectRequest {
 /**
  * Tells what each Health Connect permission is used for, before Health Connect's own screen asks
  * for them. Weight sync is optional: with [offerWeight] the user can opt in here (off by default),
- * with [weightOnly] only the weight permissions are explained, e.g. when turning sync on later.
+ * with [weightOnly] only the weight permissions are explained, e.g. when turning sync on later, and
+ * with [pastWeightsOnly] only the one to import older weights.
  */
 @Composable
 fun HealthConnectPermissionsDialog(
@@ -64,7 +73,10 @@ fun HealthConnectPermissionsDialog(
     onDismiss: () -> Unit,
     offerWeight: Boolean = false,
     weightOnly: Boolean = false,
+    pastWeightsOnly: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val pastDataSupported = remember { HealthConnectRepository.isPastDataSupported(context) }
     var syncWeight by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -79,8 +91,11 @@ fun HealthConnectPermissionsDialog(
         title = {
             Text(
                 stringResource(
-                    if (weightOnly) R.string.health_connect_weight_sync
-                    else R.string.health_connect_permissions_title
+                    when {
+                        pastWeightsOnly -> R.string.weight_import_title
+                        weightOnly -> R.string.health_connect_weight_sync
+                        else -> R.string.health_connect_permissions_title
+                    }
                 )
             )
         },
@@ -90,7 +105,7 @@ fun HealthConnectPermissionsDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(stringResource(R.string.health_connect_permissions_intro))
-                if (!weightOnly) {
+                if (!weightOnly && !pastWeightsOnly) {
                     PermissionRow(
                         icon = sharedR.drawable.ic_fitness_center,
                         title = stringResource(R.string.health_connect_permission_exercise),
@@ -115,6 +130,13 @@ fun HealthConnectPermissionsDialog(
                         onCheckedChange = { syncWeight = it }
                     )
                 }
+                if (pastWeightsOnly || (pastDataSupported && (weightOnly || (offerWeight && syncWeight)))) {
+                    PermissionRow(
+                        icon = sharedR.drawable.ic_history,
+                        title = stringResource(R.string.health_connect_permission_past_data),
+                        reason = stringResource(R.string.health_connect_permission_past_data_reason)
+                    )
+                }
                 Text(
                     stringResource(R.string.health_connect_permissions_footer),
                     style = MaterialTheme.typography.bodySmall,
@@ -126,6 +148,7 @@ fun HealthConnectPermissionsDialog(
             TextButton(onClick = {
                 onConfirm(
                     when {
+                        pastWeightsOnly -> HealthConnectRequest.PAST_WEIGHTS
                         weightOnly -> HealthConnectRequest.WEIGHT
                         offerWeight && syncWeight -> HealthConnectRequest.WORKOUTS_AND_WEIGHT
                         else -> HealthConnectRequest.WORKOUTS

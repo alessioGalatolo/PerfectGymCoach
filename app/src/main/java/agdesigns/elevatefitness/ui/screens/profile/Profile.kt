@@ -10,6 +10,9 @@ import agdesigns.elevatefitness.ui.common.readableContentWidth
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ProfileDestination
 import agdesigns.elevatefitness.ui.navigation.ProfilePageDestination
+import agdesigns.elevatefitness.utils.bodyWeightTrend
+import android.text.format.DateFormat
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -20,15 +23,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import java.time.LocalDate
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -74,8 +82,12 @@ fun Profile(
             ProfileHeader(
                 state = state,
                 onWeightChange = { viewModel.onEvent(ProfileEvent.UpdateWeight(it)) },
-                onClick = { openPage(ProfilePage.PERSONAL_DETAILS) }
+                onClick = { openPage(ProfilePage.PERSONAL_DETAILS) },
+                onWeightHistoryClick = { openPage(ProfilePage.WEIGHT) }
             )
+            state.milestones?.let {
+                MilestonesCard(it, state.imperialSystem, onClick = { openPage(ProfilePage.MILESTONES) })
+            }
             PagesCard(
                 pages = listOf(
                     ProfilePage.TRAINING to stringResource(R.string.training_summary),
@@ -97,7 +109,8 @@ fun Profile(
                     ProfilePage.DATA_PRIVACY to dataPrivacySummary(state),
                     ProfilePage.ABOUT to stringResource(R.string.about_summary)
                 ),
-                onOpen = openPage
+                onOpen = openPage,
+                highlighted = ProfilePage.DATA_PRIVACY.takeIf { state.isBackupDue }
             )
         }
     }
@@ -119,9 +132,12 @@ private fun aiCoachSummary(state: ProfileState): String = stringResource(
 @Composable
 private fun dataPrivacySummary(state: ProfileState): String = stringResource(
     when {
+        // problems first
+        state.isHealthConnectAvailable && !state.hasHealthConnectPermissions &&
+                state.hasSomeHealthConnectPermissions -> R.string.data_privacy_summary_problems
+        state.isBackupDue -> R.string.data_privacy_summary_backup_due
         !state.isHealthConnectAvailable -> R.string.data_privacy_summary
         state.hasHealthConnectPermissions -> R.string.data_privacy_summary_connected
-        state.hasSomeHealthConnectPermissions -> R.string.data_privacy_summary_problems
         else -> R.string.data_privacy_summary_not_connected
     }
 )
@@ -132,7 +148,8 @@ private fun dataPrivacySummary(state: ProfileState): String = stringResource(
 private fun ProfileHeader(
     state: ProfileState,
     onWeightChange: (Float) -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onWeightHistoryClick: () -> Unit
 ) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -153,6 +170,13 @@ private fun ProfileHeader(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    state.milestones?.let {
+                        Text(
+                            text = stringResource(R.string.training_since, monthAndYear(it.firstWorkout)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 Icon(
                     painterResource(sharedR.drawable.ic_chevron_right),
@@ -168,8 +192,51 @@ private fun ProfileHeader(
                 keyboardController = LocalSoftwareKeyboardController.current,
                 focusManager = LocalFocusManager.current
             )
+            if (state.weightHistory.isNotEmpty()) {
+                WeightTrendRow(state, onWeightHistoryClick)
+            }
         }
     }
+}
+
+@Composable
+private fun WeightTrendRow(state: ProfileState, onClick: () -> Unit) {
+    val trend = remember(state.weightHistory) { bodyWeightTrend(state.weightHistory) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(
+                onClickLabel = stringResource(R.string.weight_history_title),
+                role = Role.Button,
+                onClick = onClick
+            )
+            .heightIn(min = 48.dp)
+    ) {
+        if (trend != null) {
+            WeightSparkline(trend.points, Modifier.size(width = 72.dp, height = 32.dp))
+            Spacer(Modifier.width(16.dp))
+        }
+        Text(
+            if (trend != null) weightTrendText(trend, state.imperialSystem)
+            else stringResource(R.string.weight_history_title),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            painterResource(sharedR.drawable.ic_chevron_right),
+            contentDescription = null,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+    }
+}
+
+private fun monthAndYear(date: LocalDate): String {
+    val locale = Locale.getDefault()
+    return date.format(
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), locale)
+    )
 }
 
 @Composable
@@ -197,7 +264,8 @@ private fun profileSummary(state: ProfileState): String {
 @Composable
 private fun PagesCard(
     pages: List<Pair<ProfilePage, String>>,
-    onOpen: (ProfilePage) -> Unit
+    onOpen: (ProfilePage) -> Unit,
+    highlighted: ProfilePage? = null
 ) {
     GroupedCard(
         colors = CardDefaults.cardColors(
@@ -217,7 +285,8 @@ private fun PagesCard(
                         Text(
                             summary,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (page == highlighted) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Spacer(Modifier.width(8.dp))

@@ -535,6 +535,11 @@ class Repository @Inject constructor(
     suspend fun getLastUsedGymId() = db.gymDao.getLastUsedGymId()
 
     /*
+     * BODY WEIGHT (written by HealthConnectRepository, which keeps it in sync)
+     */
+    fun getBodyWeightHistory() = db.bodyWeightDao.getHistory()
+
+    /*
      * WORKOUT RECORD
      */
     fun getWorkoutRecord(workoutId: Long) = db.workoutRecordDao.getRecord(workoutId)

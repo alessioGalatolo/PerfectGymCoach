@@ -17,7 +17,9 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.dao.WorkoutProgramDao
 import agdesigns.elevatefitness.data.db.dao.WorkoutRecordDao
 import agdesigns.elevatefitness.data.db.dao.WorkoutAchievementDao
+import agdesigns.elevatefitness.data.db.dao.BodyWeightDao
 import agdesigns.elevatefitness.data.db.dao.GymDao
+import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievement
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseRecordSetTypes
@@ -59,9 +61,10 @@ import java.util.Locale
         WorkoutExercise::class,
         Exercise::class,
         WorkoutAchievement::class,
-        Gym::class
+        Gym::class,
+        BodyWeight::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -75,6 +78,7 @@ abstract class WorkoutDatabase: RoomDatabase() {
     abstract val workoutExerciseDao: WorkoutExerciseDao
     abstract val workoutAchievementDao: WorkoutAchievementDao
     abstract val gymDao: GymDao
+    abstract val bodyWeightDao: BodyWeightDao
 
     companion object {
 
@@ -175,7 +179,8 @@ val ALL_MIGRATIONS: Array<Migration>
         MIGRATION_16_17,
         MIGRATION_17_18,
         MIGRATION_18_19,
-        MIGRATION_19_20
+        MIGRATION_19_20,
+        MIGRATION_20_21
     )
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -454,6 +459,17 @@ val MIGRATION_19_20 = object : Migration(19, 20) {
         )
         db.execSQL("ALTER TABLE `WorkoutRecord` ADD COLUMN `extGymId` INTEGER")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_WorkoutRecord_extGymId` ON `WorkoutRecord` (`extGymId`)")
+    }
+}
+
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // history of the body weight, only the latest one was kept (in the preferences)
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `BodyWeight` (`bodyWeightId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`date` INTEGER NOT NULL, `weight` REAL NOT NULL, `hidden` INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_BodyWeight_date` ON `BodyWeight` (`date`)")
     }
 }
 

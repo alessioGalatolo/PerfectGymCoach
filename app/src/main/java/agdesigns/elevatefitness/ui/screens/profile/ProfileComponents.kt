@@ -12,13 +12,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
+import kotlinx.coroutines.android.awaitFrame
 
 /** Group of settings of a page, with an optional title and description */
 @Composable
@@ -71,6 +77,9 @@ internal fun CardPageSection(
     }
 }
 
+/** Also accepts a comma, the only separator on the number keyboard of some languages */
+private fun String.toDecimalOrNull(): Float? = replace(',', '.').toFloatOrNull()
+
 @Composable
 fun MeasurementRow(
     label: String,
@@ -81,20 +90,31 @@ fun MeasurementRow(
     focusManager: FocusManager
 ) {
     var isEditing by remember { mutableStateOf(false) }
-    var textValue by remember { mutableStateOf(value.toString()) }
+    var textValue by remember { mutableStateOf(TextFieldValue(value.toString())) }
     val isValid by remember { derivedStateOf {
-        textValue.toFloatOrNull() != null && textValue.toFloat() > 0
+        (textValue.text.toDecimalOrNull() ?: 0f) > 0
     }}
+    val numberFormat = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }
 
     LaunchedEffect(value) {
         if (!isEditing) {
-            textValue = value.toString()
+            textValue = TextFieldValue(value.toString())
+        }
+    }
+
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(isEditing) {
+        if (isEditing) {
+            // wait for the text field to be placed
+            awaitFrame()
+            focusRequester.requestFocus()
+            keyboardController?.show()
         }
     }
 
     val submitValue = {
         if (isValid) {
-            onValueChange(textValue.toFloat())
+            textValue.text.toDecimalOrNull()?.let(onValueChange)
             isEditing = false
             keyboardController?.hide()
             focusManager.clearFocus()
@@ -113,12 +133,16 @@ fun MeasurementRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${value.toInt()} $unit",
+                    text = "${numberFormat.format(value)} $unit",
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
 
-            IconButton(onClick = { isEditing = true }) {
+            IconButton(onClick = {
+                // typing replaces the old value
+                textValue = value.toString().let { TextFieldValue(it, TextRange(0, it.length)) }
+                isEditing = true
+            }) {
                 Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, label))
             }
         } else {
@@ -134,11 +158,14 @@ fun MeasurementRow(
                     }
                 },
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
+                    keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(onDone = { submitValue() }),
-                modifier = Modifier.weight(1f)
+                singleLine = true,
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester)
             )
 
             IconButton(
@@ -146,7 +173,7 @@ fun MeasurementRow(
                     if (isValid) {
                         submitValue()
                     } else {
-                        textValue = value.toString()
+                        textValue = TextFieldValue(value.toString())
                         isEditing = false
                     }
                 }

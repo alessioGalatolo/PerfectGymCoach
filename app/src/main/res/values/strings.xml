@@ -208,6 +208,28 @@
     <string name="generating_plan_waiting_text4">Getting exercises for your strength…</string>
     <string name="generating_plan_waiting_text5">Finalising the plan…</string>
     <!-- Profile ("You" tab) -->
+    <string name="training_since">Training since %1$s</string>
+    <string name="weight_history_title">Weight history</string>
+    <string name="weight_history_empty">Update your weight over time to see how it changes.</string>
+    <string name="weight_trend_up">+%1$s since %2$s</string>
+    <string name="weight_trend_down">−%1$s since %2$s</string>
+    <string name="weight_trend_stable">No change since %1$s</string>
+    <string name="weight_delete_description">Delete the weight of %1$s</string>
+    <string name="weight_delete_title">Delete weight?</string>
+    <string name="weight_delete_text">%1$s, %2$s</string>
+    <string name="weight_delete_health_connect">It stays in Health Connect, you can delete it from there.</string>
+    <string name="milestones_title">Milestones</string>
+    <string name="milestones_workouts">Workouts</string>
+    <string name="milestones_volume">Total volume</string>
+    <string name="milestones_biggest_workout">Biggest workout</string>
+    <string name="milestone_volume_to_go">%1$s to go to reach %2$s</string>
+    <string name="data_privacy_summary_backup_due">Time to back up your workouts</string>
+    <string name="last_backup">Last backup of plans and workouts: %1$s</string>
+    <string name="backup_never">Your plans and workouts have no recent backup.</string>
+    <plurals name="milestone_workouts_to_go">
+        <item quantity="one">%1$d workout to go to reach %2$d</item>
+        <item quantity="other">%1$d workouts to go to reach %2$d</item>
+    </plurals>
     <string name="personal_details_title">Personal details</string>
     <string name="training_title">Training</string>
     <string name="training_summary">Suggestions and default increments</string>
@@ -1156,7 +1178,17 @@
     <string name="health_connect_permission_calories_reason">Saves the calories burned during each workout, estimated from its intensity or measured by your watch.</string>
     <string name="health_connect_permission_weight">Weight (read and write)</string>
     <string name="health_connect_permission_weight_optional">Weight (read and write), optional</string>
-    <string name="health_connect_permission_weight_reason">Reads your latest weight, used to estimate calories and the load of bodyweight exercises, and saves the weight you enter in the app. You can grant only one of the two.</string>
+    <string name="health_connect_permission_weight_reason">Reads your weight, used to estimate calories and the load of bodyweight exercises, and saves the weight you enter in the app. You can grant only one of the two.</string>
+    <string name="weight_import_title">Import older weights</string>
+    <string name="weight_import_info">Health Connect only shares weights from up to 30 days before you connected it. You can allow access to the older ones too.</string>
+    <string name="weight_import_none">No other weights found in Health Connect</string>
+    <string name="weight_import_error">Older weights could not be read. Check the permissions in Health Connect.</string>
+    <string name="health_connect_permission_past_data">Past data (read), optional</string>
+    <string name="health_connect_permission_past_data_reason">Reads the weights from more than 30 days before you connected Health Connect, to show how your weight changed over time.</string>
+    <plurals name="weight_import_success">
+        <item quantity="one">%1$d weight imported</item>
+        <item quantity="other">%1$d weights imported</item>
+    </plurals>
     <string name="health_connect_permissions_footer">Nothing else is read. Your health data stays on your device, and you can change these permissions at any time in Health Connect.</string>
     <string name="health_connect_permissions_continue">Continue</string>
     <string name="health_connect_weight_sync">Sync body weight</string>

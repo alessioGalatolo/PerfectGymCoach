@@ -39,20 +39,23 @@ private fun ExerciseRecordAndEquipment.workingVolume(): Float {
     return computeVolume(sets.map { weights[it] }, sets.map { reps[it] }, tare, equipment, nameResKey)
 }
 
-private fun isWorkoutCountMilestone(count: Int) =
-    count in WORKOUT_COUNT_MILESTONES ||
-        (count > WORKOUT_COUNT_MILESTONES.last() && count % WORKOUT_COUNT_MILESTONE_STEP == 0)
+/** Every number of workouts that is a milestone, without end. */
+internal fun workoutCountMilestones(): Sequence<Int> = WORKOUT_COUNT_MILESTONES.asSequence() +
+        generateSequence(WORKOUT_COUNT_MILESTONES.last() + WORKOUT_COUNT_MILESTONE_STEP) {
+            it + WORKOUT_COUNT_MILESTONE_STEP
+        }
+
+/** Every total volume that is a milestone, without end. */
+internal fun lifetimeVolumeMilestonesKg(): Sequence<Double> = LIFETIME_VOLUME_MILESTONES_KG.asSequence() +
+        generateSequence(LIFETIME_VOLUME_MILESTONES_KG.last() + LIFETIME_VOLUME_MILESTONE_STEP_KG) {
+            it + LIFETIME_VOLUME_MILESTONE_STEP_KG
+        }
+
+private fun isWorkoutCountMilestone(count: Int) = workoutCountMilestones().first { it >= count } == count
 
 // highest milestone in (previous, current], if any
-private fun lifetimeVolumeMilestone(previous: Double, current: Double): Double? {
-    val milestones = LIFETIME_VOLUME_MILESTONES_KG.toMutableList()
-    var next = milestones.last() + LIFETIME_VOLUME_MILESTONE_STEP_KG
-    while (next <= current) {
-        milestones.add(next)
-        next += LIFETIME_VOLUME_MILESTONE_STEP_KG
-    }
-    return milestones.lastOrNull { it > previous && it <= current }
-}
+private fun lifetimeVolumeMilestone(previous: Double, current: Double): Double? =
+    lifetimeVolumeMilestonesKg().takeWhile { it <= current }.lastOrNull { it > previous }
 
 /**
  * Computes the achievements unlocked by [workout].

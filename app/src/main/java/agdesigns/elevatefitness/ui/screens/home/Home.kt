@@ -355,6 +355,7 @@ fun SharedTransitionScope.Home(
                 }
                 // Health Connect weight sync, for who connected before it was available
                 item {
+                    val healthConnectContext = LocalContext.current
                     val weightPermissionsLauncher = rememberLauncherForActivityResult(
                         PermissionController.createRequestPermissionResultContract()
                     ) {
@@ -366,7 +367,7 @@ fun SharedTransitionScope.Home(
                             onConfirm = { request ->
                                 showPermissionsDialog = false
                                 viewModel.onEvent(HomeEvent.EnableHealthConnectWeightSync)
-                                weightPermissionsLauncher.launch(request.permissions)
+                                weightPermissionsLauncher.launch(request.permissions(healthConnectContext))
                             },
                             onDismiss = { showPermissionsDialog = false },
                             weightOnly = true

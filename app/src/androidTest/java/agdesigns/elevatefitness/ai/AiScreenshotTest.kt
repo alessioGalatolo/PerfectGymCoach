@@ -71,7 +71,7 @@ class AiScreenshotTest {
                     WindowCompat.getInsetsController(activity.window, activity.window.decorView)
                         .hide(WindowInsetsCompat.Type.statusBars())
                     val viewModel = RecapViewModel(
-                        repository, preferences, HealthConnectRepository(context, preferences), ai
+                        repository, preferences, HealthConnectRepository(context, preferences, db), ai
                     )
                     activity.setContent {
                         ElevateFitnessTheme(darkTheme = true, dynamicColor = false) {

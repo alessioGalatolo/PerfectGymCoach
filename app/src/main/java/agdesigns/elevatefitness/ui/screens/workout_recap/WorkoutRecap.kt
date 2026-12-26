@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -819,6 +820,7 @@ fun WorkoutRecap(
                     // Health Connect export card
                     if (state.isHealthConnectAvailable && state.workoutRecord != null) {
                         item {
+                            val healthConnectContext = LocalContext.current
                             val healthConnectPermissionsLauncher = rememberLauncherForActivityResult(
                                 PermissionController.createRequestPermissionResultContract()
                             ) {
@@ -831,7 +833,7 @@ fun WorkoutRecap(
                                 HealthConnectPermissionsDialog(
                                     onConfirm = { request ->
                                         showPermissionsDialog = false
-                                        healthConnectPermissionsLauncher.launch(request.permissions)
+                                        healthConnectPermissionsLauncher.launch(request.permissions(healthConnectContext))
                                     },
                                     onDismiss = { showPermissionsDialog = false }
                                 )

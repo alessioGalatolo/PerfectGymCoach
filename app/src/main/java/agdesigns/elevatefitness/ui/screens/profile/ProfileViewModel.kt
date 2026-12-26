@@ -8,9 +8,13 @@ import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.SensorRecordingsRepository
 import agdesigns.elevatefitness.shared.SmartRestParams
+import agdesigns.elevatefitness.utils.Milestones
+import agdesigns.elevatefitness.utils.computeMilestones
+import agdesigns.elevatefitness.utils.isBackupDue
 import agdesigns.elevatefitness.shared.grpc.WearInfoServiceGrpcKt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +28,7 @@ import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
 import com.google.protobuf.Empty
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.grpc.StatusException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
@@ -57,6 +62,9 @@ data class ProfileState(
     val hasSomeHealthConnectPermissions: Boolean = false,
     // body weight kept in sync with health connect (turned on and allowed)
     val healthConnectWeightSync: Boolean = false,
+    // older weights need one more Health Connect permission
+    val canImportPastWeights: Boolean = false,
+    val weightImportOutcome: WeightImportOutcome? = null,
     // number of past workouts not yet in health connect, non-null while the backfill offer is shown
     val healthConnectBackfillOffer: Int? = null,
     val healthConnectBackfillProgress: HealthConnectBackfillProgress? = null,
@@ -82,7 +90,15 @@ data class ProfileState(
     val onDeviceAiDownloadedBytes: Long? = null,
     val onDeviceAiModelName: String? = null,
     val gyms: List<Gym> = emptyList(),
+    // oldest first
+    val weightHistory: List<BodyWeight> = emptyList(),
+    // null if there are no workouts yet
+    val milestones: Milestones? = null,
+    val lastBackup: ZonedDateTime? = null,
 ) {
+    val isBackupDue: Boolean
+        get() = isBackupDue(lastBackup, milestones?.workouts?.current?.toInt() ?: 0)
+
     /** 0 if the height is not known */
     val bmi: Float get() = if (height != 0f) weight / (height / 100).pow(2) else 0f
 }
@@ -91,10 +107,19 @@ data class HealthConnectBackfillProgress(val done: Int, val total: Int)
 
 data class HealthConnectBackfillOutcome(val exported: Int, val failed: Int)
 
+/** [imported] is null if the weights could not be read, e.g. the permission was denied */
+data class WeightImportOutcome(val imported: Int?)
+
 sealed class ProfileEvent{
+    data object PastWeightsPermissionResult: ProfileEvent()
+
+    data object ResetWeightImportOutcome: ProfileEvent()
+
     data object RestartAfterRestore: ProfileEvent()
 
     data class UpdateWeight(val newWeight: Float): ProfileEvent()
+
+    data class DeleteWeight(val bodyWeightId: Long): ProfileEvent()
 
     data class UpdateBirthday(val newBirthday: ZonedDateTime): ProfileEvent()
 
@@ -234,7 +259,8 @@ class ProfileViewModel @Inject constructor(
                     isHealthConnectAvailable = healthConnectRepository.isAvailable,
                     hasHealthConnectPermissions = healthConnectRepository.hasWorkoutPermissions(),
                     hasSomeHealthConnectPermissions = healthConnectRepository.hasSomeWorkoutPermissions(),
-                    healthConnectWeightSync = healthConnectRepository.isWeightSyncActive()
+                    healthConnectWeightSync = healthConnectRepository.isWeightSyncActive(),
+                    canImportPastWeights = healthConnectRepository.needsPastDataPermission()
                 )
             }
         }
@@ -318,6 +344,18 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             healthConnectRepository.importNewerWeight()
         }
+        viewModelScope.launch {
+            repository.getBodyWeightHistory().collect { history ->
+                _state.update { it.copy(weightHistory = history) }
+            }
+        }
+        viewModelScope.launch {
+            repository.getWorkoutHistory().map(::computeMilestones).flowOn(Dispatchers.Default)
+                .collect { milestones -> _state.update { it.copy(milestones = milestones) } }
+        }
+        viewModelScope.launch {
+            preferences.getLastBackup().collect { date -> _state.update { it.copy(lastBackup = date) } }
+        }
         // recordings may have arrived from the watch while the app was not showing
         sensorRecordingsRepository.refreshCount()
         viewModelScope.launch {
@@ -342,6 +380,26 @@ class ProfileViewModel @Inject constructor(
             is ProfileEvent.UpdateWeight -> {
                 viewModelScope.launch {
                     healthConnectRepository.updateUserWeight(event.newWeight)
+                }
+            }
+            is ProfileEvent.PastWeightsPermissionResult -> {
+                viewModelScope.launch {
+                    val denied = healthConnectRepository.needsPastDataPermission()
+                    val imported = if (denied) null else healthConnectRepository.importNewerWeight()
+                    _state.update {
+                        it.copy(
+                            canImportPastWeights = denied,
+                            weightImportOutcome = WeightImportOutcome(imported)
+                        )
+                    }
+                }
+            }
+            is ProfileEvent.ResetWeightImportOutcome -> {
+                _state.update { it.copy(weightImportOutcome = null) }
+            }
+            is ProfileEvent.DeleteWeight -> {
+                viewModelScope.launch {
+                    healthConnectRepository.deleteWeight(event.bodyWeightId)
                 }
             }
             is ProfileEvent.UpdateHeight -> {
@@ -420,6 +478,7 @@ class ProfileViewModel @Inject constructor(
                     _state.update { it.copy(isBackupLoading = true) }
                     val r = backupRepository.backupDb(event.fileUri)
                         .onSuccess {
+                            preferences.setLastBackup(ZonedDateTime.now())
                             _state.update {
                                 it.copy(
                                     isBackupLoading = false,
@@ -644,7 +703,8 @@ class ProfileViewModel @Inject constructor(
             it.copy(
                 hasHealthConnectPermissions = hasPermissions,
                 hasSomeHealthConnectPermissions = healthConnectRepository.hasSomeWorkoutPermissions(),
-                healthConnectWeightSync = healthConnectRepository.isWeightSyncActive()
+                healthConnectWeightSync = healthConnectRepository.isWeightSyncActive(),
+                    canImportPastWeights = healthConnectRepository.needsPastDataPermission()
             )
         }
         healthConnectRepository.importNewerWeight()

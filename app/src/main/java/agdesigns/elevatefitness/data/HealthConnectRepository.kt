@@ -1,6 +1,8 @@
 package agdesigns.elevatefitness.data
 
 import agdesigns.elevatefitness.shared.Equipment
+import agdesigns.elevatefitness.data.db.WorkoutDatabase
+import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
@@ -8,6 +10,7 @@ import agdesigns.elevatefitness.utils.totalLoad
 import android.content.Context
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSegment
@@ -33,7 +36,8 @@ import kotlin.math.max
 @Singleton
 class HealthConnectRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val preferences: PreferenceRepository
+    private val preferences: PreferenceRepository,
+    private val db: WorkoutDatabase
 ) {
     companion object {
         // needed to export workouts, "connected" means these are granted
@@ -45,6 +49,20 @@ class HealthConnectRepository @Inject constructor(
         private val WRITE_WEIGHT = HealthPermission.getWritePermission(WeightRecord::class)
         // optional, to keep the body weight in sync. Either one can be granted on its own
         val WEIGHT_PERMISSIONS = setOf(READ_WEIGHT, WRITE_WEIGHT)
+        // optional, without it only the data from 30 days before the first permission can be read
+        private const val READ_PAST_DATA = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
+
+        /** Older versions of Health Connect do not have the permission to read past data. */
+        fun isPastDataSupported(context: Context): Boolean =
+            HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE &&
+                    HealthConnectClient.getOrCreate(context).features.getFeatureStatus(
+                        HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY
+                    ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+
+        /** The permission to read past data, empty if Health Connect does not have it. */
+        fun pastDataPermissions(context: Context): Set<String> =
+            if (isPastDataSupported(context)) setOf(READ_PAST_DATA) else emptySet()
+
         private const val MAX_KCAL = 1_000_000.0
     }
 
@@ -207,20 +225,26 @@ class HealthConnectRepository @Inject constructor(
         }
     }
 
-    /** Latest weight in Health Connect, null if there is none or weight sync is off. */
-    suspend fun getWeight(): WeightRecord? {
+    /** Weights in Health Connect, null if they can't be read or weight sync is off. */
+    private suspend fun readWeights(): List<WeightRecord>? {
         if (!preferences.getHealthConnectWeightSync().first()) return null
         if (READ_WEIGHT !in grantedPermissions()) return null
         return try {
-            healthConnectClient.readRecords(
-                ReadRecordsRequest<WeightRecord>(
-                    TimeRangeFilter.before(Instant.now()),
-                    ascendingOrder = false,
-                    pageSize = 1
-                )
-            ).records.firstOrNull()
+            buildList {
+                var pageToken: String? = null
+                do {
+                    val response = healthConnectClient.readRecords(
+                        ReadRecordsRequest<WeightRecord>(
+                            TimeRangeFilter.before(Instant.now()),
+                            pageToken = pageToken
+                        )
+                    )
+                    addAll(response.records)
+                    pageToken = response.pageToken?.ifEmpty { null }
+                } while (pageToken != null)
+            }
         } catch (e: Exception) {
-            Log.e("HealthConnectRepository", "Error reading weight from Health Connect", e)
+            Log.e("HealthConnectRepository", "Error reading weights from Health Connect", e)
             null
         }
     }
@@ -256,21 +280,67 @@ class HealthConnectRepository @Inject constructor(
 
     /** Stores a weight (in kg) entered by the user and sends it to Health Connect if synced. */
     suspend fun updateUserWeight(weight: Float) {
+        startWeightHistory()
         // seconds, as stored in the preferences
         val now = ZonedDateTime.now().withNano(0)
-        preferences.setUserWeight(weight)
-        preferences.setWeightRecordDate(now)
+        setCurrentWeight(weight, now)
+        db.bodyWeightDao.insert(BodyWeight(date = now, weight = weight))
         writeWeight(weight.toDouble(), now)
     }
 
-    /** Takes the latest weight from Health Connect if it is newer than the one stored. */
-    suspend fun importNewerWeight() {
-        val weight = getWeight() ?: return
-        val ourDate = preferences.getWeightRecordDate().first()
-        if (weight.time.isAfter(ourDate.toInstant())) {
+    private suspend fun setCurrentWeight(weight: Float, date: ZonedDateTime) {
+        preferences.setUserWeight(weight)
+        preferences.setWeightRecordDate(date)
+    }
+
+    /** The history starts from the weight entered before it was kept, if there is one. */
+    suspend fun startWeightHistory() {
+        if (db.bodyWeightDao.count() > 0) return
+        val date = preferences.getWeightRecordDate().first()
+        // the date when the weight was never set
+        if (date.year <= 2000) return
+        db.bodyWeightDao.insertNew(
+            listOf(BodyWeight(date = date, weight = preferences.getUserWeight().first()))
+        )
+    }
+
+    /**
+     * Removes a weight from the history (not from Health Connect). If it is the latest one, the
+     * user's weight goes back to the one before it.
+     */
+    suspend fun deleteWeight(bodyWeightId: Long) {
+        val wasLatest = db.bodyWeightDao.getLatest()?.bodyWeightId == bodyWeightId
+        db.bodyWeightDao.hide(bodyWeightId)
+        if (wasLatest) db.bodyWeightDao.getLatest()?.let { setCurrentWeight(it.weight, it.date) }
+    }
+
+    /** Weights are read from Health Connect, but the older ones need one more permission. */
+    suspend fun needsPastDataPermission(): Boolean {
+        if (!isPastDataSupported(context) || !preferences.getHealthConnectWeightSync().first()) return false
+        val granted = grantedPermissions()
+        return READ_WEIGHT in granted && READ_PAST_DATA !in granted
+    }
+
+    /**
+     * Adds the weights of Health Connect to the history, the latest one becomes the user's weight.
+     * Returns how many were added, null if they can't be read.
+     */
+    suspend fun importNewerWeight(): Int? {
+        startWeightHistory()
+        val weights = readWeights() ?: return null
+        val added = db.bodyWeightDao.insertNew(weights.map {
+            BodyWeight(
+                date = ZonedDateTime.ofInstant(it.time, it.zoneOffset ?: ZoneOffset.UTC),
+                weight = it.weight.inKilograms.toFloat()
+            )
+        }).count { it != -1L }
+        // not from the weights just read: the user may have deleted the latest one
+        val latest = db.bodyWeightDao.getLatest() ?: return added
+        // the stored date has no fraction of a second
+        if (latest.date.withNano(0).isAfter(preferences.getWeightRecordDate().first())) {
             Log.d("HealthConnectRepository", "importNewerWeight: new weight")
-            preferences.setUserWeight(weight.weight.inKilograms.toFloat())
-            preferences.setWeightRecordDate(ZonedDateTime.ofInstant(weight.time, weight.zoneOffset ?: ZoneOffset.UTC))
+            setCurrentWeight(latest.weight, latest.date)
         }
+        return added
     }
 }
