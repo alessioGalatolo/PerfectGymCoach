@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.ProgressRing
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -65,7 +66,6 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.star
 import androidx.wear.compose.foundation.AmbientMode
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Icon
@@ -124,7 +124,7 @@ fun RestScreen(
         onEditLastSet = onEditLastSet,
     )
     if (ambientMode is AmbientMode.Interactive) {
-        CircularProgressIndicator(
+        ProgressRing(
             progress = { animatedRestProgression.value },
             startAngle = CircularProgressIndicatorDefaults.StartAngle + 20f,  // allow for clock in up center
             endAngle = CircularProgressIndicatorDefaults.StartAngle - 20f,

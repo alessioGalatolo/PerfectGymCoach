@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.presentation.screens.home
 
+import android.app.AlarmManager
+import android.os.SystemClock
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
@@ -469,6 +472,19 @@ private fun launchPermissionsSettings(context: Context) {
 }
 
 
+// Coming back from the settings faster than this means that they crashed
+private const val SETTINGS_CRASH_WINDOW_MILLIS = 2500L
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun launchExactAlarmSettings(context: Context, withPackage: Boolean) {
+    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+    if (withPackage) {
+        intent.data = Uri.fromParts("package", context.packageName, null)
+    }
+    context.startActivity(intent)
+}
+
+
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun RequestAlarmPermission(
@@ -509,16 +525,33 @@ fun RequestAlarmPermission(
                 setHasCheckPermission()
             }
         } else if (hasPreviouslyShown == ShownRationaleStatus.HAS_NOT_SHOWN) {
+            // The settings of some watches (seen on Wear OS 7) crash when they get the package of the
+            // app. The crash is in their process, so all we see is that we are back right away
+            // without the permission: then open the list of all the apps, which works.
+            var settingsOpenedAt by remember { mutableStateOf<Long?>(null) }
+            var packageUriFailed by remember { mutableStateOf(false) }
+            LifecycleResumeEffect(Unit) {
+                settingsOpenedAt?.let { openedAt ->
+                    settingsOpenedAt = null
+                    val alarmManager = context.getSystemService(AlarmManager::class.java)
+                    if (!alarmManager.canScheduleExactAlarms()) {
+                        // Even if it took longer, use the list the next time the button is pressed
+                        packageUriFailed = true
+                        if (SystemClock.elapsedRealtime() - openedAt < SETTINGS_CRASH_WINDOW_MILLIS) {
+                            launchExactAlarmSettings(context, withPackage = false)
+                        }
+                    }
+                }
+                onPauseOrDispose { }
+            }
             // First launch of permissions, show the permission request without any rationale.
             PermissionRequiredScreen(
                 listState,
                 titleResId = R.string.permission_exact_alarm_title,
                 descResId = R.string.permission_request_alarm,
                 onPermissionClick = {
-                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                    val uri = Uri.fromParts("package", context.packageName, null)
-                    intent.data = uri
-                    context.startActivity(intent)
+                    if (!packageUriFailed) settingsOpenedAt = SystemClock.elapsedRealtime()
+                    launchExactAlarmSettings(context, withPackage = !packageUriFailed)
                 },
                 buttonLabelResId = R.string.show_settings,
                 onNotNowClick = { scope.launch {

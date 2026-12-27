@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.ProgressRing
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
@@ -9,8 +10,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.presentation.screens.common.TextHeaderWithMarquee
 import agdesigns.elevatefitness.presentation.screens.workout.WorkoutViewModel
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -53,14 +52,6 @@ fun CalibrationScreen(
     onStart: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(
-            WorkoutViewModel.TIME_REFRESH_DELAY_MILLIS.toInt(),
-            easing = LinearEasing
-        )
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -94,11 +85,14 @@ fun CalibrationScreen(
             }
 
             isCalibrating -> {
+                // one animation for the whole calibration, from where it is if the screen is recreated
+                val ringProgress = remember { Animatable(progress.coerceIn(0f, 1f)) }
+                LaunchedEffect(Unit) {
+                    val remaining = (1f - ringProgress.value) * WorkoutViewModel.CALIBRATION_DURATION_MILLIS
+                    ringProgress.animateTo(1f, tween(remaining.toInt(), easing = LinearEasing))
+                }
                 Box(contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    ProgressRing(progress = { ringProgress.value })
                     Text(
                         text = stringResource(R.string.calibration_keep_still),
                         style = MaterialTheme.typography.numeralSmall,

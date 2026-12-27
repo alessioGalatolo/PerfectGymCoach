@@ -1281,7 +1281,7 @@ class WorkoutViewModel
                             calibrationStarted = Clock.System.now()
                         )
                     }
-                    repository.runCalibration(5000L)
+                    repository.runCalibration(CALIBRATION_DURATION_MILLIS)
                     _state.update {
                         it.copy(
                             calibrationInProgress = false,
@@ -1473,7 +1473,7 @@ class WorkoutViewModel
                 }
                 // if calibration
                 val calibrationProgress = if (it.calibrationInProgress) {
-                    (currentTime - it.calibrationStarted!!).inWholeMilliseconds.toFloat() / 5000f
+                    (currentTime - it.calibrationStarted!!).inWholeMilliseconds.toFloat() / CALIBRATION_DURATION_MILLIS
                 } else it.calibrationProgress
                 // rest just ended: record when, the warning is decided once heart rates up to that
                 // moment are available (they may arrive later in a batch, e.g., screen off)
@@ -1972,6 +1972,7 @@ class WorkoutViewModel
 
     companion object {
         const val TIME_REFRESH_DELAY_MILLIS = 500L  // how much delay before currentTime is updated
+        const val CALIBRATION_DURATION_MILLIS = 5000L
         // duration of the "get ready" countdown shown before a duration-based exercise's hold timer starts
         const val EXERCISE_TIMER_PREP_SECS = 3L
         // the phone answers within 8 s (PhoneWorkoutRepository), plus the round trip

@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.ProgressRing
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -63,7 +64,6 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
@@ -522,7 +522,7 @@ fun ExercisePage(
         },
     )
         if (isDurationBased && timerStarted && ambientMode is AmbientMode.Interactive) {
-            CircularProgressIndicator(
+            ProgressRing(
                 progress = { animatedExerciseTimerProgression.value },
                 startAngle = CircularProgressIndicatorDefaults.StartAngle + 20f,  // allow for clock in up center
                 endAngle = CircularProgressIndicatorDefaults.StartAngle - 20f,

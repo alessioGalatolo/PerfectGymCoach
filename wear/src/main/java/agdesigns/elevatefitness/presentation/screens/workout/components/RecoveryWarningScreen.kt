@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.workout.components
 
+import agdesigns.elevatefitness.presentation.screens.common.ProgressRing
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.EdgeButton
@@ -83,7 +83,7 @@ fun RecoveryWarningScreen(
         contentAlignment = Alignment.Center,
     ) {
         if (ambientMode is AmbientMode.Interactive) {
-            CircularProgressIndicator(
+            ProgressRing(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxSize(),
                 startAngle = CircularProgressIndicatorDefaults.StartAngle + 20f,  // allow for clock in up center

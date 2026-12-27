@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.presentation.screens.select_values
 
+import agdesigns.elevatefitness.presentation.screens.common.ProgressRing
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.presentation.screens.common.OneHandedActionIndicator
@@ -63,7 +64,6 @@ import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.AnimatedText
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
@@ -269,7 +269,7 @@ fun SelectValuesScreen(
             }
         }
         if (ambientMode is AmbientMode.Interactive) {
-            CircularProgressIndicator(
+            ProgressRing(
                 progress = { animatedRestProgression.value },
                 startAngle = CircularProgressIndicatorDefaults.StartAngle + 20f,
                 endAngle = CircularProgressIndicatorDefaults.StartAngle - 20f,
