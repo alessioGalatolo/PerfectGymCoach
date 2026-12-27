@@ -2,6 +2,7 @@ package agdesigns.elevatefitness.presentation.screens.home
 
 import agdesigns.elevatefitness.shared.PairedPhone
 import agdesigns.elevatefitness.shared.grpc.Workout
+import agdesigns.elevatefitness.data.WORKOUT_PERMISSIONS
 import agdesigns.elevatefitness.data.WearRepository
 import agdesigns.elevatefitness.data.datastore.ShownRationaleStatus
 import agdesigns.elevatefitness.shared.compareTo
@@ -11,9 +12,6 @@ import agdesigns.elevatefitness.shared.grpc.PhoneInfoServiceGrpcKt
 import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
 import io.grpc.StatusException
 import kotlinx.coroutines.Job
-import android.Manifest
-import android.health.connect.HealthPermissions
-import android.os.Build
 import android.os.ext.SdkExtensions
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -72,15 +70,7 @@ class HomeViewModel @Inject constructor(
     // answer to the last request, null if it failed
     private var latestPrograms: Workout.ProgramList? = null
 
-    val permissionsNeeded = buildList {
-        add(Manifest.permission.ACTIVITY_RECOGNITION)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA)
-            add(HealthPermissions.READ_HEART_RATE)
-        else
-            add(Manifest.permission.BODY_SENSORS)
-    }
+    val permissionsNeeded = WORKOUT_PERMISSIONS
     val canShowRationales = combine(permissionsNeeded.map { permission ->
         repository.permissionStateDataStore.hasPreviouslyShownRationale(permission)
     }) {

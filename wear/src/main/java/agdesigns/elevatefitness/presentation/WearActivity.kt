@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.presentation
 import agdesigns.elevatefitness.BuildConfig
 
 import agdesigns.elevatefitness.data.WearRepository
+import agdesigns.elevatefitness.data.hasWorkoutPermissions
 import agdesigns.elevatefitness.presentation.screens.home.Home
 import agdesigns.elevatefitness.presentation.screens.select_values.SelectValuesScreen
 import agdesigns.elevatefitness.presentation.screens.workout.Workout
@@ -75,7 +76,11 @@ class WearActivity : ComponentActivity() {
             it.scheme == BuildConfig.WEAR_SCHEME && it.authority == "startworkout"
         } ?: false
 
-        val initialStack = if (isOpenWorkoutIntent) {
+        // only home asks for the permissions, and without them no health data is recorded: on a new
+        // installation go through it, then it opens the workout
+        val askPermissionsFirst = isOpenWorkoutIntent && !hasWorkoutPermissions()
+
+        val initialStack = if (isOpenWorkoutIntent && !askPermissionsFirst) {
             listOf(Destination.HomeDestination, Destination.WorkoutDestination)
         } else {
             listOf(Destination.HomeDestination)
@@ -112,8 +117,11 @@ class WearActivity : ComponentActivity() {
                                         Home(
                                             programToStart = programToStart,
                                             onProgramStartHandled = { programToStart = null },
+                                            openWorkoutAfterPermissions = askPermissionsFirst,
                                             openWorkoutScreen = {
-                                                backStack.add(Destination.WorkoutDestination)
+                                                // may be asked again while home is animating out
+                                                if (backStack.lastOrNull() == Destination.HomeDestination)
+                                                    backStack.add(Destination.WorkoutDestination)
                                             }
                                         )
                                     }

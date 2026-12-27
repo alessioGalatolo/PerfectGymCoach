@@ -77,6 +77,8 @@ fun Home(
     // asked by the widget
     programToStart: Long? = null,
     onProgramStartHandled: () -> Unit = {},
+    // the phone started a workout: open it as soon as the permissions have been asked
+    openWorkoutAfterPermissions: Boolean = false,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val homeState by viewModel.state.collectAsState()
@@ -223,8 +225,8 @@ fun Home(
                             )
                         }
                     )
-                    LaunchedEffect(activeWorkout) {
-                        if (activeWorkout) {
+                    LaunchedEffect(activeWorkout, openWorkoutAfterPermissions) {
+                        if (activeWorkout || openWorkoutAfterPermissions) {
                             openWorkoutScreen()
                         }
                     }
