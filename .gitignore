@@ -17,3 +17,6 @@ wear/release
 .kotlin
 
 google-services.json
+
+play_store/out/html/
+play_store/dev.sh
