@@ -1,15 +1,12 @@
 package agdesigns.elevatefitness.data.db.entity
 
-import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.grpc.Workout
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import kotlinx.parcelize.Parcelize
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 @Entity(
     foreignKeys = [ForeignKey(
@@ -19,11 +16,10 @@ import java.time.ZonedDateTime
     )],
     indices = [Index("extProgramId"), Index("extGymId")]
 )
-@Parcelize
 data class WorkoutRecord(
     @PrimaryKey(autoGenerate = true) val workoutId: Long = 0L,
     val extProgramId: Long,
-    val startDate: ZonedDateTime? = null,
+    val startDate: Instant? = null,
     @Deprecated("Use intensityPercent instead")
     val intensity: WorkoutIntensity = WorkoutIntensity.NORMAL_INTENSITY,
     val intensityPercent: Float = 50f,
@@ -45,7 +41,7 @@ data class WorkoutRecord(
     val aiSummary: String? = null,
     // gym the workout was done at, null if not tagged
     val extGymId: Long? = null,
-) : Parcelable {
+) {
     // heart rate only comes from the watch, so it was used to track the workout
     val recordedWithWatch: Boolean
         get() = !heartRates.isNullOrEmpty()
@@ -59,15 +55,8 @@ data class WorkoutRecord(
         NORMAL_INTENSITY("intensities_medium", 4.5f),
         LOW_INTENSITY("intensities_low", 3f);
 
-        val descriptionResource: Int
-            get() = when (this) {
-                HIGH_INTENSITY -> R.string.intensities_high
-                NORMAL_INTENSITY -> R.string.intensities_medium
-                LOW_INTENSITY -> R.string.intensities_low
-            }
     }
 
-    @Parcelize
     data class WorkoutModification(
         // the id of the ex from which the modification happened,
         // may be null if exercise was added during the workout
@@ -80,7 +69,7 @@ data class WorkoutRecord(
         val targetWorkoutExerciseId: Long?,
         val targetExerciseId: Long?,
         val modificationType: ModificationType
-    ) : Parcelable {
+    ) {
         override fun toString(): String {
             return "$modificationType/<mod_separator>/$sourceProgramExerciseId/<mod_separator>/$sourceExerciseId/<mod_separator>/$sourceWorkoutExerciseId/<mod_separator>/$targetWorkoutExerciseId/<mod_separator>/$targetExerciseId"
         }
@@ -116,13 +105,11 @@ data class WorkoutRecord(
 
 }
 
-@Parcelize
 data class WorkoutRecordStart(
     val workoutId: Long,
-    val startDate: ZonedDateTime
-): Parcelable
+    val startDate: Instant
+)
 
-@Parcelize
 data class WorkoutRecordFinish(
     val workoutId: Long,
     @Deprecated("Use intensityPercent instead")
@@ -139,13 +126,12 @@ data class WorkoutRecordFinish(
     val minHeartRate: Int? = null,
     val heartRates: List<Int>? = null,
     val watchOffsetSeconds: Long? = null,
-): Parcelable
+)
 
-@Parcelize
 data class WorkoutRecordAndName(
     @PrimaryKey(autoGenerate = true) val workoutId: Long = 0L,
     val extProgramId: Long,
-    val startDate: ZonedDateTime?,
+    val startDate: Instant?,
     @Deprecated("Use intensityPercent instead")
     val intensity: WorkoutRecord.WorkoutIntensity,
     @ColumnInfo(defaultValue = "50.0")
@@ -166,10 +152,9 @@ data class WorkoutRecordAndName(
     val totalSets: Int = 0,
     val extGymId: Long? = null,
     val gymName: String? = null,
-) : Parcelable
+)
 
-@Parcelize
 data class WorkoutRecordHealthId(
     val workoutId: Long,
     val healthRecordId: String
-): Parcelable
+)

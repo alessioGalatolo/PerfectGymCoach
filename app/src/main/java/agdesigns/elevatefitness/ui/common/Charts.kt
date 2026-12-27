@@ -1,6 +1,8 @@
 package agdesigns.elevatefitness.ui.common
 
-import android.text.Layout
+import agdesigns.elevatefitness.utils.formatShortDecimal
+import agdesigns.elevatefitness.utils.formatDecimals
+import androidx.annotation.FloatRange
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -31,6 +33,11 @@ import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.vicoTheme
+import com.patrykandpatrick.vico.compose.pie.PieChart
+import com.patrykandpatrick.vico.compose.pie.PieChartHost
+import com.patrykandpatrick.vico.compose.pie.PieSize
+import com.patrykandpatrick.vico.compose.pie.data.PieChartModel
+import com.patrykandpatrick.vico.compose.pie.rememberPieChart
 import com.patrykandpatrick.vico.compose.cartesian.FadingEdges
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -45,6 +52,7 @@ import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.Insets
+import com.patrykandpatrick.vico.compose.common.MeasuringContext
 import com.patrykandpatrick.vico.compose.common.Position
 import com.patrykandpatrick.vico.compose.common.component.LineComponent
 import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
@@ -251,7 +259,7 @@ fun columnProviderWithHighlight(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun lineProviderWithHighlight(
-    seriesKey: ExtraStore.Key<List<Int>> = highlightSeriesKey,
+    highlightKey: ExtraStore.Key<List<Int>> = highlightSeriesKey,
 ) =
     object : LineCartesianLayer.LineProvider {
         val primaryColor = vicoTheme.lineCartesianLayerColors[0]
@@ -300,10 +308,11 @@ fun lineProviderWithHighlight(
         )
 
         override fun getLine(
+            seriesKey: Any,
             seriesIndex: Int,
             extraStore: ExtraStore
         ): LineCartesianLayer.Line {
-            val highlightIndices = extraStore.getOrNull(seriesKey) ?: emptyList()
+            val highlightIndices = extraStore.getOrNull(highlightKey) ?: emptyList()
             if (highlightIndices.contains(seriesIndex)) {
                 return highlight
             }
@@ -398,10 +407,10 @@ private object PaddedRangeProvider : CartesianLayerRangeProvider {
 /** Axis labels without useless trailing zeros (e.g., "80" instead of "80.0") */
 val compactDecimalFormatter = CartesianValueFormatter { _, value, _ ->
     when {
-        value >= 10_000 -> "%.0fK".format(value / 1000)
-        value >= 1000 -> "%.1f".format(value / 1000).removeSuffix(".0").removeSuffix(",0") + "K"
+        value >= 10_000 -> formatDecimals(value / 1000, 0) + "K"
+        value >= 1000 -> formatShortDecimal(value / 1000) + "K"
         value % 1.0 == 0.0 -> value.toInt().toString()
-        else -> "%.1f".format(value)
+        else -> formatDecimals(value, 1)
     }
 }
 
@@ -506,6 +515,50 @@ fun TrendLineChart(
         modelProducer = modelProducer,
         scrollState = rememberVicoScrollState(true, initialScroll = Scroll.Absolute.End),
         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        modifier = modifier,
+    )
+}
+
+/**
+ * Hole that follows the size of the chart: vico throws when a fixed one does not fit, e.g. when a
+ * large font leaves little space to the chart.
+ */
+private class FractionalPieHole(private val fraction: Float) : PieSize.Inner {
+    override fun getRadius(
+        context: MeasuringContext,
+        availableWidth: Float,
+        availableHeight: Float,
+    ): Float = minOf(availableWidth, availableHeight) / 2 * fraction
+}
+
+data class PieSlice(val value: Float, val color: Color)
+
+/**
+ * Pie chart without labels (the screens draw their own legend).
+ *
+ * @param holeFraction size of the hole in the middle compared to the chart, 0 for a full pie
+ */
+@Composable
+fun SimplePieChart(
+    slices: List<PieSlice>,
+    modifier: Modifier = Modifier,
+    @FloatRange(from = 0.0, to = 1.0, toInclusive = false) holeFraction: Float = 0f,
+) {
+    val sliceProvider = remember(slices) {
+        PieChart.SliceProvider.series(slices.map { PieChart.Slice(fill = Fill(it.color)) })
+    }
+    val model = remember(slices) {
+        PieChartModel.build(*slices.map { it.value }.toTypedArray())
+    }
+    PieChartHost(
+        chart = rememberPieChart(
+            sliceProvider = sliceProvider,
+            // without a hole vico pushes the thin slices outwards to make room for the gap, and a
+            // gap would also cut a full circle open
+            spacing = if (slices.size > 1 && holeFraction > 0f) 2.dp else 0.dp,
+            innerSize = remember(holeFraction) { FractionalPieHole(holeFraction) },
+        ),
+        model = model,
         modifier = modifier,
     )
 }

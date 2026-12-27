@@ -118,7 +118,7 @@ internal fun ProfileOutcomes(
     viewModel: ProfileViewModel,
     snackbarHostState: SnackbarHostState
 ) {
-    val snackbarMessage = state.backupOutcomeResId?.let { stringResource(it) }
+    val snackbarMessage = state.backupOutcome?.let { stringResource(it.textRes) }
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -199,3 +199,13 @@ internal fun ProfileOutcomes(
         )
     }
 }
+
+private val BackupOutcome.textRes: Int
+    get() = when (this) {
+        BackupOutcome.BACKUP_SUCCESS -> R.string.backup_success
+        BackupOutcome.BACKUP_ERROR -> R.string.backup_error
+        BackupOutcome.RESTORE_SUCCESS -> R.string.restore_success
+        BackupOutcome.RESTORE_ERROR -> R.string.restore_error
+        BackupOutcome.SENSOR_RECORDINGS_EXPORT_SUCCESS -> R.string.sensor_recordings_export_success
+        BackupOutcome.SENSOR_RECORDINGS_EXPORT_ERROR -> R.string.sensor_recordings_export_error
+    }

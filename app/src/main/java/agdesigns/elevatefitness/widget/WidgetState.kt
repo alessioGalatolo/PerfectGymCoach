@@ -4,9 +4,10 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.utils.StreakWorkout
 import agdesigns.elevatefitness.utils.calculateWeeklyStreaks
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.DayOfWeek
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.previousOrSame
 
 /** The upcoming program of the current plan. */
 data class NextWorkout(
@@ -39,7 +40,7 @@ data class WidgetState(
         .setNextProgramName(nextWorkout?.name.orEmpty())
         .addAllExerciseNames(nextWorkout?.exerciseNames.orEmpty())
         .setWorkoutInProgress(workoutInProgress)
-        .setWeekStartEpochDay(week.weekStart.toEpochDay())
+        .setWeekStartEpochDay(week.weekStart.toEpochDays())
         .setWorkoutsThisWeek(week.workoutsDone)
         .setWeeklyTarget(week.target)
         .setCurrentStreak(week.currentStreak)
@@ -58,7 +59,7 @@ fun computeWeekProgress(
     val finished = workouts.filter { it.isFinished }.mapNotNull { workout ->
         workout.startDate?.let { StreakWorkout(it.toLocalDate(), programToPlan[workout.extProgramId]) }
     }
-    val weekStart = today.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
+    val weekStart = today.previousOrSame(firstDayOfWeek)
     val thisWeek = finished.filter { it.date in weekStart..today }
     return WeekProgress(
         today = today,

@@ -18,7 +18,6 @@ import agdesigns.elevatefitness.ui.common.highlightSeriesKey
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
 import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,10 +30,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.Clock
+import kotlin.time.Instant
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.toLocalDate
+import kotlinx.datetime.yearsUntil
 
 // exercise records are saved *after* the first set is done, this is an estimate of how long
 // that first set took, used to find when the exercise actually started
@@ -68,7 +72,7 @@ data class RecapState(
     // per-second heart rate samples recorded while doing each exercise, keyed by recordId
     val exerciseHeartRates: Map<Long, List<Int>> = emptyMap(),
     val imperialSystem: Boolean = false,
-    val index2date: Map<Int, ZonedDateTime> = emptyMap(),
+    val index2date: Map<Int, Instant> = emptyMap(),
     val healthConnect: HealthConnectStatus = HealthConnectStatus(),
     val healthConnectExportStatus: HealthConnectExportStatus = HealthConnectExportStatus.NOT_EXPORTED,
     val healthConnectExportError: String? = null,
@@ -92,8 +96,10 @@ sealed class RecapEvent{
     data class SelectGym(val gymId: Long?) : RecapEvent()
 }
 
-@HiltViewModel
-class RecapViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class RecapViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val healthConnectRepository: HealthConnectRepository,
@@ -120,7 +126,7 @@ class RecapViewModel @Inject constructor(
         // TODO: instead get resting HR and use that, should be more accurate
         viewModelScope.launch {
             preferences.getUserBirthday().collect { birthday ->
-                val age = ChronoUnit.YEARS.between(birthday.toLocalDate(), LocalDate.now()).toInt()
+                val age = birthday.toLocalDate().yearsUntil(today())
                     .coerceIn(10, 100)
                 _state.update { it.copy(userAge = age) }
             }
@@ -208,7 +214,7 @@ class RecapViewModel @Inject constructor(
                                         sortedRecords.mapIndexed { index, workoutRecord ->
                                             index to (workoutRecord.startDate
                                                 ?: (state.value.exerciseRecords.firstOrNull()?.date
-                                                    ?: ZonedDateTime.now()))
+                                                    ?: Clock.System.now()))
                                         }.toMap()
                                     state.value.volumeChartProducer.runTransaction {
                                         lineSeries {
@@ -297,10 +303,7 @@ class RecapViewModel @Inject constructor(
                                             var recordsIndex = 0
                                             var currentRecord = sortedDistinctExercises.getOrNull(0)
                                             var nextOffsetSeconds = sortedDistinctExercises.getOrNull(1)?.date?.let {
-                                                ChronoUnit.SECONDS.between(
-                                                    workoutStart,
-                                                    it
-                                                )
+                                                (it - workoutStart).inWholeSeconds
                                             }
                                             for (second in workoutRecord.heartRates.indices) {
                                                 // second from watch's perspective + offset from
@@ -310,10 +313,7 @@ class RecapViewModel @Inject constructor(
                                                 if (nextOffsetSeconds != null && secondWithOffset >= nextOffsetSeconds) {
                                                     currentRecord = sortedDistinctExercises.getOrNull(++recordsIndex)
                                                     nextOffsetSeconds = sortedDistinctExercises.getOrNull(recordsIndex + 1)?.date?.let {
-                                                        ChronoUnit.SECONDS.between(
-                                                            workoutStart,
-                                                            it
-                                                        )
+                                                        (it - workoutStart).inWholeSeconds
                                                     }
                                                 }
                                                 if (currentRecord == null)
@@ -325,7 +325,7 @@ class RecapViewModel @Inject constructor(
                                             val heartRates = workoutRecord.heartRates
                                             val watchOffset = workoutRecord.watchOffsetSeconds ?: 0L
                                             val exerciseStarts = sortedDistinctExercises.map {
-                                                ChronoUnit.SECONDS.between(workoutStart, it.date) - FIRST_SET_ESTIMATE_SECONDS
+                                                (it.date - workoutStart).inWholeSeconds - FIRST_SET_ESTIMATE_SECONDS
                                             }
                                             sortedDistinctExercises.forEachIndexed { index, exercise ->
                                                 val start = exerciseStarts[index] - EXERCISE_HR_PADDING_SECONDS

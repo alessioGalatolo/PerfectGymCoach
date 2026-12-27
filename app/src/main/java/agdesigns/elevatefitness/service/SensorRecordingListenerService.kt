@@ -2,7 +2,7 @@ package agdesigns.elevatefitness.service
 
 import agdesigns.elevatefitness.data.SensorRecordingsRepository
 import agdesigns.elevatefitness.shared.SENSOR_RECORDING_PATH
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer

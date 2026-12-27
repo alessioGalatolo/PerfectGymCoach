@@ -16,14 +16,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.ZonedDateTime
+import kotlin.time.Clock
+import agdesigns.elevatefitness.shared.truncatedToSeconds
+import agdesigns.elevatefitness.shared.minusDays
 
 /** History of the body weight, with weight sync off (the default). */
 @RunWith(AndroidJUnit4::class)
 class BodyWeightTest {
     private val name = "body-weight-test"
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val monthAgo = ZonedDateTime.now().withNano(0).minusDays(30)
+    private val monthAgo = Clock.System.now().truncatedToSeconds().minusDays(30)
     private lateinit var db: WorkoutDatabase
     private lateinit var preferences: PreferenceRepository
     private lateinit var repository: HealthConnectRepository
@@ -70,7 +72,7 @@ class BodyWeightTest {
         repository.deleteWeight(db.bodyWeightDao.getLatest()!!.bodyWeightId)
         assertEquals(listOf(82f), history())
         assertEquals(82f, preferences.getUserWeight().first())
-        assertEquals(monthAgo.toEpochSecond(), preferences.getWeightRecordDate().first().toEpochSecond())
+        assertEquals(monthAgo.epochSeconds, preferences.getWeightRecordDate().first().epochSeconds)
     }
 
     @Test

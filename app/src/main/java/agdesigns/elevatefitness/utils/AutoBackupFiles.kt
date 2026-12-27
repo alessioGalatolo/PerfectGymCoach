@@ -1,8 +1,10 @@
 package agdesigns.elevatefitness.utils
 
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlinx.datetime.format.DateTimeFormat
+import kotlinx.datetime.format.char
+import kotlinx.datetime.format
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 /** Backups of each kind kept in the folder, the older ones are deleted. */
 const val AUTO_BACKUPS_KEPT = 5
@@ -26,6 +28,10 @@ enum class AutoBackupFile(private val kind: String, private val extension: Strin
     }
 
     private companion object {
-        val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss", Locale.ROOT)
+        val DATE_FORMAT: DateTimeFormat<LocalDateTime> = LocalDateTime.Format {
+            date(LocalDate.Formats.ISO)
+            char('_')
+            hour(); char('-'); minute(); char('-'); second()
+        }
     }
 }

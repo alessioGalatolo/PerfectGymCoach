@@ -1,9 +1,13 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import agdesigns.elevatefitness.utils.initial
+import agdesigns.elevatefitness.utils.formatWeekdayAndDay
+import agdesigns.elevatefitness.utils.formatTime
+import agdesigns.elevatefitness.utils.formatDate
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.screens.history.HeatmapWorkout
 import agdesigns.elevatefitness.ui.screens.history.HeatmapWeek
 import agdesigns.elevatefitness.ui.screens.history.HeatmapYear
@@ -51,15 +55,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
-import java.time.Month
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import androidx.compose.ui.platform.LocalLocale
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import agdesigns.elevatefitness.shared.toLocalDate
 
 private const val HEATMAP_LEVELS = 4
 private const val MAX_WEEKS_PER_MONTH = 5
@@ -198,7 +199,7 @@ fun WorkoutHeatmap(
                         text = selected?.let {
                             stringResource(
                                 R.string.week_of_date,
-                                it.weekStart.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                                it.weekStart.formatDate()
                             ) + " · " + pluralStringResource(R.plurals.workout_count, it.workouts, it.workouts)
                         } ?: stringResource(R.string.tap_a_week_for_details),
                         style = MaterialTheme.typography.bodySmall,
@@ -254,8 +255,7 @@ private fun HeatmapYearBlock(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = Month.of(monthIndex + 1)
-                        .getDisplayName(TextStyle.NARROW_STANDALONE, LocalLocale.current.platformLocale),
+                    text = Month(monthIndex + 1).initial(LocalLocale.current.platformLocale),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -302,10 +302,6 @@ private fun HeatmapCell(
 @Composable
 private fun WeekDetails(workouts: List<HeatmapWorkout>, onWorkoutClick: (Long) -> Unit) {
     val locale = LocalLocale.current.platformLocale
-    val dayFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE d", locale) }
-    val timeFormatter = remember(locale) {
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -352,7 +348,7 @@ private fun WeekDetails(workouts: List<HeatmapWorkout>, onWorkoutClick: (Long) -
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = workout.date.format(dayFormatter) + " · " + workout.date.format(timeFormatter),
+                        text = workout.date.toLocalDate().formatWeekdayAndDay(locale) + " · " + workout.date.formatTime(locale),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

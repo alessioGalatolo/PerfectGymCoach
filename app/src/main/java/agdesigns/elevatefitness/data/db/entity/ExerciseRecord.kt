@@ -1,6 +1,5 @@
 package agdesigns.elevatefitness.data.db.entity
 
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -9,11 +8,9 @@ import androidx.room.PrimaryKey
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.grpc.Workout
-import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
-@Parcelize
 @Entity(
     foreignKeys = [
         ForeignKey(
@@ -46,7 +43,7 @@ data class ExerciseRecord(
     @ColumnInfo(defaultValue = "0")
     val extWorkoutExerciseId: Long,
     val exerciseInWorkout: Int,
-    val date: ZonedDateTime, // redundant but simplifies
+    val date: Instant, // redundant but simplifies
     val reps: List<Int>,
     val weights: List<Float>,
     val variation: String,
@@ -60,20 +57,16 @@ data class ExerciseRecord(
     val overriddenDurationBased: Boolean,
     val setTypes: List<SetType>? = null,
     val trackingResults: List<TrackingResult?>,
-) : Parcelable {
-    val variationResource: Int
-        get() = getVariation(variationResKey)
-}
+)
 
 
-@Parcelize
 data class ExerciseRecordAndEquipment(
     @PrimaryKey(autoGenerate = true) val recordId: Long = 0L,
     val extExerciseId: Long,
     val extWorkoutId: Long,
     val extWorkoutExerciseId: Long,
     val exerciseInWorkout: Int,
-    val date: ZonedDateTime, // redundant but simplifies
+    val date: Instant, // redundant but simplifies
     val reps: List<Int>,
     val weights: List<Float>,
     val tare: Float = 0f,
@@ -89,25 +82,20 @@ data class ExerciseRecordAndEquipment(
     val nameResKey: String = "",
     // gym of the workout the record belongs to
     val gymId: Long? = null,
-) : Parcelable {
-    val variationResource: Int
-        get() = getVariation(variationResKey)
-}
+)
 
-@Parcelize
 data class UpdateExerciseRecordSetTypes(
     val recordId: Long,
     val setTypes: List<SetType>,
-) : Parcelable
+)
 
-@Parcelize
 data class ExerciseRecordAndInfo(
     val recordId: Long = 0L,
     val extExerciseId: Long,
     val extWorkoutId: Long,
     val extWorkoutExerciseId: Long,
     val exerciseInWorkout: Int,
-    val date: ZonedDateTime, // redundant but simplifies
+    val date: Instant, // redundant but simplifies
     val reps: List<Int>,
     val weights: List<Float>,
     val variation: String,
@@ -125,15 +113,7 @@ data class ExerciseRecordAndInfo(
     val setTypes: List<SetType>?,
     val healthExerciseSegmentType: Int,
     val primaryMuscle: Exercise.Muscle
-) : Parcelable {
-    val nameResource: Int
-        get() = getNameDescriptionResource(nameResKey)
-    val imageResource: Int
-        get() = getImageResource(imageResKey)
-    val variationResource: Int
-        get() = getVariation(variationResKey)
-
-}
+)
 
 data class RepsAndMuscle(
     val reps: List<Int>,
@@ -141,14 +121,13 @@ data class RepsAndMuscle(
 )
 
 @Serializable
-@Parcelize
 data class RepMetric(
     val index: Int,
     val concentricMs: Long,
     val eccentricMs: Long,
     val rangeOfMotionM: Float,
     val peakVelocity: Float
-): Parcelable
+)
 
 fun Workout.ProtoRepMetrics.toRepMetric() = RepMetric(
     index = index,
@@ -159,14 +138,13 @@ fun Workout.ProtoRepMetrics.toRepMetric() = RepMetric(
 )
 
 @Serializable
-@Parcelize
 data class TrackingResult(
     val detectedReps: Int,
     val avgConcentricMs: Long,
     val avgEccentricMs: Long,
     val avgRangeOfMotionM: Float,
     val repMetrics: List<RepMetric>
-): Parcelable
+)
 
 fun Workout.ProtoSetTrackingResult.toTrackingResult() = if (dataAvailable)
     TrackingResult(

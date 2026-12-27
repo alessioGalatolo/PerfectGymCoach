@@ -3,20 +3,17 @@ package agdesigns.elevatefitness.service
 import agdesigns.elevatefitness.BuildConfig
 import agdesigns.elevatefitness.shared.grpc.Info
 import agdesigns.elevatefitness.shared.grpc.PhoneInfoServiceGrpcKt
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.grpc.server.BaseGrpcDataService
 import com.google.protobuf.Empty
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import agdesigns.elevatefitness.di.appGraph
 
 @OptIn(ExperimentalHorologistApi::class)
-@AndroidEntryPoint
 class PhoneInfoService: BaseGrpcDataService<PhoneInfoServiceGrpcKt.PhoneInfoServiceCoroutineImplBase>() {
 
-    @Inject
-    override lateinit var registry: WearDataLayerRegistry
+    override val registry: WearDataLayerRegistry by lazy { appGraph.registry }
 
     override fun buildService(): PhoneInfoServiceGrpcKt.PhoneInfoServiceCoroutineImplBase {
 

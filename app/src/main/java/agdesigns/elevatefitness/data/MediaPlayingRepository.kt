@@ -19,11 +19,10 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +39,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
 
 data class NowPlaying(
     val mediaId: String? = null,
@@ -70,9 +71,11 @@ data class SessionSummary(
  * to show it, or call [syncToWear] to mirror it to the watch. Session state is only touched on
  * the main thread.
  */
+@Inject
+@SingleIn(AppScope::class)
 @OptIn(ExperimentalHorologistApi::class)
-class MediaPlayingRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class MediaPlayingRepository(
+    private val context: Context,
     private val registry: WearDataLayerRegistry,
     private val datalayerHelper: PhoneDataLayerAppHelper
 ) {

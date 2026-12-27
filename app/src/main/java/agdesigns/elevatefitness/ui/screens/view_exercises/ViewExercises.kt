@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.view_exercises
 
+import agdesigns.elevatefitness.utils.muscleNameResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
@@ -28,7 +29,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
@@ -62,6 +62,7 @@ import kotlin.math.min
 import agdesigns.elevatefitness.ui.common.heroImage
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
@@ -76,7 +77,7 @@ fun SharedTransitionScope.ViewExercises(
     programName: String = "",
     returnAfterAdding: Boolean = false,
     insertAtPosition: Int? = null,
-    viewModel: ExercisesViewModel = hiltViewModel()
+    viewModel: ExercisesViewModel = metroViewModel()
 ) {
     val sharedTransitionScope: SharedTransitionScope = this
     val exercisesState by viewModel.state.collectAsState()

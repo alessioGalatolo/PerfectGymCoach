@@ -16,7 +16,6 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -28,9 +27,11 @@ import kotlinx.serialization.json.decodeFromStream
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
-import java.time.ZonedDateTime
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 
 @Serializable
@@ -44,8 +45,10 @@ data class PreferencesBackup(
 )
 
 // This handles the actual backup/restore operations
-class DatabaseBackupManager @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+@Inject
+@SingleIn(AppScope::class)
+class DatabaseBackupManager(
+    private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val database: WorkoutDatabase
 ) {
@@ -483,7 +486,7 @@ class DatabaseBackupManager @Inject constructor(
                         fileName = fileName,
                         filePath = uri.toString(),
                         size = size,
-                        createdDate = ZonedDateTime.now()
+                        createdDate = Clock.System.now()
                     )
 
                     Result.success(backupInfo)
@@ -501,11 +504,12 @@ data class BackupInfo(
     val fileName: String,
     val filePath: String,
     val size: Long,
-    val createdDate: ZonedDateTime
+    val createdDate: Instant
 )
 
-@Singleton
-class BackupRepository @Inject constructor(
+@Inject
+@SingleIn(AppScope::class)
+class BackupRepository(
     private val backupManager: DatabaseBackupManager
 ) {
     suspend fun backupDb(path: Uri): Result<Unit> {

@@ -2,7 +2,6 @@ package agdesigns.elevatefitness
 
 import agdesigns.elevatefitness.data.ELEVATE_FITNESS_SHARE_EXTENSION
 import agdesigns.elevatefitness.data.ELEVATE_FITNESS_SHARE_MIME_TYPE
-import agdesigns.elevatefitness.data.PhoneWorkoutRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.SharableElement
 import agdesigns.elevatefitness.ui.navigation.ReceivePlanDestination
@@ -12,6 +11,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModel
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import androidx.compose.runtime.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
@@ -32,23 +34,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.platform.LocalView
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
+import agdesigns.elevatefitness.di.appGraph
 
 private const val NAVIGATOR_STATE_KEY = "navigator"
 
-@AndroidEntryPoint
+/** Keeps the open screens when the activity is recreated, e.g., on rotation. */
+class NavigatorHolder : ViewModel() {
+    val navigator = DestinationsNavigator(HomeDestination)
+}
+
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var preferences: PreferenceRepository
-
-    @Inject
-    lateinit var phoneWorkoutRepository: PhoneWorkoutRepository
-
-    @Inject
-    lateinit var navigator: DestinationsNavigator
+    private val preferences: PreferenceRepository by lazy { appGraph.preferences }
+    private val navigatorHolder: NavigatorHolder by viewModels()
+    private val navigator: DestinationsNavigator get() = navigatorHolder.navigator
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
             null -> {} // e.g., from the launcher
             is WorkoutDestination -> navigator.navigateToWorkout(
                 destination,
-                openWorkoutStarted = phoneWorkoutRepository.ongoingWorkoutStarted
+                openWorkoutStarted = appGraph.phoneWorkoutRepository.ongoingWorkoutStarted
             )
             else -> navigator.navigate(destination)
         }
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
         // Only handle deeplinks/shared files and set the start destination on a genuine
         // cold start. On a config-change recreation (e.g. rotation) the same intent is
         // still attached to the activity, and the navigator's backstack is already
-        // retained (@ActivityRetainedScoped), so re-running this would incorrectly
+        // retained (NavigatorHolder), so re-running this would incorrectly
         // force navigation back to the start destination.
         if (savedInstanceState == null) {
             val destination = destinationOf(intent)
@@ -158,10 +158,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            ElevateFitnessTheme (darkTheme = darkTheme) {
-                ProvideVicoTheme(rememberM3VicoTheme()) {
-                    RootDestinationGraph(navigator = navigator)
-                    OnDeviceAiLanguageCheck()
+            CompositionLocalProvider(LocalMetroViewModelFactory provides appGraph.metroViewModelFactory) {
+                ElevateFitnessTheme (darkTheme = darkTheme) {
+                    ProvideVicoTheme(rememberM3VicoTheme()) {
+                        RootDestinationGraph(navigator = navigator)
+                        OnDeviceAiLanguageCheck()
+                    }
                 }
             }
         }

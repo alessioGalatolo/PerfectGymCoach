@@ -25,7 +25,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -33,7 +32,10 @@ import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 // OpenFreeMap: free, open source and keyless vector tiles (https://openfreemap.org)
 private const val MAP_STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty"
@@ -48,8 +50,10 @@ fun mapStyleUri(): String =
  * Shared by the gyms map and the location picker: the gyms, and whether the user acknowledged
  * the map notice. Maps are never loaded before that, so nothing is downloaded without consent.
  */
-@HiltViewModel
-class GymMapViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class GymMapViewModel(
     repository: Repository,
     private val preferences: PreferenceRepository,
     private val gymLocator: GymLocator,

@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.utils.muscleNameResource
+import agdesigns.elevatefitness.utils.goalResource
+import agdesigns.elevatefitness.utils.expertiseResource
+import agdesigns.elevatefitness.utils.splitResource
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -54,12 +58,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private val WorkoutPlanGoal.imageRes: Int
     get() = when (this) {
@@ -101,7 +105,7 @@ private val WorkoutPlanSplit.shortLabelResource: Int
 @Composable
 fun CustomizePlanGeneration(
     navigator: DestinationsNavigator,
-    viewModel: CustomizePlanViewModel = hiltViewModel()
+    viewModel: CustomizePlanViewModel = metroViewModel()
 ) {
     val hasPreviousWorkouts by viewModel.hasPreviousWorkouts.collectAsState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState()) { false }
@@ -591,8 +595,8 @@ private fun ExcludeExercisesSection(
 fun ExcludeExercisesScreen(
     navigator: DestinationsNavigator,
     excludedIds: List<Long>,
-    exercisesViewModel: ExercisesViewModel = hiltViewModel(),
-    viewModel: CustomizePlanViewModel = hiltViewModel()
+    exercisesViewModel: ExercisesViewModel = metroViewModel(),
+    viewModel: CustomizePlanViewModel = metroViewModel()
 ) {
     val exercisesState by exercisesViewModel.state.collectAsState()
     var localExcludedIds by remember { mutableStateOf(excludedIds.toSet()) }
@@ -881,7 +885,7 @@ fun ExcludeExercisesScreen(
 @Composable
 fun CustomSplitEditorScreen(
     navigator: DestinationsNavigator,
-    viewModel: CustomizePlanViewModel = hiltViewModel()
+    viewModel: CustomizePlanViewModel = metroViewModel()
 ) {
     // Each day is a set of selected muscle ordinals (excluding EVERYTHING at index 0)
     val days by viewModel.customDays.collectAsState()

@@ -27,8 +27,11 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
-import java.time.ZonedDateTime
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.toJavaInstant
+import agdesigns.elevatefitness.shared.truncatedToSeconds
 
 /**
  * Exports to the real Health Connect while permissions are granted one at a time. Skipped if they
@@ -39,7 +42,7 @@ class HealthConnectExportTest {
     private val name = "health-connect-test"
     private val context = TestDatabases.context
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val start = ZonedDateTime.now().withNano(0).minusHours(3)
+    private val start = Clock.System.now().truncatedToSeconds() - 3.hours
     private lateinit var db: WorkoutDatabase
     private lateinit var preferences: PreferenceRepository
     private lateinit var repository: HealthConnectRepository
@@ -73,7 +76,7 @@ class HealthConnectExportTest {
         val before = repository.getStatus()
         assumeTrue(before.isAvailable && before.granted.isEmpty())
         val client = HealthConnectClient.getOrCreate(context)
-        val range = TimeRangeFilter.between(Instant.from(start).minusSeconds(1), Instant.from(start).plusSeconds(1801))
+        val range = TimeRangeFilter.between((start - 1.seconds).toJavaInstant(), (start + 1801.seconds).toJavaInstant())
 
         // what the app wrote can be read without permission
         val ownData = setOf(DataOrigin(context.packageName))

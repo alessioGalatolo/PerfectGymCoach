@@ -1,9 +1,16 @@
 package agdesigns.elevatefitness.data
 
+import agdesigns.elevatefitness.utils.nameResource
+import agdesigns.elevatefitness.utils.imageResource
+import agdesigns.elevatefitness.utils.descriptionResource
+import agdesigns.elevatefitness.utils.variationsResource
+import agdesigns.elevatefitness.utils.variationResource
+import agdesigns.elevatefitness.utils.titleResource
 import kotlin.math.abs
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.WorkoutDatabase
 import agdesigns.elevatefitness.data.db.computeWorkoutAchievements
+import agdesigns.elevatefitness.data.db.entity.AchievementType
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecord
 import agdesigns.elevatefitness.data.db.entity.Gym
@@ -12,7 +19,6 @@ import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseReorder
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseSuperset
 import android.content.Context
-import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -42,16 +48,17 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import com.google.android.gms.wearable.Asset
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.io.ByteArrayOutputStream
-import java.time.ZonedDateTime
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
@@ -67,10 +74,11 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 private fun <T, R> Flow<T>.mapInBackground(transform: suspend (T) -> R): Flow<R> =
     map(transform).flowOn(Dispatchers.Default)
 
-@Singleton
-class Repository @Inject constructor(
+@Inject
+@SingleIn(AppScope::class)
+class Repository(
     private val db: WorkoutDatabase,
-    @param:ApplicationContext  private val context: Context
+    private val context: Context
 ) {
 
     /*
@@ -104,7 +112,7 @@ class Repository @Inject constructor(
         val newPlanId = addPlan(
             plan.copy(
                 planId = 0L,
-                creationDate = ZonedDateTime.now(),
+                creationDate = Clock.System.now(),
                 name = getDuplicatePlanName(plan.name)
             )
         )
@@ -430,7 +438,7 @@ class Repository @Inject constructor(
 
     suspend fun getPerformedExerciseIds() = db.exerciseRecordDao.getPerformedExerciseIds()
 
-    fun getExerciseRecordsInRange(startDate: ZonedDateTime, endDate: ZonedDateTime) =
+    fun getExerciseRecordsInRange(startDate: Instant, endDate: Instant) =
         db.exerciseRecordDao.getRecordsInRange(startDate, endDate).mapInBackground {
             it.map { exercise -> resolveResources(exercise) }
         }
@@ -559,7 +567,7 @@ class Repository @Inject constructor(
 
     suspend fun completeWorkoutRecord(workoutRecordFinish: WorkoutRecordFinish) = db.workoutRecordDao.updateFinish(workoutRecordFinish)
 
-    suspend fun getWorkoutsInRange(startDate: ZonedDateTime, endDate: ZonedDateTime) = db.workoutRecordDao.getWorkoutsBetween(startDate, endDate)
+    suspend fun getWorkoutsInRange(startDate: Instant, endDate: Instant) = db.workoutRecordDao.getWorkoutsBetween(startDate, endDate)
 
     /*
      * WORKOUT ACHIEVEMENT
@@ -575,7 +583,7 @@ class Repository @Inject constructor(
         }
 
     /** For text built outside of the UI, e.g., the workout summary sent to the watch. */
-    fun getString(@StringRes resId: Int): String = context.getString(resId)
+    fun getAchievementTitle(type: AchievementType): String = context.getString(type.titleResource)
 
     fun resolveResources(achievement: WorkoutAchievementAndInfo): WorkoutAchievementAndInfo {
         if (achievement.name == null || achievement.userDefined != false)
@@ -769,7 +777,7 @@ class Repository @Inject constructor(
         val nameToMissingExercise = sharedPlan.missingExercises.associateBy { it.name }
         // user-defined exercises resolved so far, so that each is created only once
         val resolvedUserExercises = mutableMapOf<String, Long>()
-        val newPlanId = addPlan(WorkoutPlan(name = sharedPlan.planName, creationDate = ZonedDateTime.now()))
+        val newPlanId = addPlan(WorkoutPlan(name = sharedPlan.planName, creationDate = Clock.System.now()))
         for (program in sharedPlan.programs.sortedBy { it.orderInWorkoutPlan }) {
             val newProgramId = addProgram(
                 WorkoutProgram(extPlanId = newPlanId, orderInWorkoutPlan = program.orderInWorkoutPlan, name = program.name)
@@ -844,13 +852,5 @@ class Repository @Inject constructor(
     companion object {
         // shorter workouts are considered abandoned and don't count towards plan progress
         private const val MIN_WORKOUT_DURATION_SECONDS = 60L * 5L
-
-        // For Singleton instantiation
-        @Volatile private var instance: Repository? = null
-
-        fun getInstance(workoutDatabase: WorkoutDatabase, /*watchMessageReceiver: WatchMessageReceiver,*/ context: Context) =
-            instance ?: synchronized(this) {
-                instance ?: Repository(workoutDatabase, /*watchMessageReceiver,*/ context).also { instance = it }
-            }
     }
 }

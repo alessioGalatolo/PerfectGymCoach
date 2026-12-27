@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.formatNumber
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
@@ -23,7 +24,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
 import kotlinx.coroutines.android.awaitFrame
 
 /** Group of settings of a page, with an optional title and description */
@@ -94,7 +94,6 @@ fun MeasurementRow(
     val isValid by remember { derivedStateOf {
         (textValue.text.toDecimalOrNull() ?: 0f) > 0
     }}
-    val numberFormat = remember { NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 } }
 
     LaunchedEffect(value) {
         if (!isEditing) {
@@ -133,7 +132,7 @@ fun MeasurementRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${numberFormat.format(value)} $unit",
+                    text = "${formatNumber(value)} $unit",
                     style = MaterialTheme.typography.bodyLarge
                 )
             }

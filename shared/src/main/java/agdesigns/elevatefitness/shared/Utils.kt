@@ -22,9 +22,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 const val decimalPlaces = 100  // 2 decimal places
 
@@ -99,8 +97,8 @@ fun weightAndUnit(
         "$displayWeight $unit"
 }
 
-fun ZonedDateTime?.toProtoTimestamp(): Timestamp {
-    val millis = this?.toInstant()?.toEpochMilli()
+fun Instant?.toProtoTimestamp(): Timestamp {
+    val millis = this?.toEpochMilliseconds()
     return if (millis != null)
         Timestamp.newBuilder()
             .setSeconds(millis / 1000)
@@ -113,14 +111,11 @@ fun ZonedDateTime?.toProtoTimestamp(): Timestamp {
             .build()
 }
 
-fun Timestamp.toZonedDateTime(): ZonedDateTime? {
+fun Timestamp.toInstantOrNull(): Instant? {
     if (this.seconds == 0L && this.nanos == 0)
         return null
     val millis = this.seconds * 1000 + this.nanos / 1000000
-    return ZonedDateTime.ofInstant(
-        Instant.ofEpochMilli(millis),
-        ZoneId.systemDefault()
-    )
+    return Instant.fromEpochMilliseconds(millis)
 }
 
 /**

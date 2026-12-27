@@ -6,6 +6,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import kotlinx.serialization.Serializable
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 sealed interface Route
 
@@ -34,7 +35,7 @@ fun EntryProviderScope<Any>.workoutScreenEntryBuilder(
     with (sharedTransitionScope) {
         entry<WorkoutDestination>(metadata = ContainerTransformTransition) {
             // TODO: this is the suggested approach but doesn't seem necessary?
-//            val viewModel = hiltViewModel<WorkoutViewModel, WorkoutViewModel.Factory>(
+//            val viewModel = metroViewModel<WorkoutViewModel, WorkoutViewModel.Factory>(
 //                // Note: We need a new ViewModel for every new RouteB instance. Usually
 //                // we would need to supply a `key` String that is unique to the
 //                // instance, however, the ViewModelStoreNavEntryDecorator (supplied

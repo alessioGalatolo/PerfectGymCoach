@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import agdesigns.elevatefitness.utils.formatDayMonth
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,9 +20,6 @@ import agdesigns.elevatefitness.shared.maybeKgToLb
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
 import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
-import agdesigns.elevatefitness.R
-import androidx.annotation.StringRes
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,10 +28,15 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.Clock
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.plusDays
+import agdesigns.elevatefitness.shared.minusMonths
+import agdesigns.elevatefitness.shared.minusYears
 
 data class ExerciseStatsState(
     val imperialSystem: Boolean = false,
@@ -61,19 +64,19 @@ data class ExerciseStatsState(
 )
 
 /** Per-session metrics shown in the progress chart */
-enum class ProgressMetric(@StringRes val labelRes: Int, val isWeight: Boolean) {
-    ONE_REP_MAX(R.string.es_metric_1rm, true),
-    MAX_WEIGHT(R.string.es_metric_max_weight, true),
-    AVG_WEIGHT(R.string.es_metric_avg_weight, true),
-    MAX_REPS(R.string.es_metric_max_reps, false),
-    AVG_REPS(R.string.es_metric_avg_reps, false),
+enum class ProgressMetric(val isWeight: Boolean) {
+    ONE_REP_MAX(true),
+    MAX_WEIGHT(true),
+    AVG_WEIGHT(true),
+    MAX_REPS(false),
+    AVG_REPS(false),
 }
 
 /** Classic training zones by number of reps in a set */
-enum class RepRange(@StringRes val labelRes: Int, val reps: IntRange) {
-    STRENGTH(R.string.es_rep_range_strength, 1..5),
-    HYPERTROPHY(R.string.es_rep_range_hypertrophy, 6..12),
-    ENDURANCE(R.string.es_rep_range_endurance, 13..Int.MAX_VALUE),
+enum class RepRange(val reps: IntRange) {
+    STRENGTH(1..5),
+    HYPERTROPHY(6..12),
+    ENDURANCE(13..Int.MAX_VALUE),
 }
 
 sealed class ExerciseStatsEvent{
@@ -86,8 +89,10 @@ sealed class ExerciseStatsEvent{
     ): ExerciseStatsEvent()
 }
 
-@HiltViewModel
-class ExerciseStatsViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ExerciseStatsViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository
 ): ViewModel() {
@@ -179,9 +184,8 @@ class ExerciseStatsViewModel @Inject constructor(
             } ?: 0f
 
             // Date label for each session (ascending, one entry per workout session)
-            val sessionDateFmt = DateTimeFormatter.ofPattern("d MMM")
             val perSessionIndex2Date = sortedRecords.mapIndexed { index, record ->
-                index to record.date.format(sessionDateFmt)
+                index to record.date.toLocalDate().formatDayMonth()
             }.toMap()
 
             // Volume progression (groups by month)
@@ -211,9 +215,9 @@ class ExerciseStatsViewModel @Inject constructor(
                     }
                 }
             }
-            val startDate = ZonedDateTime.now().minusMonths(1)
+            val startDate = Clock.System.now().minusMonths(1)
             val volumeProgressionMonth = generateVolumeProgressionData(
-                exerciseRecords.filter { it.date.isAfter(startDate) },
+                exerciseRecords.filter { it.date > startDate },
                 TimeFrame.MONTH,
                 imperialSystem
             )
@@ -298,14 +302,12 @@ class ExerciseStatsViewModel @Inject constructor(
 
     private fun getFakeRecords(): List<ExerciseRecordAndEquipment> {
         return buildList {
-            val zone = ZoneId.systemDefault()
-
             // Create data for the last 2 years, ~ every 3–4 days
             var id = 1L
-            val startDate = ZonedDateTime.now(zone).minusYears(2)
+            val startDate = Clock.System.now().minusYears(2)
             var currentDate = startDate
 
-            while (currentDate.isBefore(ZonedDateTime.now(zone))) {
+            while (currentDate < Clock.System.now()) {
                 val reps = when ((1..3).random()) {
                     1 -> listOf(5, 5, 5)
                     2 -> listOf(10, 8, 6)

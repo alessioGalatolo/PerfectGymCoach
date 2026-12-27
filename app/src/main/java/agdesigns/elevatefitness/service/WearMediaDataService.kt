@@ -6,39 +6,22 @@ import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
 import agdesigns.elevatefitness.data.MediaPlayingRepository
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.grpc.server.BaseGrpcDataService
 import com.google.protobuf.Empty
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
+import agdesigns.elevatefitness.di.appGraph
 
 @OptIn(ExperimentalHorologistApi::class)
 class WearMediaDataService: BaseGrpcDataService<MediaServiceGrpcKt.MediaServiceCoroutineImplBase>() {
 
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface MediaServiceEntryPoint {
-        fun registry(): WearDataLayerRegistry
-        fun mediaRepository(): MediaPlayingRepository
-    }
-
-    private val entryPoint: MediaServiceEntryPoint by lazy {
-        EntryPointAccessors.fromApplication(
-            applicationContext,
-            MediaServiceEntryPoint::class.java
-        )
-    }
-
     override val registry: WearDataLayerRegistry by lazy {
-        entryPoint.registry()
+        appGraph.registry
     }
 
     override fun buildService(): MediaServiceGrpcKt.MediaServiceCoroutineImplBase {
-        val repository = entryPoint.mediaRepository()
+        val repository = appGraph.mediaPlayingRepository
 
         return object : MediaServiceGrpcKt.MediaServiceCoroutineImplBase() {
 

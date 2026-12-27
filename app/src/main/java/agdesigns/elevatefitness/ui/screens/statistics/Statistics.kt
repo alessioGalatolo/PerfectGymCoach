@@ -1,5 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import agdesigns.elevatefitness.utils.formatMonthDay
+import agdesigns.elevatefitness.utils.formatDecimals
+import agdesigns.elevatefitness.utils.muscleNameResource
+import agdesigns.elevatefitness.ui.common.PieSlice
+import agdesigns.elevatefitness.ui.common.SimplePieChart
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -53,18 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.jaikeerthick.composable_graphs.composables.donut.DonutChart
-import com.jaikeerthick.composable_graphs.composables.donut.style.DonutChartStyle
-import com.jaikeerthick.composable_graphs.composables.donut.style.DonutChartType
-import com.jaikeerthick.composable_graphs.composables.donut.style.DonutSliceType
-import com.jaikeerthick.composable_graphs.composables.pie.PieChart
-import com.jaikeerthick.composable_graphs.composables.pie.model.PieData
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import kotlinx.coroutines.flow.SharedFlow
-import java.time.format.DateTimeFormatter
 import agdesigns.elevatefitness.ui.common.ReadableContentMaxWidth
 import agdesigns.elevatefitness.ui.common.isTwoColumn
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsPane
@@ -77,13 +74,15 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import agdesigns.elevatefitness.shared.toLocalDate
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Statistics(
     navigator: DestinationsNavigator,
     refreshContentRequest: SharedFlow<Any>,
-    viewModel: StatisticsViewModel = hiltViewModel()
+    viewModel: StatisticsViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val highlightsTitle = stringResource(R.string.s_header1_highlights)
@@ -197,7 +196,7 @@ fun Statistics(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         ContainedLoadingIndicator()
-                        Text(stringResource(state.progressTextRes))
+                        Text(stringResource(state.loadingStep.labelRes))
                     }
                 }
                 val sections = mutableListOf<Pair<Int, @Composable () -> Unit>>()
@@ -246,9 +245,7 @@ fun Statistics(
                                 xValueFormatter = CartesianValueFormatter { _, value, _ ->
                                     val index = value.toInt()
                                         .coerceIn(0, state.volumeIndex2Date.keys.maxOrNull())
-                                    state.volumeIndex2Date[index]?.format(
-                                        DateTimeFormatter.ofPattern("MMM dd")
-                                    )
+                                    state.volumeIndex2Date[index]
                                         ?: value.toString() // fall back to value otherwise empty string will crash stuff
                                 },
                                 decorations = listOf(
@@ -286,8 +283,7 @@ fun Statistics(
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             ) {
                                 val pieData = state.muscleGroupDistribution.mapIndexed { index, pair ->
-                                    PieData(
-                                        label = stringResource(pair.first),
+                                    stringResource(pair.first.muscleNameResource) to PieSlice(
                                         value = pair.second,
                                         color = chartColors[index % chartColors.size]
                                     )
@@ -297,25 +293,25 @@ fun Statistics(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(16.dp)
                                 ) {
-                                    PieChart(
+                                    SimplePieChart(
                                         modifier = Modifier
                                             .height(150.dp)
                                             .wrapContentWidth()
                                             .weight(1f)
                                             .padding(8.dp),
-                                        data = pieData
+                                        slices = pieData.map { it.second }
                                     )
                                     Spacer(Modifier.width(32.dp))
                                     Column {
-                                        for (data in pieData) {
+                                        for ((label, slice) in pieData) {
                                             Row {
                                                 Icon(
                                                     painterResource(sharedR.drawable.ic_circle_filled),
                                                     null, // legend dot: the text names the slice
-                                                    tint = data.color
+                                                    tint = slice.color
                                                 )
                                                 Spacer(Modifier.width(8.dp))
-                                                Text("${data.label}: ${data.value.toInt()}%")
+                                                Text("$label: ${slice.value.toInt()}%")
                                             }
                                         }
                                     }
@@ -369,6 +365,12 @@ fun Statistics(
                     }
                     if (state.equipmentUsage.isNotEmpty()) {
                         sections += 7 to @Composable {
+                            val equipmentSlices = state.equipmentUsage.mapIndexed { index, (equipment, count) ->
+                                equipment to PieSlice(
+                                    value = count.toFloat(),
+                                    color = chartColors[index % chartColors.size]
+                                )
+                            }
                                                             ElevatedCard(
                                                                 modifier = Modifier.padding(horizontal = 16.dp)
                                                             ) {
@@ -379,19 +381,18 @@ fun Statistics(
                                                                         .fillMaxWidth()
                                                                         .padding(16.dp)
                                                                 ) {
-                                                                    DonutChart(
+                                                                    SimplePieChart(
                                                                         modifier = Modifier
                             //                                        .fillMaxWidth()
                                                                             .height(150.dp)
                                                                             .weight(1f)
                                                                             .align(Alignment.CenterVertically),
-                                                                        data = state.equipmentUsage.map { it.second },
-                                                                        type = DonutChartType.Normal,
-                                                                        style = DonutChartStyle(sliceType = DonutSliceType.Rounded),
+                                                                        slices = equipmentSlices.map { it.second },
+                                                                        holeFraction = 0.6f,
                                                                     )
                                                                     Spacer(Modifier.width(32.dp))
                                                                     Column(Modifier.align(Alignment.CenterVertically)) {
-                                                                        for (nameDataPair in state.equipmentUsage) {
+                                                                        for (nameDataPair in equipmentSlices) {
                                                                             Row {
                                                                                 Icon(
                                                                                     painterResource(sharedR.drawable.ic_circle_filled),
@@ -400,7 +401,7 @@ fun Statistics(
                                                                                 )
                                                                                 Spacer(Modifier.width(8.dp))
                                                                                 Text(
-                                                                                    "${stringResource(nameDataPair.first)}: ${nameDataPair.second.value.toInt()}",
+                                                                                    "${stringResource(nameDataPair.first.equipmentNameResource)}: ${nameDataPair.second.value.toInt()}",
                                                                                 )
                                                                             }
                                                                         }
@@ -491,7 +492,7 @@ fun Statistics(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 ContainedLoadingIndicator()
-                                Text(stringResource(state.progressTextRes))
+                                Text(stringResource(state.loadingStep.labelRes))
                             }
                         }
                     }
@@ -526,7 +527,7 @@ private fun TimeFrameSelector(
         options = TimeFrame.entries,
         selected = selectedTimeFrame,
         onSelect = onTimeFrameSelected,
-        label = { stringResource(it.displayResource) },
+        label = { stringResource(it.labelRes) },
         colors = ToggleButtonDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ),
@@ -552,7 +553,7 @@ private fun OverviewCards(
     // TODO: add comparisons also to workout recap
     val comparisonSubtitle = volumeComparison?.let {
         val countStr = if (it.count % 1f < 0.05f) it.count.toInt().toString()
-                       else "%.1f".format(it.count)
+                       else formatDecimals(it.count, 1)
         "${stringResource(R.string.volume_comparison_text)} ≈ $countStr ${stringResource(it.nameResId)}"
     }
     val volume: @Composable RowScope.() -> Unit = {
@@ -787,7 +788,7 @@ private fun PersonalRecordItem(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = pr.date.format(DateTimeFormatter.ofPattern("MMM dd")),
+                text = pr.date.toLocalDate().formatMonthDay(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -800,3 +801,26 @@ private fun PersonalRecordItem(
         )
     }
 }
+
+private val TimeFrame.labelRes: Int
+    get() = when (this) {
+        TimeFrame.WEEK -> R.string.timeframes_week
+        TimeFrame.MONTH -> R.string.timeframes_month
+        TimeFrame.YEAR -> R.string.timeframes_year
+        TimeFrame.ALL_TIME -> R.string.timeframes_all_time
+    }
+
+private val StatisticsLoadingStep.labelRes: Int
+    get() = when (this) {
+        StatisticsLoadingStep.GENERIC -> R.string.stats_loading_generic
+        StatisticsLoadingStep.FILTERING -> R.string.stats_loading_filtering
+        StatisticsLoadingStep.COMPUTING -> R.string.stats_loading_computing
+        StatisticsLoadingStep.CALCULATING -> R.string.stats_loading_calculating
+        StatisticsLoadingStep.SUMMING -> R.string.stats_loading_summing
+        StatisticsLoadingStep.COUNTING -> R.string.stats_loading_counting
+        StatisticsLoadingStep.COMPUTING_MUSCLE -> R.string.stats_loading_computing_muscle
+        StatisticsLoadingStep.DERIVING -> R.string.stats_loading_deriving
+        StatisticsLoadingStep.PRS -> R.string.stats_loading_prs
+        StatisticsLoadingStep.EQUIPMENT -> R.string.stats_loading_equipment
+        StatisticsLoadingStep.DONE -> R.string.stats_loading_done
+    }

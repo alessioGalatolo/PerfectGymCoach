@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.maplibre.android.camera.CameraPosition
@@ -75,6 +74,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import kotlin.coroutines.resume
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private const val GYMS_SOURCE = "gyms"
 private const val GYMS_PIN_LAYER = "gyms-pins"
@@ -110,7 +110,7 @@ private fun rememberLoadedMap(mapView: MapView): Pair<MapLibreMap, Style>? {
 @Composable
 fun GymsMap(
     navigator: DestinationsNavigator,
-    viewModel: GymMapViewModel = hiltViewModel()
+    viewModel: GymMapViewModel = metroViewModel()
 ) {
     val noticeAccepted by viewModel.noticeAccepted.collectAsState()
     val allGyms by viewModel.gyms.collectAsState()
@@ -291,7 +291,7 @@ fun PickGymLocation(
     navigator: DestinationsNavigator,
     latitude: Double?,
     longitude: Double?,
-    viewModel: GymMapViewModel = hiltViewModel()
+    viewModel: GymMapViewModel = metroViewModel()
 ) {
     val noticeAccepted by viewModel.noticeAccepted.collectAsState()
     val scope = rememberCoroutineScope()

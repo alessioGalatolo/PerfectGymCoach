@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecordAndName
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,14 +16,21 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
-import java.time.temporal.WeekFields
-import java.util.Locale
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+import kotlinx.datetime.number
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.plusWeeks
+import agdesigns.elevatefitness.shared.previousOrSame
+import agdesigns.elevatefitness.shared.firstDayOfWeek
+import kotlinx.datetime.daysUntil
 
 // minimum number of days without workouts for a break to be marked in the history
 private const val MIN_BREAK_DAYS = 7L
@@ -59,7 +65,7 @@ data class PlanChange(
 data class HeatmapWorkout(
     val workoutId: Long,
     val name: String,
-    val date: ZonedDateTime,
+    val date: Instant,
     val durationSeconds: Long
 )
 
@@ -90,8 +96,10 @@ sealed class HistoryEvent{
 
 }
 
-@HiltViewModel
-class HistoryViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class HistoryViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository
 ): ViewModel() {
@@ -167,18 +175,18 @@ class HistoryViewModel @Inject constructor(
             compareByDescending(nullsFirst()) { recordDates[it.workoutId] }
         )
         val monthSummaries = sortedRecords
-            .groupBy { recordDates[it.workoutId]?.let(YearMonth::from) }
+            .groupBy { recordDates[it.workoutId]?.toLocalDate()?.yearMonth }
             .mapNotNull { (month, records) ->
                 month?.let { MonthSummary(it, records.size, records.sumOf { r -> r.volume.toDouble() }.toFloat()) }
             }
             .associateBy { it.month }
-        val currentYear = LocalDate.now().year
+        val currentYear = today().year
         val mainList = sortedRecords.mapIndexed { i, record ->
             val date = recordDates[record.workoutId]?.toLocalDate()
             val newer = sortedRecords.getOrNull(i - 1)?.let { recordDates[it.workoutId]?.toLocalDate() }
             val older = sortedRecords.getOrNull(i + 1)?.let { recordDates[it.workoutId]?.toLocalDate() }
-            val month = date?.let(YearMonth::from)
-            val newMonth = month != null && month != newer?.let(YearMonth::from)
+            val month = date?.yearMonth
+            val newMonth = month != null && month != newer?.yearMonth
             val newYear = date != null && date.year != (newer?.year ?: currentYear)
             HistoryScreenListItem(
                 workout = record,
@@ -187,7 +195,7 @@ class HistoryViewModel @Inject constructor(
                 weekStart = date?.let(::weekStartOf),
                 planChange = planChanges[record.workoutId],
                 breakDays = if (date != null && older != null)
-                    (ChronoUnit.DAYS.between(older, date) - 1).takeIf { it >= MIN_BREAK_DAYS }
+                    (older.daysUntil(date) - 1L).takeIf { it >= MIN_BREAK_DAYS }
                 else null
             )
         }
@@ -210,28 +218,28 @@ class HistoryViewModel @Inject constructor(
     }
 
     private fun weekStartOf(date: LocalDate): LocalDate =
-        date.with(TemporalAdjusters.previousOrSame(WeekFields.of(Locale.getDefault()).firstDayOfWeek))
+        date.previousOrSame(firstDayOfWeek())
 
     private fun buildHeatmap(weeklyCounts: Map<LocalDate, Int>): List<HeatmapYear> {
-        val currentWeekStart = weekStartOf(LocalDate.now())
+        val currentWeekStart = weekStartOf(today())
         val earliestYear = weeklyCounts.keys.minOfOrNull { it.year } ?: return emptyList()
         return (currentWeekStart.year downTo earliestYear).map { year ->
             // every week is assigned to the year and month of its first day
-            var weekStart = weekStartOf(LocalDate.of(year, 1, 1))
+            var weekStart = weekStartOf(LocalDate(year, 1, 1))
             if (weekStart.year < year) weekStart = weekStart.plusWeeks(1)
             val weeks = buildList {
                 while (weekStart.year == year) {
                     add(HeatmapWeek(
                         weekStart = weekStart,
                         workouts = weeklyCounts[weekStart] ?: 0,
-                        isFuture = weekStart.isAfter(currentWeekStart)
+                        isFuture = weekStart > currentWeekStart
                     ))
                     weekStart = weekStart.plusWeeks(1)
                 }
             }
             HeatmapYear(
                 year = year,
-                months = (1..12).map { month -> weeks.filter { it.weekStart.monthValue == month } }
+                months = (1..12).map { month -> weeks.filter { it.weekStart.month.number == month } }
             )
         }
     }

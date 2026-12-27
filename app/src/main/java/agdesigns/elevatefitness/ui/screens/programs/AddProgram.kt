@@ -17,14 +17,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgramRename
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgramReorder
-import agdesigns.elevatefitness.data.db.entity.getPlanDisplayName
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getPlanDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.navigation.AddProgramExerciseDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.WorkoutDestination
@@ -56,6 +55,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
@@ -65,7 +65,7 @@ fun SharedTransitionScope.AddProgram(
     navigator: DestinationsNavigator,
     planId: Long,
     openDialogNow: Boolean = false,
-    viewModel: ProgramsViewModel = hiltViewModel()
+    viewModel: ProgramsViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(planId) {

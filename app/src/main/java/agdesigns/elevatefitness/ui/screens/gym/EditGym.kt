@@ -74,7 +74,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * Full screen editor of a gym: name, equipment increments and, optionally, its location (used to
@@ -88,7 +88,7 @@ fun EditGym(
     gymId: Long,
     initialName: String,
     resultOwner: String?,
-    viewModel: EditGymViewModel = hiltViewModel()
+    viewModel: EditGymViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -106,7 +106,7 @@ fun EditGym(
         }
     }
 
-    val message = state.messageResId?.let { stringResource(it) }
+    val message = state.message?.let { stringResource(it.textRes) }
     LaunchedEffect(message) {
         if (message != null) {
             snackbarHostState.showSnackbar(message)
@@ -493,3 +493,10 @@ private fun LocationSection(
         }
     }
 }
+
+private val EditGymMessage.textRes: Int
+    get() = when (this) {
+        EditGymMessage.LOCATION_UNAVAILABLE -> R.string.location_unavailable
+        EditGymMessage.LOCATION_UPDATED -> R.string.gym_location_updated
+        EditGymMessage.LOCATION_PERMISSION_DENIED -> R.string.location_permission_denied
+    }

@@ -7,7 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanDifficulty
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanGoal
@@ -20,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import kotlin.random.Random
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -30,7 +30,7 @@ fun ViewGeneratedPlan(
     workoutSplit: WorkoutPlanSplit,
     excludedExerciseIds: List<Long> = emptyList(),
     customMuscleDays: List<List<Int>> = emptyList(),
-    viewModel: GeneratePlanViewModel = hiltViewModel()
+    viewModel: GeneratePlanViewModel = metroViewModel()
 ) {
     val generationState by viewModel.state.collectAsState()
     LaunchedEffect(goalChoice, expertiseLevel, workoutSplit, customMuscleDays) {

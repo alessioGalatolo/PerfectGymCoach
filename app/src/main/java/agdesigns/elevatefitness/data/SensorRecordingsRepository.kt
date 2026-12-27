@@ -2,7 +2,6 @@ package agdesigns.elevatefitness.data
 
 import android.content.Context
 import android.net.Uri
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,16 +11,18 @@ import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
 
 /**
  * Raw watch sensor recordings (developer option), one per completed set, received from the watch
  * by SensorRecordingListenerService. See the wear SensorRecorder for the format.
  */
-@Singleton
-class SensorRecordingsRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+@Inject
+@SingleIn(AppScope::class)
+class SensorRecordingsRepository(
+    private val context: Context,
 ) {
     private val dir = recordingsDir(context)
 

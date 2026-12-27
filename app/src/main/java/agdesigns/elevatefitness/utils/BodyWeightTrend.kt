@@ -1,7 +1,9 @@
 package agdesigns.elevatefitness.utils
 
 import agdesigns.elevatefitness.data.db.entity.BodyWeight
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.minusDays
 
 private const val TREND_DAYS = 30L
 
@@ -27,6 +29,6 @@ fun bodyWeightTrend(history: List<BodyWeight>): BodyWeightTrend? {
     val weights = dailyWeights(history)
     if (weights.size < 2) return null
     val monthBefore = weights.last().date.minusDays(TREND_DAYS)
-    val start = weights.indexOfLast { !it.date.isAfter(monthBefore) }.coerceAtLeast(0)
+    val start = weights.indexOfLast { it.date <= monthBefore }.coerceAtLeast(0)
     return BodyWeightTrend(weights.drop(start))
 }

@@ -2,7 +2,6 @@ package agdesigns.elevatefitness.ui.screens.plans
 
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.Repository
-import dagger.hilt.android.lifecycle.HiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +12,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 data class ProgramDays(
     val id: Long,
@@ -21,8 +23,10 @@ data class ProgramDays(
     val muscleOrdinals: Set<Int>
 )
 
-@HiltViewModel
-class CustomizePlanViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class CustomizePlanViewModel(
     private val preferences: PreferenceRepository,
     private val repository: Repository
 ) : ViewModel() {

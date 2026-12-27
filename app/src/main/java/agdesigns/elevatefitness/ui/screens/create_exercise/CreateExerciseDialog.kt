@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.create_exercise
 
+import agdesigns.elevatefitness.utils.muscleNameResource
+import agdesigns.elevatefitness.utils.difficultyResource
+import agdesigns.elevatefitness.utils.imageRes
 import androidx.annotation.DrawableRes
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
@@ -14,7 +17,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
@@ -47,6 +49,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -56,7 +59,7 @@ fun CreateExerciseDialog(
     navigator: DestinationsNavigator,
     muscleOrdinal: Int = 0,  // used for init
     filterEquipment: Equipment? = null,
-    viewModel: CreateExerciseViewModel = hiltViewModel()
+    viewModel: CreateExerciseViewModel = metroViewModel()
 ) {
     val exerciseState by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()

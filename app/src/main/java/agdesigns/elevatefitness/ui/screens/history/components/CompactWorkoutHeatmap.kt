@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import agdesigns.elevatefitness.utils.shortName
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -33,9 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.TextStyle
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.yearMonth
+import agdesigns.elevatefitness.shared.today
 
 private val CompactHeatmapTopPadding = 8.dp
 private val CompactHeatmapHeight = 56.dp
@@ -60,10 +62,10 @@ fun CompactWorkoutHeatmap(
     // all the months of the heatmap, oldest first
     val months = remember(heatmap) {
         heatmap.reversed().flatMap { year ->
-            year.months.mapIndexed { index, weeks -> YearMonth.of(year.year, index + 1) to weeks }
+            year.months.mapIndexed { index, weeks -> YearMonth(year.year, index + 1) to weeks }
         }
     }
-    val shownMonth = YearMonth.from(currentWeek ?: LocalDate.now())
+    val shownMonth = (currentWeek ?: today()).yearMonth
     val monthIndex = months.indexOfFirst { it.first == shownMonth }
     if (monthIndex == -1) return
 
@@ -99,10 +101,7 @@ fun CompactWorkoutHeatmap(
                 )
             }
             Text(
-                text = shownMonth.month.getDisplayName(
-                    TextStyle.SHORT_STANDALONE,
-                    LocalLocale.current.platformLocale
-                ) + " " + shownMonth.year,
+                text = shownMonth.month.shortName(LocalLocale.current.platformLocale) + " " + shownMonth.year,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,

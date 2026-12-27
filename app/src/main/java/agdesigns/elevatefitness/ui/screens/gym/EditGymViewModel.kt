@@ -1,22 +1,22 @@
 package agdesigns.elevatefitness.ui.screens.gym
 
-import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.GymLocator
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.shared.Equipment
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 /** Equipment with an increment, in the order they are shown. */
 val GYM_EQUIPMENT = listOf(
@@ -34,6 +34,8 @@ fun Float.toIncrementText(): String =
 fun String.toValidIncrement(): Float? =
     replace(',', '.').toFloatOrNull()?.takeIf { it > 0f }
 
+enum class EditGymMessage { LOCATION_UNAVAILABLE, LOCATION_UPDATED, LOCATION_PERMISSION_DENIED }
+
 data class EditGymState(
     val isLoaded: Boolean = false,
     val gymId: Long = 0L,
@@ -46,7 +48,7 @@ data class EditGymState(
     val longitude: Double? = null,
     val isLocating: Boolean = false,
     val imperialSystem: Boolean = false,
-    @param:StringRes val messageResId: Int? = null,
+    val message: EditGymMessage? = null,
 ) {
     val isNew: Boolean get() = gymId == 0L
     val hasLocation: Boolean get() = latitude != null && longitude != null
@@ -69,8 +71,10 @@ sealed class EditGymEvent {
     data object MessageShown : EditGymEvent()
 }
 
-@HiltViewModel
-class EditGymViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class EditGymViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val gymLocator: GymLocator,
@@ -122,13 +126,13 @@ class EditGymViewModel @Inject constructor(
                     val location = gymLocator.getCurrentLocation()
                     _state.update {
                         if (location == null)
-                            it.copy(isLocating = false, messageResId = R.string.location_unavailable)
+                            it.copy(isLocating = false, message = EditGymMessage.LOCATION_UNAVAILABLE)
                         else
                             it.copy(
                                 isLocating = false,
                                 latitude = location.latitude,
                                 longitude = location.longitude,
-                                messageResId = R.string.gym_location_updated
+                                message = EditGymMessage.LOCATION_UPDATED
                             )
                     }
                 }
@@ -138,9 +142,9 @@ class EditGymViewModel @Inject constructor(
                 it.copy(latitude = event.latitude, longitude = event.longitude)
             }
             is EditGymEvent.LocationPermissionDenied -> _state.update {
-                it.copy(messageResId = R.string.location_permission_denied)
+                it.copy(message = EditGymMessage.LOCATION_PERMISSION_DENIED)
             }
-            is EditGymEvent.MessageShown -> _state.update { it.copy(messageResId = null) }
+            is EditGymEvent.MessageShown -> _state.update { it.copy(message = null) }
         }
     }
 

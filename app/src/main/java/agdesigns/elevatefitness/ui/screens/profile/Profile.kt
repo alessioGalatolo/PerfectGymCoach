@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.formatFullMonthYear
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -11,7 +12,6 @@ import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ProfileDestination
 import agdesigns.elevatefitness.ui.navigation.ProfilePageDestination
 import agdesigns.elevatefitness.utils.bodyWeightTrend
-import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
@@ -33,15 +33,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import java.time.LocalDate
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.SharedFlow
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlin.time.Clock
+import agdesigns.elevatefitness.shared.yearsUntil
 
 /**
  * The view model of the "You" tab and its pages. It belongs to the activity: exports and restores
@@ -49,7 +46,7 @@ import kotlinx.coroutines.flow.SharedFlow
  */
 @Composable
 internal fun sharedProfileViewModel(): ProfileViewModel =
-    hiltViewModel(viewModelStoreOwner = LocalActivity.current as ComponentActivity)
+    metroViewModel(viewModelStoreOwner = LocalActivity.current as ComponentActivity)
 
 /** The "You" tab: a summary of the user and the list of the pages with everything else */
 @Composable
@@ -189,7 +186,7 @@ private fun ProfileHeader(
                     )
                     state.milestones?.let {
                         Text(
-                            text = stringResource(R.string.training_since, monthAndYear(it.firstWorkout)),
+                            text = stringResource(R.string.training_since, it.firstWorkout.formatFullMonthYear()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -249,16 +246,9 @@ private fun WeightTrendRow(state: ProfileState, onClick: () -> Unit) {
     }
 }
 
-private fun monthAndYear(date: LocalDate): String {
-    val locale = Locale.getDefault()
-    return date.format(
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), locale)
-    )
-}
-
 @Composable
 private fun profileSummary(state: ProfileState): String {
-    val age = ChronoUnit.YEARS.between(state.userBirthday, ZonedDateTime.now()).toInt()
+    val age = state.userBirthday.yearsUntil(Clock.System.now())
     val ageText = pluralStringResource(R.plurals.i_years, age, age)
     if (state.height <= 0f) return ageText
     val inches = state.height / 2.54f

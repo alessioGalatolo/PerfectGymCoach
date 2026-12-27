@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.displayRes
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Theme
 import agdesigns.elevatefitness.shared.R as sharedR

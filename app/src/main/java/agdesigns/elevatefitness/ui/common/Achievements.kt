@@ -1,12 +1,15 @@
 package agdesigns.elevatefitness.ui.common
 
+import agdesigns.elevatefitness.utils.formatNumber
+import agdesigns.elevatefitness.utils.formatDuration
+import agdesigns.elevatefitness.utils.titleResource
+import agdesigns.elevatefitness.utils.icon
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.AchievementType
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
 import agdesigns.elevatefitness.shared.maybeKgToLb
-import android.text.format.DateUtils
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -40,7 +43,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -106,8 +108,7 @@ private val ROW_SLIDE_DISTANCE = 24.dp
 
 @Composable
 internal fun formatWeight(kg: Double, useImperialSystem: Boolean, fractionDigits: Int = 1): String {
-    val value = NumberFormat.getNumberInstance().apply { maximumFractionDigits = fractionDigits }
-        .format(maybeKgToLb(kg, useImperialSystem))
+    val value = formatNumber(maybeKgToLb(kg, useImperialSystem), maxDecimals = fractionDigits)
     return "$value ${stringResource(if (useImperialSystem) R.string.lb else R.string.kg)}"
 }
 
@@ -134,7 +135,7 @@ fun achievementValueText(achievement: WorkoutAchievementAndInfo, useImperialSyst
         AchievementType.WORKOUT_VOLUME,
         AchievementType.PROGRAM_VOLUME -> formatWeight(value, useImperialSystem, fractionDigits = 0)
         AchievementType.REP_RECORD -> repsText(value.toInt(), achievement.secondaryValue, useImperialSystem)
-        AchievementType.LONGEST_DURATION -> DateUtils.formatElapsedTime(value.toLong())
+        AchievementType.LONGEST_DURATION -> formatDuration(value.toLong())
         AchievementType.WORKOUT_COUNT ->
             pluralStringResource(R.plurals.achievement_workouts_completed, value.toInt(), value.toInt())
         AchievementType.LIFETIME_VOLUME ->
@@ -155,7 +156,7 @@ fun achievementPreviousText(achievement: WorkoutAchievementAndInfo, useImperialS
         AchievementType.WORKOUT_VOLUME,
         AchievementType.PROGRAM_VOLUME -> formatWeight(previous, useImperialSystem, fractionDigits = 0)
         AchievementType.REP_RECORD -> pluralStringResource(R.plurals.achievement_reps, previous.toInt(), previous.toInt())
-        AchievementType.LONGEST_DURATION -> DateUtils.formatElapsedTime(previous.toLong())
+        AchievementType.LONGEST_DURATION -> formatDuration(previous.toLong())
         AchievementType.LONGEST_STREAK ->
             pluralStringResource(R.plurals.achievement_weeks_in_a_row, previous.toInt(), previous.toInt())
         AchievementType.WORKOUT_COUNT, AchievementType.LIFETIME_VOLUME -> null

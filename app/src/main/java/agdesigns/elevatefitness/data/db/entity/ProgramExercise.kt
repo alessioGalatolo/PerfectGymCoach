@@ -1,6 +1,5 @@
 package agdesigns.elevatefitness.data.db.entity
 
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -10,9 +9,7 @@ import androidx.room.ForeignKey.Companion.CASCADE
 import androidx.room.Index
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
-import kotlinx.parcelize.Parcelize
 
-@Parcelize
 @Entity(
     foreignKeys = [
         ForeignKey(
@@ -55,30 +52,23 @@ data class ProgramExercise (
     @ColumnInfo(defaultValue = "0")
     val overriddenDurationBased: Boolean,
     val setTypes: List<SetType>? = null
-) : Parcelable {
-    val variationResource: Int
-        get() = getVariation(variationResKey)
-}
+)
 
-@Parcelize
 data class ProgramExerciseReorder (
     val programExerciseId: Long,
     val orderInProgram: Int,
-) : Parcelable
+)
 
-@Parcelize
 data class UpdateExerciseSuperset(
     val programExerciseId: Long,
     val supersetExercise: Long?,
-) : Parcelable
+)
 
-@Parcelize
 data class UpdateProgramExerciseSetTypes(
     val programExerciseId: Long,
     val setTypes: List<SetType>,
-) : Parcelable
+)
 
-@Parcelize
 data class ProgramExerciseAndInfo (
     @PrimaryKey(autoGenerate = true) val programExerciseId: Long = 0L,
     val extProgramId: Long,
@@ -102,16 +92,7 @@ data class ProgramExerciseAndInfo (
     val setTypes: List<SetType>? = null,
     val wearRepTrackable: Exercise.WearRepTrackable,
     val firstPhase: Exercise.FirstPhase
-) : Parcelable {
-    val nameResource: Int
-        get() = getNameDescriptionResource(nameResKey)
-    val descriptionResource: Int
-        get() = getNameDescriptionResource(descriptionResKey)
-    val variationResource: Int
-        get() = getVariation(variationResKey)
-    val imageResource: Int
-        get() = getImageResource(imageResKey)
-}
+)
 
 data class ProgramExerciseWithExercise(
     @Embedded val programExercise: ProgramExercise,

@@ -11,14 +11,13 @@ import agdesigns.elevatefitness.shared.grpc.WorkoutWearServiceGrpcKt
 import agdesigns.elevatefitness.shared.urgentProtoDataStore
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.core.net.toUri
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
 import com.google.protobuf.Empty
-import dagger.hilt.android.qualifiers.ApplicationContext
 import io.grpc.StatusException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -32,15 +31,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
 
 @OptIn(ExperimentalHorologistApi::class)
-@Singleton
+@Inject
+@SingleIn(AppScope::class)
 class PhoneWorkoutRepository(
     private val registry: WearDataLayerRegistry,
     private val phoneToWatchService: WorkoutWearServiceGrpcKt.WorkoutWearServiceCoroutineStub,
     private val datalayerHelper: PhoneDataLayerAppHelper,
-    @ApplicationContext private val context: Context
+    private val context: Context
 ) {
     private val secondaryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

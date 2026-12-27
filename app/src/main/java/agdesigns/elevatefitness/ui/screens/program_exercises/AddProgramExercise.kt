@@ -18,10 +18,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseReorder
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExercisesByMuscleDestination
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
@@ -30,7 +29,7 @@ import agdesigns.elevatefitness.ui.common.sharedContentEnabled
 import agdesigns.elevatefitness.utils.isMultiPaneLayout
 import agdesigns.elevatefitness.ui.screens.program_exercises.components.PermanentModificationsCard
 import agdesigns.elevatefitness.ui.screens.program_exercises.components.ProgramExerciseCard
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
@@ -48,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -58,7 +58,7 @@ fun SharedTransitionScope.AddProgramExercise(
     navigator: DestinationsNavigator,
     programName: String,
     programId: Long,
-    viewModel: ProgramExercisesViewModel = hiltViewModel()
+    viewModel: ProgramExercisesViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     LaunchedEffect(programId) {

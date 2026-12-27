@@ -6,8 +6,8 @@ import agdesigns.elevatefitness.utils.StreakWorkout
 import agdesigns.elevatefitness.utils.calculateWeeklyStreaks
 import agdesigns.elevatefitness.utils.computeAchievements
 import kotlinx.coroutines.flow.first
-import java.time.temporal.WeekFields
-import java.util.Locale
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.firstDayOfWeek
 
 private suspend fun WorkoutDatabase.longestStreakCalculator(): (List<WorkoutRecord>, WorkoutRecord, Long?) -> Int {
     val planPrograms = workoutPlanDao.getPlanMapPrograms().first()
@@ -15,7 +15,7 @@ private suspend fun WorkoutDatabase.longestStreakCalculator(): (List<WorkoutReco
         programs.map { it.programId to plan.planId }
     }.toMap()
     val planSizes = planPrograms.entries.associate { it.key.planId to it.value.size }
-    val firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+    val firstDayOfWeek = firstDayOfWeek()
     // longest streak as of the day of [workout]
     return { workouts, workout, currentPlanId ->
         calculateWeeklyStreaks(
@@ -61,7 +61,7 @@ suspend fun WorkoutDatabase.computeWorkoutAchievements(workoutId: Long, currentP
     val workout = workoutRecordDao.getRecord(workoutId).first() ?: return
     val startDate = workout.startDate ?: return
     val previousWorkouts = workoutRecordDao.getRecords().first().finished().filter {
-        it.workoutId != workoutId && it.startDate!!.isBefore(startDate)
+        it.workoutId != workoutId && it.startDate!! < startDate
     }
     val previousWorkoutIds = previousWorkouts.map { it.workoutId }.toSet()
     val records = exerciseRecordDao.getRecordsWithEquipment(

@@ -12,39 +12,31 @@ import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.grpc.GrpcExtensions.grpcClient
 import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
-import javax.inject.Singleton
 
-@Module
-@InstallIn(SingletonComponent::class)
+/** Communication with the watch. */
+@ContributesTo(AppScope::class)
 @OptIn(ExperimentalHorologistApi::class)
-object DatalayerModule {
+interface DataLayerBindings {
 
-//    @Singleton
-//    @Provides
-//    fun providesCoroutineScope(): CoroutineScope {
-//        return CoroutineScope(SupervisorJob() + Dispatchers.Default)
-//    }
-
-    @Singleton
     @Provides
+    @SingleIn(AppScope::class)
     fun phoneDataLayerAppHelper(
-        @ApplicationContext applicationContext: Context,
+        applicationContext: Context,
         wearDataLayerRegistry: WearDataLayerRegistry,
-    ) = PhoneDataLayerAppHelper(
+    ): PhoneDataLayerAppHelper = PhoneDataLayerAppHelper(
         context = applicationContext,
         registry = wearDataLayerRegistry,
     )
 
-    @Singleton
     @Provides
+    @SingleIn(AppScope::class)
     fun wearDataLayerRegistry(
-        @ApplicationContext applicationContext: Context,
+        applicationContext: Context,
         coroutineScope: CoroutineScope,
     ): WearDataLayerRegistry = WearDataLayerRegistry.fromContext(
         application = applicationContext,
@@ -59,8 +51,8 @@ object DatalayerModule {
         registerSerializer(WidgetDataSerializer)
     }
 
-    @Singleton
     @Provides
+    @SingleIn(AppScope::class)
     fun wearWorkoutService(
         wearDataLayerRegistry: WearDataLayerRegistry,
         coroutineScope: CoroutineScope,
@@ -73,8 +65,8 @@ object DatalayerModule {
         }
 
 
-    @Singleton
     @Provides
+    @SingleIn(AppScope::class)
     fun wearInfoService(
         wearDataLayerRegistry: WearDataLayerRegistry,
         coroutineScope: CoroutineScope,

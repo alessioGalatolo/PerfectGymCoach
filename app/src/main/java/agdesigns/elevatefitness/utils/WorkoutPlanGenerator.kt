@@ -16,14 +16,13 @@ import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.data.db.entity.getGeneratedPlanName
 import agdesigns.elevatefitness.data.db.entity.getGeneratedProgramName
 import agdesigns.elevatefitness.data.db.entity.getPlanGoal
-import android.util.Log
 import agdesigns.elevatefitness.shared.Equipment
 import kotlinx.coroutines.flow.first
-import java.time.ZonedDateTime
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
+import kotlin.time.Clock
 
 
 // Extension function for Collection
@@ -206,8 +205,8 @@ suspend fun generatePlan(
     customMuscleDays: List<List<Muscle>> = emptyList()
 ): Long {
     // TODO: add set types
-    val now = ZonedDateTime.now()
-    val seededRandom = Random(now.toInstant().toEpochMilli())
+    val now = Clock.System.now()
+    val seededRandom = Random(now.toEpochMilliseconds())
 
     // ---------- Resolve split & difficulty ----------
     val resolvedDifficulty = resolveDifficulty(expertiseLevel)

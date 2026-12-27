@@ -1,8 +1,10 @@
 package agdesigns.elevatefitness.utils
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.DayOfWeek
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.plusWeeks
+import agdesigns.elevatefitness.shared.previousOrSame
 
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 data class StreakWorkout(
     val date: LocalDate,
@@ -25,10 +27,10 @@ fun calculateWeeklyStreaks(
     planSizes: Map<Long, Int>,
     currentPlanId: Long?,
     firstDayOfWeek: DayOfWeek,
-    today: LocalDate = LocalDate.now()
+    today: LocalDate = today()
 ): Streaks {
     if (workouts.isEmpty()) return Streaks(0, 0)
-    fun weekStartOf(date: LocalDate) = date.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
+    fun weekStartOf(date: LocalDate) = date.previousOrSame(firstDayOfWeek)
 
     val workoutsByWeek = workouts.groupBy { weekStartOf(it.date) }
     val currentWeek = weekStartOf(today)
@@ -37,7 +39,7 @@ fun calculateWeeklyStreaks(
     var activePlan: Long? = null
     var current = 0
     var longest = 0
-    while (!week.isAfter(currentWeek)) {
+    while (week <= currentWeek) {
         val weekWorkouts = workoutsByWeek[week].orEmpty()
         weekWorkouts.mapNotNull { it.planId }
             .groupingBy { it }.eachCount()

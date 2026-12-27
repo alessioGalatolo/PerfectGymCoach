@@ -1,6 +1,5 @@
 package agdesigns.elevatefitness.data.db.entity
 
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -10,9 +9,7 @@ import androidx.room.Index
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.grpc.Workout
-import kotlinx.parcelize.Parcelize
 
-@Parcelize
 @Entity(
     foreignKeys = [
         ForeignKey(
@@ -78,15 +75,7 @@ data class WorkoutExercise (
     val wearRepTrackable: Exercise.WearRepTrackable = Exercise.WearRepTrackable.NOT_TRACKABLE,
     @ColumnInfo(defaultValue = "AGAINST_GRAVITY")
     val firstPhase: Exercise.FirstPhase = Exercise.FirstPhase.AGAINST_GRAVITY,
-) : Parcelable {
-    val nameResource: Int
-        get() = getNameDescriptionResource(nameResKey)
-    val descriptionResource: Int
-        get() = getNameDescriptionResource(descriptionResKey)
-    val variationResource: Int
-        get() = getVariation(variationResKey)
-    val imageResource: Int
-        get() = getImageResource(imageResKey)
+) {
 
     fun toProto(): Workout.Exercise {
         return Workout.Exercise.newBuilder()
@@ -109,21 +98,18 @@ data class WorkoutExercise (
     }
 }
 
-@Parcelize
 data class WorkoutExerciseReorder(
     val workoutExerciseId: Long,
     val orderInProgram: Int
-): Parcelable
+)
 
-@Parcelize
 data class WorkoutExerciseUpdateSets(
     val workoutExerciseId: Long,
     val reps: List<Int>,
     val rest: List<Int>
-): Parcelable
+)
 
-@Parcelize
 data class WorkoutExerciseUpdateSetTypes(
     val workoutExerciseId: Long,
     val setTypes: List<SetType>
-): Parcelable
+)

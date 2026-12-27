@@ -3,14 +3,11 @@ package agdesigns.elevatefitness.service
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import agdesigns.elevatefitness.di.appGraph
 
-@AndroidEntryPoint
 class WorkoutForegroundService: Service() {
 
-    @Inject
-    lateinit var notificationService: NotificationService
+    private val notificationService: NotificationService by lazy { appGraph.notificationService }
 
     private var isServiceRunning = false
 

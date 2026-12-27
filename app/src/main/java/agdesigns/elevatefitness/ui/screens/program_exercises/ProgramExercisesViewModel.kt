@@ -10,8 +10,7 @@ import agdesigns.elevatefitness.data.db.entity.ProgramExerciseReorder
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseSuperset
 import agdesigns.elevatefitness.data.db.entity.WorkoutExercise
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
-import android.util.Log
-import dagger.hilt.android.lifecycle.HiltViewModel
+import agdesigns.elevatefitness.utils.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 data class ProgramExercisesState(
     val programId: Long = -1L,
@@ -54,8 +56,10 @@ sealed class ProgramExercisesEvent{
 
 }
 
-@HiltViewModel
-class ProgramExercisesViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ProgramExercisesViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
 ): ViewModel() {

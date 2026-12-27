@@ -1,6 +1,5 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
-import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.AutoBackupInterval
 import agdesigns.elevatefitness.data.AutoBackupRepository
 import agdesigns.elevatefitness.data.AutoBackupStatus
@@ -26,11 +25,10 @@ import agdesigns.elevatefitness.data.db.entity.Sex
 import agdesigns.elevatefitness.data.db.entity.Theme
 import android.os.Build
 import android.net.Uri
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
 import com.google.protobuf.Empty
-import dagger.hilt.android.lifecycle.HiltViewModel
 import io.grpc.StatusException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,13 +36,27 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.ZonedDateTime
-import javax.inject.Inject
 import kotlin.math.pow
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** Results of backups and exports to tell the user about. */
+enum class BackupOutcome {
+    BACKUP_SUCCESS,
+    BACKUP_ERROR,
+    RESTORE_SUCCESS,
+    RESTORE_ERROR,
+    SENSOR_RECORDINGS_EXPORT_SUCCESS,
+    SENSOR_RECORDINGS_EXPORT_ERROR,
+}
 
 data class ProfileState(
     val weight: Float = 0f,
-    val userBirthday: ZonedDateTime = ZonedDateTime.now(),
+    val userBirthday: Instant = Clock.System.now(),
     val height: Float = 0f,
     val sex: Sex = Sex.OTHER,
     val theme: Theme = Theme.SYSTEM,
@@ -58,7 +70,7 @@ data class ProfileState(
     val language: String? = null,
     val isBackupLoading: Boolean = false,
     val isPreferencesBackupLoading: Boolean = false,
-    val backupOutcomeResId: Int? = null,
+    val backupOutcome: BackupOutcome? = null,
     // a backup of the db was restored, the app must restart to use it
     val databaseRestored: Boolean = false,
     val lockHorizontalScroll: Boolean = false,
@@ -95,7 +107,7 @@ data class ProfileState(
     val weightHistory: List<BodyWeight> = emptyList(),
     // null if there are no workouts yet
     val milestones: Milestones? = null,
-    val lastBackup: ZonedDateTime? = null,
+    val lastBackup: Instant? = null,
     // null if automatic backups are off
     val autoBackup: AutoBackupStatus? = null,
     val isAutoBackupLoading: Boolean = false,
@@ -128,7 +140,7 @@ sealed class ProfileEvent{
 
     data class DeleteWeight(val bodyWeightId: Long): ProfileEvent()
 
-    data class UpdateBirthday(val newBirthday: ZonedDateTime): ProfileEvent()
+    data class UpdateBirthday(val newBirthday: Instant): ProfileEvent()
 
     data class UpdateHeight(val newHeight: Float): ProfileEvent()
 
@@ -220,8 +232,10 @@ sealed class ProfileEvent{
 }
 
 @OptIn(ExperimentalHorologistApi::class)
-@HiltViewModel
-class ProfileViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ProfileViewModel(
     private val backupRepository: BackupRepository,
     private val autoBackupRepository: AutoBackupRepository,
     private val repository: Repository,
@@ -300,7 +314,7 @@ class ProfileViewModel @Inject constructor(
                         height = values[1] as Float,
                         sex = values[2] as Sex,
                         name = values[3] as String,
-                        userBirthday = values[4] as ZonedDateTime,
+                        userBirthday = values[4] as Instant,
                         imperialSystem = values[5] as Boolean,
                         theme = values[6] as Theme,
                         incrementBodyweight = values[7] as Float,
@@ -497,11 +511,11 @@ class ProfileViewModel @Inject constructor(
                     _state.update { it.copy(isBackupLoading = true) }
                     val r = backupRepository.backupDb(event.fileUri)
                         .onSuccess {
-                            preferences.setLastBackup(ZonedDateTime.now())
+                            preferences.setLastBackup(Clock.System.now())
                             _state.update {
                                 it.copy(
                                     isBackupLoading = false,
-                                    backupOutcomeResId = R.string.backup_success
+                                    backupOutcome = BackupOutcome.BACKUP_SUCCESS
                                 )
                             }
                         }
@@ -509,7 +523,7 @@ class ProfileViewModel @Inject constructor(
                             _state.update {
                                 it.copy(
                                     isBackupLoading = false,
-                                    backupOutcomeResId = R.string.backup_error
+                                    backupOutcome = BackupOutcome.BACKUP_ERROR
                                 )
                             }
                         }
@@ -532,7 +546,7 @@ class ProfileViewModel @Inject constructor(
                             _state.update {
                                 it.copy(
                                     isBackupLoading = false,
-                                    backupOutcomeResId = R.string.restore_error
+                                    backupOutcome = BackupOutcome.RESTORE_ERROR
                                 )
                             }
                         }
@@ -546,8 +560,8 @@ class ProfileViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isAutoBackupLoading = false,
-                            backupOutcomeResId = if (result.isSuccess) R.string.backup_success
-                                else R.string.backup_error
+                            backupOutcome = if (result.isSuccess) BackupOutcome.BACKUP_SUCCESS
+                                else BackupOutcome.BACKUP_ERROR
                         )
                     }
                 }
@@ -570,7 +584,7 @@ class ProfileViewModel @Inject constructor(
                         .onSuccess {
                             _state.update {
                                 it.copy(
-                                    backupOutcomeResId = R.string.backup_success,
+                                    backupOutcome = BackupOutcome.BACKUP_SUCCESS,
                                     isPreferencesBackupLoading = false
                                 )
                             }
@@ -578,7 +592,7 @@ class ProfileViewModel @Inject constructor(
                         .onFailure {
                             _state.update {
                                 it.copy(
-                                    backupOutcomeResId = R.string.backup_error,
+                                    backupOutcome = BackupOutcome.BACKUP_ERROR,
                                     isPreferencesBackupLoading = false
                                 )
                             }
@@ -593,7 +607,7 @@ class ProfileViewModel @Inject constructor(
                             .onSuccess {
                                 _state.update {
                                     it.copy(
-                                        backupOutcomeResId = R.string.restore_success,
+                                        backupOutcome = BackupOutcome.RESTORE_SUCCESS,
                                         isPreferencesBackupLoading = false
                                     )
                                 }
@@ -601,7 +615,7 @@ class ProfileViewModel @Inject constructor(
                             .onFailure {
                                 _state.update {
                                     it.copy(
-                                        backupOutcomeResId = R.string.restore_error,
+                                        backupOutcome = BackupOutcome.RESTORE_ERROR,
                                         isPreferencesBackupLoading = false
                                     )
                                 }
@@ -670,10 +684,10 @@ class ProfileViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isSensorRecordingsExportLoading = false,
-                            backupOutcomeResId = if (result.isSuccess)
-                                R.string.sensor_recordings_export_success
+                            backupOutcome = if (result.isSuccess)
+                                BackupOutcome.SENSOR_RECORDINGS_EXPORT_SUCCESS
                             else
-                                R.string.sensor_recordings_export_error
+                                BackupOutcome.SENSOR_RECORDINGS_EXPORT_ERROR
                         )
                     }
                 }
@@ -697,7 +711,7 @@ class ProfileViewModel @Inject constructor(
                 backupRepository.restartApp()
             }
             is ProfileEvent.ResetOutcomeMessage -> {
-                _state.update { it.copy(backupOutcomeResId = null) }
+                _state.update { it.copy(backupOutcome = null) }
             }
             is ProfileEvent.RefreshHealthConnectStatus -> {
                 viewModelScope.launch {

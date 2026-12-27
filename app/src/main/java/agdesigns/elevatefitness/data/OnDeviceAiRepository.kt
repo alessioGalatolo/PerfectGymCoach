@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.data
 
+import agdesigns.elevatefitness.utils.nameResource
+import agdesigns.elevatefitness.utils.descriptionResource
+import agdesigns.elevatefitness.utils.variationResource
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.AchievementType
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
@@ -7,7 +10,7 @@ import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.data.db.entity.getPlanGoal
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.data.db.entity.getProgramMuscleKeys
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
@@ -32,7 +35,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
@@ -43,7 +46,6 @@ import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.SystemInstruction
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -60,13 +62,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.text.NumberFormat
-import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import kotlin.time.Clock
+import kotlin.time.Instant
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.minusDays
+import agdesigns.elevatefitness.shared.minusWeeks
+import kotlinx.datetime.daysUntil
 
 enum class OnDeviceAiStatus {
     UNKNOWN,
@@ -85,12 +92,13 @@ enum class OnDeviceAiStatus {
  * It writes a summary and guidelines for newly generated workout plans, and a recap of each
  * finished workout.
  */
-@Singleton
-class OnDeviceAiRepository @Inject constructor(
+@Inject
+@SingleIn(AppScope::class)
+class OnDeviceAiRepository(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val appScope: CoroutineScope,
-    @param:ApplicationContext private val context: Context
+    private val context: Context
 ) {
     private val model: GenerativeModel by lazy { Generation.getClient() }
 
@@ -305,7 +313,7 @@ class OnDeviceAiRepository @Inject constructor(
         }
     }
 
-    private fun isRecent(date: ZonedDateTime) = date.isAfter(ZonedDateTime.now().minusDays(RECENT_DAYS))
+    private fun isRecent(date: Instant) = date > Clock.System.now().minusDays(RECENT_DAYS)
 
     /** Adds [id] to the set, false if it was already there (that summary is being written). */
     private fun MutableStateFlow<Set<Long>>.tryAdd(id: Long): Boolean {
@@ -489,12 +497,12 @@ class OnDeviceAiRepository @Inject constructor(
         val unit = if (imperial) "lb" else "kg"
         fun weight(kg: Number) = "${numbers.format(maybeKgToLb(kg.toDouble(), imperial))} $unit"
         fun volume(kg: Number) = "${numbers.format(maybeKgToLb(kg.toDouble(), imperial).roundToLong())} $unit"
-        fun daysBefore(date: ZonedDateTime) =
-            ChronoUnit.DAYS.between(date.toLocalDate(), startDate.toLocalDate())
+        fun daysBefore(date: Instant) =
+            date.toLocalDate().daysUntil(startDate.toLocalDate()).toLong()
 
         // all finished workouts done before this one
         val previousWorkouts = repository.getWorkoutHistory().first()
-            .filter { it.isFinished && it.startDate?.isBefore(startDate) == true && it.workoutId != record.workoutId }
+            .filter { it.isFinished && it.startDate != null && it.startDate < startDate && it.workoutId != record.workoutId }
             .sortedBy { it.startDate }
         val previousWorkoutIds = previousWorkouts.map { it.workoutId }.toSet()
 
@@ -546,10 +554,10 @@ class OnDeviceAiRepository @Inject constructor(
             lastVolume = previousInProgram.lastOrNull()?.volume,
             lastDaysAgo = previousInProgram.lastOrNull()?.let { daysBefore(it.startDate!!) },
             daysSincePreviousWorkout = previousWorkouts.lastOrNull()?.let { daysBefore(it.startDate!!) },
-            workoutsLastFourWeeks = previousWorkouts.count { !it.startDate!!.isBefore(fourWeeksAgo) } + 1,
+            workoutsLastFourWeeks = previousWorkouts.count { it.startDate!! >= fourWeeksAgo } + 1,
             workoutsFourWeeksBefore = previousWorkouts
-                .count { it.startDate!!.isBefore(fourWeeksAgo) && !it.startDate.isBefore(eightWeeksAgo) }
-                .takeIf { previousWorkouts.firstOrNull()?.startDate?.isBefore(eightWeeksAgo) == true }
+                .count { it.startDate!! < fourWeeksAgo && it.startDate >= eightWeeksAgo }
+                .takeIf { previousWorkouts.firstOrNull()?.startDate?.let { it < eightWeeksAgo } == true }
         )
         return workoutRecapPrompt(
             workout, languageName(locale), preferences.getOnDeviceAiPersonality().first(), ::weight, ::volume

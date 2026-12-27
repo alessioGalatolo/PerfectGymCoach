@@ -150,7 +150,7 @@ class MigrationTest {
             val workout = db.workoutRecordDao.getRecord(1).first()
             assertNotNull(workout)
             assertEquals(3600L, workout!!.durationSeconds)
-            assertEquals(date, workout.startDate!!.toInstant().toEpochMilli())
+            assertEquals(date, workout.startDate!!.toEpochMilliseconds())
 
             val record = db.exerciseRecordDao.getAll().single()
             assertEquals(listOf(10, 8), record.reps)

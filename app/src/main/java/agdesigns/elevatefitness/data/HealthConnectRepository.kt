@@ -5,10 +5,10 @@ import agdesigns.elevatefitness.data.db.WorkoutDatabase
 import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.utils.totalLoad
 import android.content.Context
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -22,22 +22,31 @@ import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.ZonedDateTime
 import java.time.Duration
-import java.time.Instant
-import javax.inject.Inject
-import javax.inject.Singleton
+import java.time.Instant as JavaInstant
 import kotlin.math.max
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+import kotlin.time.toKotlinInstant
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.truncatedToSeconds
 
-@Singleton
-class HealthConnectRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+private fun zoneOffsetAt(time: JavaInstant): ZoneOffset = ZoneId.systemDefault().rules.getOffset(time)
+
+@Inject
+@SingleIn(AppScope::class)
+class HealthConnectRepository(
+    private val context: Context,
     private val preferences: PreferenceRepository,
     private val db: WorkoutDatabase
 ) {
@@ -125,9 +134,9 @@ class HealthConnectRepository @Inject constructor(
             return Result.failure(IllegalStateException("Workout has no duration"))
         }
         Log.d("HealthConnectRepository", "Writing workout to Health Connect")
-        val startTime = workoutRecord.startDate.toInstant()
+        val startTime = workoutRecord.startDate.toJavaInstant()
         val endTime = startTime.plusSeconds(workoutRecord.durationSeconds)
-        val zoneOffset = workoutRecord.startDate.offset
+        val zoneOffset = zoneOffsetAt(startTime)
         return try {
             // the client id makes Health Connect replace the record if it is exported again. Ids of
             // workouts are not unique across installs, their start is
@@ -207,17 +216,17 @@ class HealthConnectRepository @Inject constructor(
      * always satisfies Health Connect's validation (no overlaps, within the session).
      */
     private fun buildSegments(
-        sessionStart: Instant,
-        sessionEnd: Instant,
+        sessionStart: JavaInstant,
+        sessionEnd: JavaInstant,
         exerciseRecords: List<ExerciseRecordAndInfo>
     ): List<ExerciseSegment> = buildList {
         val records = exerciseRecords
             .filter { it.reps.isNotEmpty() }
             .sortedBy { it.date }
         records.forEachIndexed { i, record ->
-            val exStart = maxOf(record.date.toInstant(), sessionStart)
+            val exStart = maxOf(record.date.toJavaInstant(), sessionStart)
             val exEnd = minOf(
-                records.getOrNull(i + 1)?.date?.toInstant() ?: sessionEnd,
+                records.getOrNull(i + 1)?.date?.toJavaInstant() ?: sessionEnd,
                 sessionEnd
             )
             val millisPerSet = Duration.between(exStart, exEnd).toMillis() / record.reps.size
@@ -258,7 +267,7 @@ class HealthConnectRepository @Inject constructor(
                 do {
                     val response = healthConnectClient.readRecords(
                         ReadRecordsRequest<WeightRecord>(
-                            TimeRangeFilter.before(Instant.now()),
+                            TimeRangeFilter.before(JavaInstant.now()),
                             pageToken = pageToken
                         )
                     )
@@ -276,7 +285,7 @@ class HealthConnectRepository @Inject constructor(
      * Saves a weight (in kg) the user entered at [time], if weight sync is on. Pass the same time
      * stored with the weight, so that reading it back is not taken for a newer weight.
      */
-    suspend fun writeWeight(weight: Double, time: ZonedDateTime): Result<Unit> {
+    suspend fun writeWeight(weight: Double, time: Instant): Result<Unit> {
         if (!preferences.getHealthConnectWeightSync().first()) return Result.success(Unit)
         if (HealthConnectStatus.WRITE_WEIGHT !in grantedPermissions()) return Result.success(Unit)
         if (!weight.isFinite() || weight <= 0.0) {
@@ -286,8 +295,8 @@ class HealthConnectRepository @Inject constructor(
             healthConnectClient.insertRecords(
                 listOf(
                     WeightRecord(
-                        time = time.toInstant(),
-                        zoneOffset = time.offset,
+                        time = time.toJavaInstant(),
+                        zoneOffset = zoneOffsetAt(time.toJavaInstant()),
                         // Health Connect only accepts up to 1000 kg
                         weight = Mass.kilograms(weight.coerceAtMost(1000.0)),
                         metadata = HealthMetadata.manualEntry()
@@ -305,13 +314,13 @@ class HealthConnectRepository @Inject constructor(
     suspend fun updateUserWeight(weight: Float) {
         startWeightHistory()
         // seconds, as stored in the preferences
-        val now = ZonedDateTime.now().withNano(0)
+        val now = Clock.System.now().truncatedToSeconds()
         setCurrentWeight(weight, now)
         db.bodyWeightDao.insert(BodyWeight(date = now, weight = weight))
         writeWeight(weight.toDouble(), now)
     }
 
-    private suspend fun setCurrentWeight(weight: Float, date: ZonedDateTime) {
+    private suspend fun setCurrentWeight(weight: Float, date: Instant) {
         preferences.setUserWeight(weight)
         preferences.setWeightRecordDate(date)
     }
@@ -321,7 +330,7 @@ class HealthConnectRepository @Inject constructor(
         if (db.bodyWeightDao.count() > 0) return
         val date = preferences.getWeightRecordDate().first()
         // the date when the weight was never set
-        if (date.year <= 2000) return
+        if (date.toLocalDate().year <= 2000) return
         db.bodyWeightDao.insertNew(
             listOf(BodyWeight(date = date, weight = preferences.getUserWeight().first()))
         )
@@ -346,14 +355,14 @@ class HealthConnectRepository @Inject constructor(
         val weights = readWeights() ?: return@withLock null
         val added = db.bodyWeightDao.insertNew(weights.map {
             BodyWeight(
-                date = ZonedDateTime.ofInstant(it.time, it.zoneOffset ?: ZoneOffset.UTC),
+                date = it.time.toKotlinInstant(),
                 weight = it.weight.inKilograms.toFloat()
             )
         }).count { it != -1L }
         // not from the weights just read: the user may have deleted the latest one
         val latest = db.bodyWeightDao.getLatest() ?: return@withLock added
         // the stored date has no fraction of a second
-        if (latest.date.withNano(0).isAfter(preferences.getWeightRecordDate().first())) {
+        if (latest.date.truncatedToSeconds() > preferences.getWeightRecordDate().first()) {
             Log.d("HealthConnectRepository", "importNewerWeight: new weight")
             setCurrentWeight(latest.weight, latest.date)
         }

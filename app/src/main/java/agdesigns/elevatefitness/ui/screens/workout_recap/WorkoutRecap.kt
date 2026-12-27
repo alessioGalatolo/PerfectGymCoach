@@ -1,8 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.utils.formatDuration
+import agdesigns.elevatefitness.utils.formatDayMonth
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
-import android.text.format.DateUtils
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +21,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import agdesigns.elevatefitness.ui.common.HealthConnectRequest
 import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
@@ -40,7 +40,7 @@ import agdesigns.elevatefitness.ui.common.HorizontalPagerIndicator
 import agdesigns.elevatefitness.ui.common.columnProviderWithHighlight
 import agdesigns.elevatefitness.ui.common.highlightSeriesKey
 import agdesigns.elevatefitness.ui.common.lineProviderWithHighlight
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,7 +87,6 @@ import com.patrykandpatrick.vico.compose.common.component.ShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import kotlinx.coroutines.launch
-import java.time.format.DateTimeFormatter
 import androidx.compose.ui.unit.sp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianMeasuringContext
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
@@ -108,6 +107,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.animation.animateContentSize
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import agdesigns.elevatefitness.shared.toLocalDate
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -116,7 +117,7 @@ import androidx.compose.animation.animateContentSize
 fun WorkoutRecap(
     navigator: DestinationsNavigator,
     workoutId: Long,
-    viewModel: RecapViewModel = hiltViewModel()
+    viewModel: RecapViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -399,7 +400,7 @@ fun WorkoutRecap(
                                                     modifier = Modifier.size(28.dp)
                                                 )
                                             },
-                                            value = DateUtils.formatElapsedTime(record.durationSeconds)
+                                            value = formatDuration(record.durationSeconds)
                                                 .toString(),
                                             label = stringResource(R.string.workout_time),
                                             trendDelta = prev?.let { (record.durationSeconds - it.durationSeconds).toFloat() },
@@ -640,7 +641,6 @@ fun WorkoutRecap(
                                 state = pagerState,
                             ) { page ->
                                 Card(Modifier.padding(horizontal = dimensionResource(R.dimen.card_outside_padding))) {
-                                    val formatter = DateTimeFormatter.ofPattern("d MMM")
                                     val legendItemLabelComponent = rememberTextComponent(
                                         TextStyle(vicoTheme.textColor)
                                     )
@@ -694,9 +694,7 @@ fun WorkoutRecap(
                                             ),
                                             bottomAxis = HorizontalAxis.rememberBottom(
                                                 valueFormatter = CartesianValueFormatter { _, value, _ ->
-                                                    state.index2date[value.toInt()]?.format(
-                                                        formatter
-                                                    )
+                                                    state.index2date[value.toInt()]?.toLocalDate()?.formatDayMonth()
                                                         ?: value.toString() // fall back to value, empty string crashes stuff
                                                 },
                                             ),

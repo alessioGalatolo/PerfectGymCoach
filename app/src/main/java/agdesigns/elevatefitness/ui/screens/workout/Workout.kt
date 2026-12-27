@@ -14,7 +14,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.BarbellType
 import agdesigns.elevatefitness.shared.maybeLbToKg
@@ -59,6 +58,7 @@ import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOW
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -72,8 +72,8 @@ fun SharedTransitionScope.Workout(
     previewExercise: ProgramExerciseAndInfo? = null, // preview of the first exercise, used for transition
     quickStart: Boolean = false,
     resumeWorkout: Boolean = false,
-    viewModel: WorkoutViewModel = hiltViewModel(),
-    mediaVM: MediaViewModel = hiltViewModel()
+    viewModel: WorkoutViewModel = metroViewModel(),
+    mediaVM: MediaViewModel = metroViewModel()
 ) {
     val workoutState by viewModel.workoutState.collectAsState()
     val pagesContent by viewModel.pagesContent.collectAsState()
@@ -210,9 +210,9 @@ fun SharedTransitionScope.Workout(
         viewModel.effects.collect { effect ->
             when (effect) {
                 is WorkoutEffect.NavigateBack -> navigator.navigateUp()
-                is WorkoutEffect.ShowMessage -> snackbarHostState.showSnackbar(context.getString(effect.message))
+                is WorkoutEffect.ShowMessage -> snackbarHostState.showSnackbar(context.getString(effect.message.textRes))
                 is WorkoutEffect.ShowErrorAndBack -> {
-                    snackbarHostState.showSnackbar(context.getString(effect.message))
+                    snackbarHostState.showSnackbar(context.getString(effect.message.textRes))
                     navigator.navigateUp()
                 }
                 is WorkoutEffect.AdvancePage -> {
@@ -543,3 +543,13 @@ data class FabItemData(
 )
 
 private const val GYM_RESULT_OWNER = "workout"
+
+private val WorkoutMessage.textRes: Int
+    get() = when (this) {
+        WorkoutMessage.NO_PROGRAM_TO_START -> R.string.autostart_workout_failed
+        WorkoutMessage.NO_WORKOUT_TO_RESUME -> R.string.resume_workout_fail
+        WorkoutMessage.INVALID_SET -> R.string.complete_set_fail
+        WorkoutMessage.COMPLETE_SET_ERROR -> R.string.complete_set_generic_error
+        WorkoutMessage.COMPLETE_SET_UNKNOWN_EXERCISE -> R.string.complete_set_from_watch_fail
+        WorkoutMessage.ADD_SET_UNKNOWN_EXERCISE -> R.string.add_set_fail
+    }

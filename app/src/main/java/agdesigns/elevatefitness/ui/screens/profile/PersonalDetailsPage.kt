@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.displayRes
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Sex
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -37,13 +38,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 import kotlinx.coroutines.android.awaitFrame
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.yearsUntil
 
 @Composable
 internal fun PersonalDetailsPage(state: ProfileState, viewModel: ProfileViewModel) {
@@ -152,14 +154,15 @@ private fun NameRow(
 @Composable
 fun PersonalInfoContent(
     userSex: Sex,
-    userBirthday: ZonedDateTime,
-    updateBirthday: (ZonedDateTime) -> Unit,
+    userBirthday: Instant,
+    updateBirthday: (Instant) -> Unit,
     onEditSex: (Sex) -> Unit,
 ) {
     var editYear by remember { mutableStateOf(false) }
     if (editYear) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDate = LocalDate.of(userBirthday.year, userBirthday.month, userBirthday.dayOfMonth)
+            // the date picker works in UTC
+            initialSelectedDateMillis = userBirthday.toLocalDate().atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
         )
         val confirmEnabled = remember {
             derivedStateOf { datePickerState.selectedDateMillis != null }
@@ -172,9 +175,7 @@ fun PersonalInfoContent(
                 TextButton(
                     onClick = {
                         editYear = false
-                        updateBirthday(Instant.ofEpochMilli(datePickerState.selectedDateMillis!!).atZone(
-                            ZoneId.of("UTC")
-                        ))
+                        updateBirthday(Instant.fromEpochMilliseconds(datePickerState.selectedDateMillis!!))
                     },
                     enabled = confirmEnabled.value,
                 ) {
@@ -203,7 +204,7 @@ fun PersonalInfoContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            val age = ChronoUnit.YEARS.between(userBirthday, ZonedDateTime.now())
+            val age = userBirthday.yearsUntil(Clock.System.now())
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -212,7 +213,7 @@ fun PersonalInfoContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = pluralStringResource(R.plurals.i_years, age.toInt(), age.toInt()),
+                    text = pluralStringResource(R.plurals.i_years, age, age),
                     style = MaterialTheme.typography.bodyLarge
                 )
             }

@@ -4,16 +4,18 @@ import agdesigns.elevatefitness.data.MediaPlayingRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import android.app.PendingIntent
 import android.graphics.Bitmap
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 
 data class MediaPlayingState(
@@ -28,8 +30,10 @@ data class MediaPlayingState(
     val activityIntent: PendingIntent? = null
 )
 
-@HiltViewModel
-class MediaViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class MediaViewModel(
     private val medias: MediaPlayingRepository,
     private val preferences: PreferenceRepository
 ) : ViewModel() {

@@ -29,11 +29,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import agdesigns.elevatefitness.shared.toLocalDateTime
+
+private val RECORDINGS_DATE_FORMAT = LocalDateTime.Format {
+    date(LocalDate.Formats.ISO_BASIC)
+    char('_')
+    hour(); minute()
+}
 
 private const val DEVELOPER_MODE_TAPS = 7
 // taps after which the user is told how many are left
@@ -312,8 +322,7 @@ private fun DeveloperOptionsContent(
                     val hasRecordings = profileState.sensorRecordingsCount > 0
                     TextButton(
                         onClick = {
-                            val date = LocalDateTime.now()
-                                .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmm"))
+                            val date = Clock.System.now().toLocalDateTime().format(RECORDINGS_DATE_FORMAT)
                             createDocForSensorRecordings.launch("sensor_recordings_$date.zip")
                         },
                         enabled = hasRecordings

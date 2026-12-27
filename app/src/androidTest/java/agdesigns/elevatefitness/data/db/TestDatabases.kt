@@ -14,8 +14,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import java.io.File
-import java.time.ZonedDateTime
 import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.Instant
+import agdesigns.elevatefitness.shared.minusDays
 
 /** Helpers shared by the database tests. They never touch the app's own database or preferences. */
 object TestDatabases {
@@ -51,7 +53,7 @@ object TestDatabases {
         weights: List<Float>,
         tare: Float = 0f,
         storedVolume: Double = 0.0,
-        date: ZonedDateTime = ZonedDateTime.now().minusDays(1)
+        date: Instant = Clock.System.now().minusDays(1)
     ): Long {
         val exercise = exerciseDao.getAllExercises().first().first { it.nameResKey == nameResKey }
         val planId = workoutPlanDao.insert(WorkoutPlan(name = "Test plan", creationDate = date))

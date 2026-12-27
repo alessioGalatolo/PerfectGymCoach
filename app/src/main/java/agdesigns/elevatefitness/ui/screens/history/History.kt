@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.history
 
+import agdesigns.elevatefitness.utils.formatNumber
+import agdesigns.elevatefitness.utils.formatFullMonth
+import agdesigns.elevatefitness.utils.formatDateAndTime
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -14,10 +17,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
-import agdesigns.elevatefitness.data.db.entity.getPlanDisplayName
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getPlanDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.navigation.AddProgramDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.HistoryDestination
@@ -42,13 +44,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.SharedFlow
-import java.time.LocalDate
-import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import agdesigns.elevatefitness.ui.common.readableContentWidth
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.datetime.LocalDate
 
 // items of the history list placed before the workouts (i.e., the heatmap)
 private const val HEADER_ITEMS = 1
@@ -57,7 +58,7 @@ private const val HEADER_ITEMS = 1
 fun History(
     navigator: DestinationsNavigator,
     refreshContentRequest: SharedFlow<Any>,
-    viewModel: HistoryViewModel = hiltViewModel()
+    viewModel: HistoryViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -188,7 +189,7 @@ fun History(
 
                                     val date = remember(listItem.workout.startDate) {
                                         listItem.workout.startDate
-                                            ?.format(DateTimeFormatter.ofPattern("EEE, MMM d, HH:mm")) ?: ""
+                                            ?.formatDateAndTime() ?: ""
                                     }
                                     Text(
                                         text = date,
@@ -308,12 +309,8 @@ fun History(
 
 @Composable
 private fun MonthHeader(summary: MonthSummary, useImperialSystem: Boolean) {
-    val monthName = remember(summary.month) {
-        summary.month.format(DateTimeFormatter.ofPattern("LLLL"))
-            .replaceFirstChar { it.titlecase() }
-    }
-    val volume = NumberFormat.getIntegerInstance()
-        .format(maybeKgToLb(summary.volume, useImperialSystem).roundToInt())
+    val monthName = remember(summary.month) { summary.month.formatFullMonth() }
+    val volume = formatNumber(maybeKgToLb(summary.volume, useImperialSystem).roundToInt())
     val unit = stringResource(if (useImperialSystem) R.string.lb else R.string.kg)
     Row(
         modifier = Modifier

@@ -9,7 +9,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import android.os.LocaleList
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.annotation.RequiresApi
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
@@ -20,23 +20,26 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 
 
-@Singleton
-class PreferenceRepository @Inject constructor(
+@Inject
+@SingleIn(AppScope::class)
+class PreferenceRepository(
     private val dataStore: DataStore<Preferences>,
-    @param:ApplicationContext private val context: Context
+    private val context: Context
 ) {
     // dataStore.data emits on every edit of any preference: only notify collectors of this one if
     // its value actually changed
@@ -63,32 +66,20 @@ class PreferenceRepository @Inject constructor(
     }
 
     suspend fun setUserWeight(newWeight: Float) {
-        setWeightRecordDate(ZonedDateTime.now())
+        setWeightRecordDate(Clock.System.now())
         dataStore.edit {
             it[PrefKeys.userWeight] = newWeight
         }
     }
 
-    fun getWeightRecordDate(): Flow<ZonedDateTime> = preferenceFlow {
+    fun getWeightRecordDate(): Flow<Instant> = preferenceFlow {
         it[PrefKeys.userWeightRecord]?.let {
-            ZonedDateTime.ofInstant(
-                Instant.ofEpochSecond(it),
-                ZoneId.systemDefault()
-            )
-        } ?: ZonedDateTime.of(
-            2000,
-            1,
-            1,
-            0,
-            0,
-            0,
-            0,
-            ZoneId.systemDefault()
-        )
+            Instant.fromEpochSeconds(it)
+        } ?: LocalDate(2000, 1, 1).atStartOfDayIn(TimeZone.currentSystemDefault())
     }
 
-    suspend fun setWeightRecordDate(newDate: ZonedDateTime) = dataStore.edit {
-        it[PrefKeys.userWeightRecord] = newDate.toEpochSecond()
+    suspend fun setWeightRecordDate(newDate: Instant) = dataStore.edit {
+        it[PrefKeys.userWeightRecord] = newDate.epochSeconds
     }
 
 
@@ -111,26 +102,14 @@ class PreferenceRepository @Inject constructor(
         it[PrefKeys.userAgeYear] = newYear
     }
 
-    fun getUserBirthday(): Flow<ZonedDateTime> = preferenceFlow {
+    fun getUserBirthday(): Flow<Instant> = preferenceFlow {
         it[PrefKeys.userBirthday]?.let {
-            ZonedDateTime.ofInstant(
-                Instant.ofEpochSecond(it),
-                ZoneId.systemDefault()
-            )
-        } ?: ZonedDateTime.of(
-        it[PrefKeys.userAgeYear] ?: 2000, // year
-            1, // month
-            1, // day
-            0, // hour
-            0, // minute
-            0, // second
-            0, // nanoOfSecond
-            ZoneId.systemDefault() // zone
-        )
+            Instant.fromEpochSeconds(it)
+        } ?: LocalDate(it[PrefKeys.userAgeYear] ?: 2000, 1, 1).atStartOfDayIn(TimeZone.currentSystemDefault())
     }
 
-    suspend fun setUserBirthday(newBirthday: ZonedDateTime) = dataStore.edit {
-        it[PrefKeys.userBirthday] = newBirthday.toEpochSecond()
+    suspend fun setUserBirthday(newBirthday: Instant) = dataStore.edit {
+        it[PrefKeys.userBirthday] = newBirthday.epochSeconds
     }
 
 
@@ -281,14 +260,14 @@ class PreferenceRepository @Inject constructor(
     }
 
     /** Last time plans and workouts were backed up, null if never (or before this was stored) */
-    fun getLastBackup(): Flow<ZonedDateTime?> = preferenceFlow {
+    fun getLastBackup(): Flow<Instant?> = preferenceFlow {
         it[PrefKeys.lastBackup]?.let { seconds ->
-            ZonedDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZoneId.systemDefault())
+            Instant.fromEpochSeconds(seconds)
         }
     }
 
-    suspend fun setLastBackup(date: ZonedDateTime) = dataStore.edit {
-        it[PrefKeys.lastBackup] = date.toEpochSecond()
+    suspend fun setLastBackup(date: Instant) = dataStore.edit {
+        it[PrefKeys.lastBackup] = date.epochSeconds
     }
 
     /** null if automatic backups are off. Change it through [AutoBackupRepository]. */

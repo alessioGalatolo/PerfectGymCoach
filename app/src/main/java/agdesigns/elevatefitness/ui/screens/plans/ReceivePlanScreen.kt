@@ -3,9 +3,9 @@ package agdesigns.elevatefitness.ui.screens.plans
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
-import agdesigns.elevatefitness.data.db.entity.getNameDescriptionResource
-import agdesigns.elevatefitness.data.db.entity.getPlanDisplayName
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getNameDescriptionResource
+import agdesigns.elevatefitness.utils.getPlanDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.navigation.AddProgramDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.HomeDestination
@@ -22,16 +22,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReceivePlanScreen(
     navigator: DestinationsNavigator,
     sharedText: String,
-    viewModel: ReceivePlanViewModel = hiltViewModel()
+    viewModel: ReceivePlanViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
 

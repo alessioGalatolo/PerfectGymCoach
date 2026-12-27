@@ -87,6 +87,7 @@ dependencies {
     api(libs.grpc.kotlin)
     api(libs.protobuf.kotlin.lite)
     api(libs.datastore.proto)
+    api(libs.kotlinx.datetime)
 
     implementation(libs.wearable.play.services)
     implementation(libs.horologist.datalayer)

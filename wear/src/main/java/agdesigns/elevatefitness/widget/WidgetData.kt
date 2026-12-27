@@ -21,8 +21,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.plusWeeks
 
 @OptIn(ExperimentalHorologistApi::class)
 val WIDGET_DATA_PATH = WearDataLayerRegistry.dataStorePath(Workout.WidgetData::class)
@@ -74,19 +77,19 @@ suspend fun updateWorkoutWidget(context: Context) {
 
 /** The day after the week the data refers to. */
 val Workout.WidgetData.weekEnd: LocalDate
-    get() = LocalDate.ofEpochDay(weekStartEpochDay).plusWeeks(1)
+    get() = LocalDate.fromEpochDays(weekStartEpochDay).plusWeeks(1)
 
 /** Workouts done this week, also if the phone has not sent anything since the last one. */
 fun Workout.WidgetData.workoutsDone(today: LocalDate): Int =
-    if (today.isBefore(weekEnd)) workoutsThisWeek else 0
+    if (today < weekEnd) workoutsThisWeek else 0
 
 /** The count of workouts starts over with the week, without anything being sent by the phone. */
 fun scheduleWeekEndUpdate(context: Context, weekEnd: LocalDate) {
-    if (!weekEnd.isAfter(LocalDate.now())) return
+    if (weekEnd <= today()) return
     // inexact and without waking up the watch, nobody is looking at the widget then
     context.getSystemService(AlarmManager::class.java).set(
         AlarmManager.RTC,
-        weekEnd.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        weekEnd.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds(),
         PendingIntent.getBroadcast(
             context,
             0,

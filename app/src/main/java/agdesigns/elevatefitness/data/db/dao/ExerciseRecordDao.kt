@@ -11,7 +11,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 // every column of ExerciseRecordAndEquipment but trackingResults, which is a (possibly large) JSON
 private const val RECORD_AND_EQUIPMENT_COLUMNS =
@@ -116,7 +116,7 @@ interface ExerciseRecordDao {
         SELECT * FROM exerciserecord
         WHERE date >= :startDate AND date <= :endDate"""
     )
-    fun getRecordsInRange(startDate: ZonedDateTime, endDate: ZonedDateTime): Flow<List<ExerciseRecord>>
+    fun getRecordsInRange(startDate: Instant, endDate: Instant): Flow<List<ExerciseRecord>>
 
     @Update(entity = ExerciseRecord::class)
     suspend fun updateSetTypes(update: UpdateExerciseRecordSetTypes)

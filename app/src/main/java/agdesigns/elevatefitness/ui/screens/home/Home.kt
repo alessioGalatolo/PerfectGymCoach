@@ -22,10 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.common.WorkoutCard
 import agdesigns.elevatefitness.ui.navigation.AddProgramExerciseDestination
 import agdesigns.elevatefitness.ui.navigation.AddProgramDestination
@@ -82,6 +81,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalLayoutDirection
 import kotlin.time.Duration.Companion.milliseconds
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 // how long each exercise image of the other programs is shown for
 private const val IMAGE_FLIP_MILLIS = 2_000L
@@ -95,7 +95,7 @@ fun SharedTransitionScope.Home(
     refreshContentRequest: SharedFlow<Any>,
     changePrimaryActionContent: (PrimaryActionContent) -> Unit,
     fabHeight: () -> Dp,
-    viewModel: HomeViewModel = hiltViewModel()
+    viewModel: HomeViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val requestHealthConnect = rememberHealthConnectRequester(state.healthConnect) {

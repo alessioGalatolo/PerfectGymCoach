@@ -22,7 +22,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import agdesigns.elevatefitness.R
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,12 +34,13 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ArchivedPlans(
     navigator: DestinationsNavigator,
-    viewModel: PlansViewModel = hiltViewModel()
+    viewModel: PlansViewModel = metroViewModel()
 ) {
     val archiveState by viewModel.state.collectAsState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())

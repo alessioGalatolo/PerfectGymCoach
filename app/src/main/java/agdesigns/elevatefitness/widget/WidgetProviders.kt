@@ -4,13 +4,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import agdesigns.elevatefitness.di.appGraph
 
 /** The widgets of the home screen. */
 enum class HomeWidget(val provider: Class<out AppWidgetProvider>) {
@@ -19,13 +16,6 @@ enum class HomeWidget(val provider: Class<out AppWidgetProvider>) {
 }
 
 abstract class HomeWidgetProvider : AppWidgetProvider() {
-
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface WidgetEntryPoint {
-        fun widgetUpdater(): WidgetUpdater
-        fun scope(): CoroutineScope
-    }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         update(context)
@@ -39,13 +29,11 @@ abstract class HomeWidgetProvider : AppWidgetProvider() {
     ) = update(context)
 
     private fun update(context: Context) {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext, WidgetEntryPoint::class.java
-        )
+        val graph = context.appGraph
         val pendingResult = goAsync()
-        entryPoint.scope().launch {
+        graph.scope.launch {
             try {
-                withTimeoutOrNull(UPDATE_TIMEOUT_MILLIS) { entryPoint.widgetUpdater().updateNow() }
+                withTimeoutOrNull(UPDATE_TIMEOUT_MILLIS) { graph.widgetUpdater.updateNow() }
             } finally {
                 pendingResult.finish()
             }

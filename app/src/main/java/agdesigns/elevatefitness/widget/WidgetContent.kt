@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.widget
 
+import agdesigns.elevatefitness.utils.initial
 import agdesigns.elevatefitness.R
 import android.content.Context
 import android.graphics.Typeface
@@ -49,8 +50,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import java.time.format.TextStyle
 import agdesigns.elevatefitness.shared.R as sharedR
+import agdesigns.elevatefitness.shared.plusDays
 
 private const val PADDING_DP = 16
 private const val COMPACT_PADDING_DP = 12
@@ -234,7 +235,7 @@ private fun WeekDays(week: WeekProgress, colors: WidgetColors) {
                 contentAlignment = RemoteAlignment.Center
             ) {
                 RemoteText(
-                    text = day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale).rs,
+                    text = day.dayOfWeek.initial(locale).rs,
                     color = when {
                         done -> colors.onAccent
                         day == week.today -> colors.content

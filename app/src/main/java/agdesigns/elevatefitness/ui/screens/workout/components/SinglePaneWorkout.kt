@@ -17,7 +17,7 @@ import agdesigns.elevatefitness.ui.screens.workout.WorkoutEvent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutPagesContent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutState
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutViewModel
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility

@@ -19,11 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.shared.SetType
-import agdesigns.elevatefitness.data.db.entity.getVariation
+import agdesigns.elevatefitness.utils.getVariation
 import agdesigns.elevatefitness.ui.navigation.AddExerciseDialogDestination
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ExerciseStatsDestination
@@ -62,6 +61,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLayoutDirection
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -77,7 +77,7 @@ fun SharedTransitionScope.AddExerciseDialog(
     returnAfterAdding: Boolean = false,  // if adding a single exercise to workout, return to workout instead of program
     continueAdding: Boolean = true,  // if true, expects user to continue adding exercise,
     insertAtPosition: Int? = null,
-    viewModel: AddExerciseViewModel = hiltViewModel()
+    viewModel: AddExerciseViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val scope = rememberCoroutineScope()

@@ -3,11 +3,15 @@ package agdesigns.elevatefitness.ui.screens.workout.components
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
-import android.annotation.SuppressLint
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,14 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun NotificationPermission(
     hasPromotedNotificationAccess: Boolean,
@@ -47,27 +48,29 @@ fun NotificationPermission(
     refreshPromotedNotificationAccess: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    @SuppressLint("InlinedApi") // Granted at install time on API < 33.
-    val notificationPermissionState = rememberPermissionState(
-        android.Manifest.permission.POST_NOTIFICATIONS,
-    )
-    val initialStateIsGranted = rememberSaveable {
-        notificationPermissionState.status.isGranted
-    }
+    val context = LocalContext.current
+    var isGranted by remember { mutableStateOf(context.canPostNotifications()) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted = context.canPostNotifications() }
+    val initialStateIsGranted = rememberSaveable { isGranted }
     var hasNormalBeenClosed by rememberSaveable {
         mutableStateOf(false)
     }
     var hasPromotedBeenClosed by rememberSaveable {
         mutableStateOf(false)
     }
-    val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // it can also be changed from the settings
+        isGranted = context.canPostNotifications()
         refreshPromotedNotificationAccess()
     }
-    if (!notificationPermissionState.status.isGranted && canAsk && !hasNormalBeenClosed) {
+    if (!isGranted && canAsk && !hasNormalBeenClosed) {
         NotificationPermissionCard(
             onGrantClick = {
-                notificationPermissionState.launchPermissionRequest()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             },
             onClose = {
                 hasNormalBeenClosed = true
@@ -91,7 +94,7 @@ fun NotificationPermission(
     if (
         !hasPromotedBeenClosed &&
         initialStateIsGranted != true &&
-        notificationPermissionState.status.isGranted &&
+        isGranted &&
         !hasPromotedNotificationAccess &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
         canAskForPromotedNotification
@@ -120,6 +123,12 @@ fun NotificationPermission(
         )
     }
 }
+
+// The permission does not exist below Android 13, where notifications don't need one
+private fun Context.canPostNotifications() =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun NotificationPermissionCard(

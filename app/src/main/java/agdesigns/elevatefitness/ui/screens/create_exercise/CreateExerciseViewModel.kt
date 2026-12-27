@@ -5,13 +5,15 @@ import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.shared.Equipment
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 
 data class ExerciseState(
@@ -43,8 +45,10 @@ sealed class CreateExerciseEvent{
     data class UpdateDurationBased(val isDurationBased: Boolean): CreateExerciseEvent()
 }
 
-@HiltViewModel
-class CreateExerciseViewModel @Inject constructor(private val repository: Repository): ViewModel() {
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class CreateExerciseViewModel(private val repository: Repository): ViewModel() {
     private val _state = MutableStateFlow(ExerciseState())
     val state: StateFlow<ExerciseState> = _state.asStateFlow()
 

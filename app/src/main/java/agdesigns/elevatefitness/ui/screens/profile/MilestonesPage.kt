@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.formatCompactNumber
+import agdesigns.elevatefitness.utils.formatDate
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.shared.maybeKgToLb
@@ -8,7 +10,6 @@ import agdesigns.elevatefitness.ui.common.formatWeight
 import agdesigns.elevatefitness.utils.Milestone
 import agdesigns.elevatefitness.utils.MilestoneTrack
 import agdesigns.elevatefitness.utils.Milestones
-import android.icu.text.CompactDecimalFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 
 @Composable
 internal fun MilestonesPage(state: ProfileState) {
@@ -134,7 +134,7 @@ private fun MilestoneRow(@DrawableRes icon: Int, value: String, milestone: Miles
         Column {
             Text(value, style = MaterialTheme.typography.bodyLarge)
             Text(
-                milestone.reachedOn.localized(),
+                milestone.reachedOn.formatDate(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -220,13 +220,7 @@ private fun Badge(@DrawableRes icon: Int, value: String, label: String, modifier
 
 /** E.g., "310K": three totals have to fit next to each other */
 @Composable
-private fun compactNumber(value: Double): String {
-    val locale = Locale.getDefault()
-    val format = remember(locale) {
-        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-    }
-    return format.format(value)
-}
+private fun compactNumber(value: Double): String = remember(value) { formatCompactNumber(value) }
 
 @Composable
 private fun compactWeight(kg: Double, imperialSystem: Boolean): String =

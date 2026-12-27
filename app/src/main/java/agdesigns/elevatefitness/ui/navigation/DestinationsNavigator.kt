@@ -1,6 +1,6 @@
 package agdesigns.elevatefitness.ui.navigation
 
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf

@@ -35,17 +35,19 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
  * Warns that the AI coach works best in English, in the card of its setting: it expands when the
@@ -101,8 +103,10 @@ fun OnDeviceAiLanguageCard(visible: Boolean, onConfirm: () -> Unit, modifier: Mo
     }
 }
 
-@HiltViewModel
-class OnDeviceAiLanguageViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class OnDeviceAiLanguageViewModel(
     private val onDeviceAi: OnDeviceAiRepository
 ) : ViewModel() {
     val warningNeeded: StateFlow<Boolean> = onDeviceAi.languageWarningNeeded
@@ -131,7 +135,7 @@ class OnDeviceAiLanguageViewModel @Inject constructor(
  * changed (the profile or the settings of the phone): the coach is paused until the user chooses.
  */
 @Composable
-fun OnDeviceAiLanguageCheck(viewModel: OnDeviceAiLanguageViewModel = hiltViewModel()) {
+fun OnDeviceAiLanguageCheck(viewModel: OnDeviceAiLanguageViewModel = metroViewModel()) {
     val warningNeeded by viewModel.warningNeeded.collectAsState()
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()

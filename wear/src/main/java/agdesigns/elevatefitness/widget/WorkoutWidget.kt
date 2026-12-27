@@ -47,8 +47,8 @@ import androidx.wear.compose.remote.material3.RemoteIconButton
 import androidx.wear.compose.remote.material3.RemoteIconButtonDefaults
 import androidx.wear.compose.remote.material3.RemoteMaterialTheme
 import androidx.wear.compose.remote.material3.RemoteText
-import java.time.LocalDate
 import agdesigns.elevatefitness.shared.R as sharedR
+import agdesigns.elevatefitness.shared.today
 
 private const val START_PROGRAM_HOST = "startprogram"
 
@@ -126,7 +126,7 @@ private fun WorkoutWidgetContent(data: Workout.WidgetData?, isSmall: Boolean) {
             detail = detail,
             week = data?.takeIf { hasNext }?.let {
                 stringResource(
-                    R.string.widget_week_progress, it.workoutsDone(LocalDate.now()), it.weeklyTarget
+                    R.string.widget_week_progress, it.workoutsDone(today()), it.weeklyTarget
                 )
             },
             startLabel = stringResource(

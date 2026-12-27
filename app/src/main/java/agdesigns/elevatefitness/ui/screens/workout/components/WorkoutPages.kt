@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import agdesigns.elevatefitness.utils.formatDecimals
+import agdesigns.elevatefitness.utils.formatDayMonthAndShortYear
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
@@ -104,14 +106,16 @@ import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import kotlin.collections.forEachIndexed
 import kotlin.collections.isNotEmpty
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 import agdesigns.elevatefitness.shared.metersToCmOrIn
+import kotlin.time.Clock
+import kotlin.time.Instant
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.minusDays
+import agdesigns.elevatefitness.shared.daysUntil
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -446,7 +450,7 @@ fun SharedTransitionScope.ExercisePages(
                         fabHeight = fabHeight,
                         bottomPadding = bottomPadding,
                         modificationSuggestion = null,
-                        lastBodyweightUpdate = ZonedDateTime.now(),
+                        lastBodyweightUpdate = Clock.System.now(),
                         settingsMenu = {
                             ExerciseSettingsMenu(
                                 {},
@@ -602,7 +606,7 @@ fun ExercisePage(
     workoutStarted: Boolean,
     fabHeight: Dp,
     bottomPadding: Dp,
-    lastBodyweightUpdate: ZonedDateTime,
+    lastBodyweightUpdate: Instant,
     modificationSuggestion: ModificationSuggestion?,
     settingsMenu: @Composable () -> Unit,
     addSet: () -> Unit,
@@ -1022,7 +1026,7 @@ fun SuggestModificationCard(
 fun SuggestBodyweightUpdate(
     isLoading: Boolean,
     equipment: Equipment,
-    lastBodyweightUpdate: ZonedDateTime,
+    lastBodyweightUpdate: Instant,
     modifier: Modifier = Modifier,
     updateUserWeight: (Float) -> Unit,
 ) {
@@ -1040,7 +1044,7 @@ fun SuggestBodyweightUpdate(
         equipment == Equipment.BODY_WEIGHT &&
                 !notToday &&
                 !isLoading &&
-                lastBodyweightUpdate.isBefore(ZonedDateTime.now().minusDays(MAX_DAYS_WITHOUT_UPDATE)),
+                lastBodyweightUpdate < Clock.System.now().minusDays(MAX_DAYS_WITHOUT_UPDATE),
         enter = slideInVertically(
             animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()
         ) + fadeIn(
@@ -1129,10 +1133,9 @@ fun HistoricRecord(
         ) else CardDefaults.cardColors()
     ) {
         Column(Modifier.padding(dimensionResource(R.dimen.card_inner_padding))) {
-            val formatter = DateTimeFormatter.ofPattern("d MMM (yy)")
-            val daysAgo = remember(record.date) { ChronoUnit.DAYS.between(record.date, ZonedDateTime.now()) }
+            val daysAgo = remember(record.date) { record.date.daysUntil(Clock.System.now()) }
             Text(
-                record.date.format(formatter) + pluralStringResource(R.plurals.days_ago, daysAgo.toInt(), daysAgo.toInt()),
+                record.date.toLocalDate().formatDayMonthAndShortYear() + pluralStringResource(R.plurals.days_ago, daysAgo, daysAgo),
                 style = MaterialTheme.typography.titleMedium,
                 fontStyle = FontStyle.Italic
             )
@@ -1802,8 +1805,8 @@ private fun SetTrackingChart(
     )
     val msString = stringResource(R.string.milliseconds_short)
     val repFormatter = CartesianValueFormatter { _, x, _ -> "R${(x.toInt() + 1)}" }
-    val romFormatter = CartesianValueFormatter { _, y, _ -> "${"%.0f".format(y)}$cmString" }
-    val durFormatter = CartesianValueFormatter { _, y, _ -> "${"%.0f".format(y)}$msString" }
+    val romFormatter = CartesianValueFormatter { _, y, _ -> "${formatDecimals(y, 0)}$cmString" }
+    val durFormatter = CartesianValueFormatter { _, y, _ -> "${formatDecimals(y, 0)}$msString" }
     Column {
         Text(
             stringResource(R.string.last_set_tracking_data),

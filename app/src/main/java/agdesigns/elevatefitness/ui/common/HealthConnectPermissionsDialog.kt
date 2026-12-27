@@ -6,7 +6,7 @@ import agdesigns.elevatefitness.shared.R as sharedR
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.annotation.DrawableRes

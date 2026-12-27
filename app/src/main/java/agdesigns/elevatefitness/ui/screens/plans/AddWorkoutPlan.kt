@@ -9,8 +9,8 @@ import agdesigns.elevatefitness.data.SharedWorkoutPlanModel
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlan
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanRename
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
-import agdesigns.elevatefitness.data.db.entity.getPlanDisplayName
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getPlanDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.ui.navigation.AddProgramDestination
 import agdesigns.elevatefitness.ui.navigation.ArchivedPlansDestination
 import agdesigns.elevatefitness.ui.navigation.CustomizePlanGenerationDestination
@@ -78,16 +78,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import java.time.ZonedDateTime
 import kotlin.math.abs
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlin.time.Clock
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
 )
@@ -97,7 +97,7 @@ fun AddWorkoutPlan(
     openDialogNow: Boolean = false,
     changePrimaryActionContent: (PrimaryActionContent) -> Unit,
     fabHeight: () -> Dp,
-    viewModel: PlansViewModel = hiltViewModel()
+    viewModel: PlansViewModel = metroViewModel()
 ) {
     // FABs are placed by parent, notify what to put
     LaunchedEffect(Unit) {
@@ -143,7 +143,7 @@ fun AddWorkoutPlan(
             PlansEvent.AddPlan(
                 WorkoutPlan(
                     name = planName,
-                    creationDate = ZonedDateTime.now(),
+                    creationDate = Clock.System.now(),
                 )
             ))
         }
@@ -321,7 +321,7 @@ fun AddWorkoutPlan(
                             // these should not be null but you never know
                             val plan = state.mainPlanMapPrograms?.first ?: WorkoutPlan(
                                 name = "",
-                                creationDate = ZonedDateTime.now()
+                                creationDate = Clock.System.now()
                             )
                             val programs = state.mainPlanMapPrograms?.second ?: emptyList()
 

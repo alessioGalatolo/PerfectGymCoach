@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.formatDate
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.AutoBackupInterval
 import agdesigns.elevatefitness.data.HealthConnectStatus
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
+import agdesigns.elevatefitness.shared.toLocalDate
 
 @Composable
 internal fun DataPrivacyPage(state: ProfileState, viewModel: ProfileViewModel) {
@@ -281,7 +283,7 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
             if (lastBackup != null || state.isBackupDue) {
                 Text(
                     if (lastBackup != null)
-                        stringResource(R.string.last_backup, lastBackup.toLocalDate().localized())
+                        stringResource(R.string.last_backup, lastBackup.toLocalDate().formatDate())
                     else stringResource(R.string.backup_never),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (state.isBackupDue) MaterialTheme.colorScheme.primary

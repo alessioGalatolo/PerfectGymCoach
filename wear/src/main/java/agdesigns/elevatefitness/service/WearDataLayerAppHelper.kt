@@ -32,7 +32,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
-import java.time.ZonedDateTime
+import kotlin.time.Clock
 
 @ExperimentalHorologistApi
 public class WearDataLayerAppHelper internal constructor(
@@ -134,7 +134,7 @@ public class WearDataLayerAppHelper internal constructor(
     public suspend fun markActivityLaunchedOnce() {
         surfacesInfoDataStore.updateData { info ->
             info.copy {
-                val launchTimestamp = ZonedDateTime.now().toProtoTimestamp()
+                val launchTimestamp = Clock.System.now().toProtoTimestamp()
                 if (usageInfo.usageStatus == UsageStatus.USAGE_STATUS_UNSPECIFIED) {
                     usageInfo = usageInfo {
                         usageStatus = UsageStatus.USAGE_STATUS_LAUNCHED_ONCE
@@ -165,7 +165,7 @@ public class WearDataLayerAppHelper internal constructor(
                 if (usageInfo.usageStatus != UsageStatus.USAGE_STATUS_SETUP_COMPLETE) {
                     usageInfo = usageInfo {
                         usageStatus = UsageStatus.USAGE_STATUS_SETUP_COMPLETE
-                        timestamp = ZonedDateTime.now().toProtoTimestamp()
+                        timestamp = Clock.System.now().toProtoTimestamp()
                     }
                 }
             }
@@ -183,7 +183,7 @@ public class WearDataLayerAppHelper internal constructor(
                 if (usageInfo.usageStatus == UsageStatus.USAGE_STATUS_SETUP_COMPLETE) {
                     usageInfo = usageInfo {
                         usageStatus = UsageStatus.USAGE_STATUS_LAUNCHED_ONCE
-                        timestamp = ZonedDateTime.now().toProtoTimestamp()
+                        timestamp = Clock.System.now().toProtoTimestamp()
                     }
                 }
             }

@@ -25,7 +25,7 @@ import agdesigns.elevatefitness.shared.grpc.MediaServiceGrpcKt
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
 import agdesigns.elevatefitness.shared.toProtoTimestamp
-import agdesigns.elevatefitness.shared.toZonedDateTime
+import agdesigns.elevatefitness.shared.toInstantOrNull
 import agdesigns.elevatefitness.utils.HeartRateRecovery
 import agdesigns.elevatefitness.utils.RepAndTempoCounter
 import android.os.Build
@@ -66,15 +66,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.Duration
-import java.time.ZonedDateTime
 import java.util.concurrent.CancellationException
 import javax.inject.Inject
 import kotlin.math.max
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.Duration.Companion.seconds
 
 data class ExercisesState(
     val workoutId: Long = 0L,
-    val startDate: ZonedDateTime? = null,
+    val startDate: Instant? = null,
     val exercises: List<Workout.Exercise> = emptyList(),
     val images: List<Bitmap> = emptyList(),
     val defaultIncrements: Workout.DefaultIncrements = Workout.DefaultIncrements.getDefaultInstance(),
@@ -176,14 +177,14 @@ data class WorkoutState(
     val lastCompletedExerciseIndex: Int? = null,
     val currentWeight: Float = 0f,
     val currentExercise: Workout.Exercise? = null,
-    val restTimestamp: ZonedDateTime? = null,
+    val restTimestamp: Instant? = null,
     val currentExerciseRest: Long? = null,
     val ongoingRestSecs: Long? = null,
     val ongoingRestProgression: Float? = null,
     // 3, 2, 1 countdown for timer for "hold" exercises e.g., plank
-    val exercisePrepTimestamp: ZonedDateTime? = null,
+    val exercisePrepTimestamp: Instant? = null,
     val ongoingExercisePrepSecs: Long? = null,
-    val exerciseTimerTimestamp: ZonedDateTime? = null,
+    val exerciseTimerTimestamp: Instant? = null,
     val exerciseTimerTotalSecs: Long? = null,
     val ongoingExerciseTimerSecs: Long? = null,
     val ongoingExerciseTimerProgression: Float? = null,
@@ -214,7 +215,7 @@ data class WorkoutState(
     val calibrationInProgress: Boolean = false,
     val calibrationProgress: Float = 0f,
     val calibrationComplete: Boolean = false,
-    val calibrationStarted: ZonedDateTime? = null,
+    val calibrationStarted: Instant? = null,
     val lastSetResult: RepAndTempoCounter.SetResult? = null,
     // metrics from watch (e.g., calories and HR) will arrive with an offset from start of workout, record that offset to align metrics with exercises and sets
     val exerciseStartEpochMillis: Long? = null,
@@ -299,7 +300,7 @@ class WorkoutViewModel
         registry.protoFlow<Workout.WorkoutDynamicData>(PairedPhone).distinctUntilChanged(),
         registry.bitmapFlow(PairedPhone, WORKOUT_IMAGES_PATH).distinctUntilChanged()
     ) { staticData, dynamicData, images ->
-        val startDate = staticData.startDate.toZonedDateTime()
+        val startDate = staticData.startDate.toInstantOrNull()
         ExercisesState(
             workoutId = staticData.workoutId,
             startDate = startDate,
@@ -428,7 +429,7 @@ class WorkoutViewModel
                     setsPerExercise = exercises.exercises.map { it.repsCount },
                     setsDonePerExercise = exercises.exercisesSetsDone,
                     restEndMillis = if (resting)
-                        state.restTimestamp?.toInstant()?.toEpochMilli()
+                        state.restTimestamp?.toEpochMilliseconds()
                     else null,
                 )
             }.distinctUntilChanged().collect {
@@ -469,12 +470,12 @@ class WorkoutViewModel
                         // an echo of a set from the watch keeps it editable, a set from the phone does not
                         lastSentSet = if (isOngoingRest) it.lastSentSet else null,
                         currentExerciseRest = event.rest,
-                        restTimestamp = event.restTimestamp.toZonedDateTime(),
+                        restTimestamp = event.restTimestamp.toInstantOrNull(),
                         successfullySetValues = true
                     )
                 }
-                val restFromNow = event.restTimestamp.toZonedDateTime()?.let {
-                    it.toInstant().toEpochMilli() - ZonedDateTime.now().toInstant().toEpochMilli()
+                val restFromNow = event.restTimestamp.toInstantOrNull()?.let {
+                    it.toEpochMilliseconds() - Clock.System.now().toEpochMilliseconds()
                 }?.div(1000L)
                 val restForVibration = (restFromNow ?: event.rest) - 2
                 repository.scheduleRestAlarm(restForVibration * 1000L)
@@ -649,7 +650,7 @@ class WorkoutViewModel
 
                 viewModelScope.launch {
                     // rest was skipped on purpose, do not warn about recovery
-                    _state.update { it.copy(restTimestamp = ZonedDateTime.now(), recovery = null) }
+                    _state.update { it.copy(restTimestamp = Clock.System.now(), recovery = null) }
                 }
             }
             is WorkoutEvent.ChangeReps -> {
@@ -832,7 +833,7 @@ class WorkoutViewModel
                         recap = WorkoutRecap(
                             workoutId = endedWorkoutId,
                             durationSecs = startDate?.let { start ->
-                                max(0L, (System.currentTimeMillis() - start.toInstant().toEpochMilli()) / 1000L)
+                                max(0L, (System.currentTimeMillis() - start.toEpochMilliseconds()) / 1000L)
                             },
                             calories = it.totalCalories,
                             averageHeartRate = it.averageHeartRate,
@@ -926,11 +927,7 @@ class WorkoutViewModel
                     } else {
                         repository.scheduleRestAlarm((rest.toLong() - 2L) * 1000L)
                         startRecoveryTracking(state, rest.toLong()).copy(
-                            restTimestamp = ZonedDateTime
-                                .now()
-                                .plusSeconds(
-                                    rest.toLong()
-                                ),
+                            restTimestamp = Clock.System.now() + (rest.toLong()).seconds,
                             lastCompletedExerciseIndex = null,
                             settingSetValues = true,
                             successfullySetValues = false,
@@ -956,7 +953,7 @@ class WorkoutViewModel
                 ) return
                 _state.update {
                     it.copy(
-                        exercisePrepTimestamp = ZonedDateTime.now().plusSeconds(EXERCISE_TIMER_PREP_SECS),
+                        exercisePrepTimestamp = Clock.System.now() + EXERCISE_TIMER_PREP_SECS.seconds,
                         exerciseTimerTotalSecs = durationSecs,
                     )
                 }
@@ -1252,7 +1249,7 @@ class WorkoutViewModel
             }
             is WorkoutEvent.ExtendRest -> {
                 val currentRestTimestamp = state.value.restTimestamp ?: return
-                val newTimestamp = currentRestTimestamp.plusSeconds(event.additionalSeconds)
+                val newTimestamp = currentRestTimestamp + event.additionalSeconds.seconds
                 val newRestTotal = (state.value.currentExerciseRest ?: 0L) + event.additionalSeconds
                 _state.update {
                     it.copy(
@@ -1260,8 +1257,8 @@ class WorkoutViewModel
                         currentExerciseRest = newRestTotal
                     )
                 }
-                val restForVibration = (newTimestamp.toInstant().toEpochMilli() -
-                    ZonedDateTime.now().toInstant().toEpochMilli()) / 1000L - 2L
+                val restForVibration = (newTimestamp.toEpochMilliseconds() -
+                    Clock.System.now().toEpochMilliseconds()) / 1000L - 2L
                 repository.scheduleRestAlarm(restForVibration * 1000L)
                 viewModelScope.launch {
                     try {
@@ -1281,7 +1278,7 @@ class WorkoutViewModel
                         it.copy(
                             calibrationInProgress = true,
                             calibrationProgress = 0f,
-                            calibrationStarted = ZonedDateTime.now()
+                            calibrationStarted = Clock.System.now()
                         )
                     }
                     repository.runCalibration(5000L)
@@ -1364,7 +1361,7 @@ class WorkoutViewModel
         .put("weight", state.value.currentWeight.toDouble())
         .put("tare", tare.toDouble())
         .put("imperial_system", exercisesState.value.imperialSystem)
-        .put("rest_timestamp_wall_ms", state.value.restTimestamp?.toInstant()?.toEpochMilli())
+        .put("rest_timestamp_wall_ms", state.value.restTimestamp?.toEpochMilliseconds())
         .put("superset_exercise", exercise.supersetExercise)
         // output of the current detector, as a baseline
         .put("tracking_result", trackingResult?.let { result ->
@@ -1419,12 +1416,12 @@ class WorkoutViewModel
             }
         }.onEach {
             _state.update {
-                val currentTime = ZonedDateTime.now()
+                val currentTime = Clock.System.now()
                 val ongoingRestMillis = if (it.restTimestamp != null) {
                     max(
                         0L,
-                        it.restTimestamp.toInstant()?.toEpochMilli()?.minus(
-                        currentTime.toInstant().toEpochMilli()
+                        it.restTimestamp.toEpochMilliseconds()?.minus(
+                        currentTime.toEpochMilliseconds()
                         ) ?: 0L
                     )
                 } else null
@@ -1438,8 +1435,8 @@ class WorkoutViewModel
                 val ongoingExercisePrepMillis = if (it.exercisePrepTimestamp != null) {
                     max(
                         0L,
-                        it.exercisePrepTimestamp.toInstant()?.toEpochMilli()?.minus(
-                        currentTime.toInstant().toEpochMilli()
+                        it.exercisePrepTimestamp.toEpochMilliseconds()?.minus(
+                        currentTime.toEpochMilliseconds()
                         ) ?: 0L
                     )
                 } else null
@@ -1451,12 +1448,12 @@ class WorkoutViewModel
                     (ongoingExercisePrepMillis + 999) / 1000
                 } else null
                 val newExerciseTimerTimestamp = if (prepFinished) {
-                    ZonedDateTime.now().plusSeconds(it.exerciseTimerTotalSecs ?: 0L)
+                    Clock.System.now() + (it.exerciseTimerTotalSecs ?: 0L).seconds
                 } else {
                     it.exerciseTimerTimestamp
                 }
-                val exerciseTimerDiffMillis = newExerciseTimerTimestamp?.toInstant()?.toEpochMilli()?.minus(
-                    currentTime.toInstant().toEpochMilli()
+                val exerciseTimerDiffMillis = newExerciseTimerTimestamp?.toEpochMilliseconds()?.minus(
+                    currentTime.toEpochMilliseconds()
                 )
                 val ongoingExerciseTimerMillis = exerciseTimerDiffMillis?.let { diff -> max(0L, diff) }
                 val ongoingExerciseTimerSecs = ongoingExerciseTimerMillis?.div(1000L)
@@ -1471,16 +1468,12 @@ class WorkoutViewModel
                     ongoingExerciseTimerMillis.toFloat() / it.exerciseTimerTotalSecs!!.times(1000L).toFloat()
                 } else null
                 val workoutTime = exercisesState.value.startDate?.let {
-                    val seconds = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        Duration.between(it, currentTime).toSeconds()
-                    } else {
-                        Duration.between(it, currentTime).toMillis() / 1000L
-                    }
+                    val seconds = (currentTime - it).inWholeSeconds
                     "%02d:%02d".format(seconds / 60, seconds % 60)
                 }
                 // if calibration
                 val calibrationProgress = if (it.calibrationInProgress) {
-                    Duration.between(it.calibrationStarted, currentTime).toMillis().toFloat() / 5000f
+                    (currentTime - it.calibrationStarted!!).inWholeMilliseconds.toFloat() / 5000f
                 } else it.calibrationProgress
                 // rest just ended: record when, the warning is decided once heart rates up to that
                 // moment are available (they may arrive later in a batch, e.g., screen off)
@@ -1490,7 +1483,7 @@ class WorkoutViewModel
                 ) {
                     // the tick may run late, compute the actual end of the rest
                     val restEndSinceBootMillis = SystemClock.elapsedRealtime() -
-                        (System.currentTimeMillis() - it.restTimestamp.toInstant().toEpochMilli())
+                        (System.currentTimeMillis() - it.restTimestamp.toEpochMilliseconds())
                     it.recovery.copy(
                         endSecs = restEndSinceBootMillis / 1000L - it.firstHRTimeSinceBootSecs
                     )

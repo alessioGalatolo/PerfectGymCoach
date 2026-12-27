@@ -55,7 +55,7 @@ Built with the latest Android technologies including Jetpack Compose and Materia
 - **Navigation:** V3
 - **Design System:** Material 3 with Expressive elements
 - **Wearable:** Wear OS integration
-- **Graphs:** [Vico](https://github.com/patrykandpatrick/vico) and [Composable-Graphs](https://github.com/jaikeerthick/Composable-Graphs)
+- **Graphs:** [Vico](https://github.com/patrykandpatrick/vico)
 - **Health Connect:** Export workouts as well as track calories and Heart Rate from watch
 
 ## Getting Started

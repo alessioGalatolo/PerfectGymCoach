@@ -10,7 +10,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 // Every column but heartRates, which holds a sample per second of workout: parsing it for a whole
 // list of workouts is very slow. Use WorkoutRecordDao.getRecord if heart rates are needed.
@@ -65,8 +65,8 @@ interface WorkoutRecordDao {
     WHERE startDate >= :startDate AND startDate <= :endDate
 """)
     fun getWorkoutsBetween(
-        startDate: ZonedDateTime,
-        endDate: ZonedDateTime
+        startDate: Instant,
+        endDate: Instant
     ): Flow<List<WorkoutRecord>>
 
     @Query("SELECT COUNT(*) FROM workoutrecord WHERE extProgramId = :programId")

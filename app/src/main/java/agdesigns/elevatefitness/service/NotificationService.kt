@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.service
 
+import agdesigns.elevatefitness.utils.formatPercent
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.MainActivity
 import agdesigns.elevatefitness.R
@@ -27,15 +28,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmapOrNull
-import dagger.hilt.android.qualifiers.ApplicationContext
-import java.text.NumberFormat
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.math.roundToInt
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
 
 private const val TRACKER_SIZE_DP = 20
 private const val TRACKER_GLYPH_INSET_DP = 3
@@ -71,9 +71,10 @@ fun getTintedIcon(context: Context, iconId: Int): Icon {
     )
 }
 
-@Singleton
-class NotificationService @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+@Inject
+@SingleIn(AppScope::class)
+class NotificationService(
+    private val context: Context,
 ) {
     private val notificationManager: NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -324,7 +325,7 @@ class NotificationService @Inject constructor(
             val totalSets = state.setsPerExercise.sum()
             val shortCriticalText = if (totalSets == 0) null else {
                 val percent = (state.setsDonePerExercise.sum() * 100 / totalSets).coerceIn(0, 100)
-                NumberFormat.getPercentInstance().format(percent / 100.0)
+                formatPercent(percent / 100.0)
             }
             buildBaseNotification()
                 .setSmallIcon(R.mipmap.ic_launcher_foreground)

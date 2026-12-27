@@ -11,25 +11,26 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Looper
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.core.content.ContextCompat
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.coroutines.resume
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
 
 /**
  * Reads the device location, only on demand (when saving a gym's location or picking the gym of a
  * new workout) and only if the user granted the permission. The location never leaves the device.
  */
-@Singleton
-class GymLocator @Inject constructor(
-    @param:ApplicationContext private val context: Context
+@Inject
+@SingleIn(AppScope::class)
+class GymLocator(
+    private val context: Context
 ) {
     private val locationManager: LocationManager?
         get() = ContextCompat.getSystemService(context, LocationManager::class.java)

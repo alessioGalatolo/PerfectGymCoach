@@ -16,8 +16,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.time.LocalDate
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDate
+import agdesigns.elevatefitness.shared.plusDays
 
 /**
  * Draws the widgets as a launcher would: the player of the system does not support everything the
@@ -29,7 +30,7 @@ class WidgetRendererTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
-    private val monday = LocalDate.of(2026, 12, 21)
+    private val monday = LocalDate(2026, 12, 21)
     private val state = WidgetState(
         nextWorkout = NextWorkout(
             programId = 1,

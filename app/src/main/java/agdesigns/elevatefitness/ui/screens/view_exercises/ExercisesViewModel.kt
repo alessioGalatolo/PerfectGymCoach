@@ -9,11 +9,10 @@ import agdesigns.elevatefitness.data.db.entity.ProgramExercise
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseReorder
 import agdesigns.elevatefitness.data.db.entity.UpdateExerciseSuperset
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
 import agdesigns.elevatefitness.shared.Equipment
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -23,7 +22,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 
 enum class SearchField { Name, Variation, Equipment, Muscle, Tag }
@@ -66,8 +68,10 @@ sealed class ExercisesEvent{
     data class AddRecentSearch(val search: String): ExercisesEvent()
 }
 
-@HiltViewModel
-class ExercisesViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ExercisesViewModel(
     private val repository: Repository,
     private val searchesRepository: SearchesRepository,
 ): ViewModel() {

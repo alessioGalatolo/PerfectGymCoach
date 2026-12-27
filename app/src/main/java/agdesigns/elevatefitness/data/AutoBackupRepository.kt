@@ -9,14 +9,13 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -29,11 +28,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.time.LocalDateTime
-import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDateTime
+import agdesigns.elevatefitness.shared.toLocalDateTime
 
 enum class AutoBackupInterval(val days: Long, @param:StringRes val displayRes: Int) {
     DAILY(1, R.string.auto_backup_daily),
@@ -60,9 +61,10 @@ data class AutoBackupStatus(
  * Periodic backups of the database and of the preferences in a folder chosen by the user, done by
  * [AutoBackupWorker]. The files are the same as the ones of a manual backup.
  */
-@Singleton
-class AutoBackupRepository @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+@Inject
+@SingleIn(AppScope::class)
+class AutoBackupRepository(
+    private val context: Context,
     private val backupRepository: BackupRepository,
     private val preferences: PreferenceRepository
 ) {
@@ -126,10 +128,10 @@ class AutoBackupRepository @Inject constructor(
             val folder = preferences.getAutoBackup().first()?.folder?.toUri()
                 ?: return@withContext Result.success(Unit)
             try {
-                val now = LocalDateTime.now()
+                val now = Clock.System.now().toLocalDateTime()
                 create(folder, AutoBackupFile.WORKOUTS, now) { backupRepository.backupDb(it) }
                 create(folder, AutoBackupFile.SETTINGS, now) { backupRepository.backupPreferences(it) }
-                preferences.setLastBackup(ZonedDateTime.now())
+                preferences.setLastBackup(Clock.System.now())
                 preferences.setAutoBackupFailed(false)
                 deleteOld(folder)
                 Result.success(Unit)

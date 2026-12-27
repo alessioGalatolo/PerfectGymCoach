@@ -1,5 +1,12 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import agdesigns.elevatefitness.utils.formatShortDecimal
+import agdesigns.elevatefitness.utils.formatNumber
+import agdesigns.elevatefitness.utils.formatDecimals
+import agdesigns.elevatefitness.utils.formatDayMonthYear
+import agdesigns.elevatefitness.utils.formatDayMonth
+import agdesigns.elevatefitness.ui.common.PieSlice
+import agdesigns.elevatefitness.ui.common.SimplePieChart
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -98,19 +105,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil3.compose.AsyncImage
-import com.jaikeerthick.composable_graphs.composables.donut.DonutChart
-import com.jaikeerthick.composable_graphs.composables.donut.model.DonutData
-import com.jaikeerthick.composable_graphs.composables.donut.style.DonutChartStyle
-import com.jaikeerthick.composable_graphs.composables.donut.style.DonutChartType
-import com.jaikeerthick.composable_graphs.composables.donut.style.DonutSliceType
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.toLocalDate
 
 private const val NAME_KEY = "name"
 // padding of the content of the section cards
@@ -134,7 +136,7 @@ private enum class Section(@StringRes val labelRes: Int) {
 fun ExerciseStats(
     navigator: DestinationsNavigator,
     exerciseId: Long,
-    viewModel: ExerciseStatsViewModel = hiltViewModel()
+    viewModel: ExerciseStatsViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -330,15 +332,15 @@ private fun OverviewTiles(state: ExerciseStatsState, unit: String, wide: Boolean
         ),
         StatTile(
             sharedR.drawable.ic_trophy, stringResource(R.string.es_personal_best),
-            "%.1f %s".format(state.personalBestWeight, unit), colors.tertiaryContainer, colors.onTertiaryContainer
+            "${formatDecimals(state.personalBestWeight, 1)} $unit", colors.tertiaryContainer, colors.onTertiaryContainer
         ),
         StatTile(
             sharedR.drawable.ic_weight, stringResource(R.string.es_total_volume),
-            "%,.0f %s".format(state.totalVolume, unit), colors.surfaceContainerHighest, colors.onSurface
+            "${formatNumber(state.totalVolume, maxDecimals = 0)} $unit", colors.surfaceContainerHighest, colors.onSurface
         ),
         StatTile(
             sharedR.drawable.ic_trending_up, stringResource(R.string.es_best_1rm),
-            "%.1f %s".format(state.bestOneRepMax, unit), colors.primaryContainer, colors.onPrimaryContainer
+            "${formatDecimals(state.bestOneRepMax, 1)} $unit", colors.primaryContainer, colors.onPrimaryContainer
         ),
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -403,13 +405,12 @@ private fun ProgressCard(
     var metric by rememberSaveable { mutableStateOf(ProgressMetric.ONE_REP_MAX) }
     val values = state.progressValues[metric].orEmpty()
     val metricUnit = if (metric.isWeight) " $unit" else ""
-    fun format(value: Float) = "%.1f".format(value).removeSuffix(".0").removeSuffix(",0") + metricUnit
+    fun format(value: Float) = formatShortDecimal(value) + metricUnit
 
     // records are sorted newest first; add the year when it's not obvious
     val firstSessionDate = remember(state.exerciseRecords) {
-        state.exerciseRecords.lastOrNull()?.date?.let { date ->
-            val pattern = if (date.year == ZonedDateTime.now().year) "d MMM" else "d MMM yyyy"
-            date.format(DateTimeFormatter.ofPattern(pattern))
+        state.exerciseRecords.lastOrNull()?.date?.toLocalDate()?.let { date ->
+            if (date.year == today().year) date.formatDayMonth() else date.formatDayMonthYear()
         }.orEmpty()
     }
 
@@ -650,12 +651,11 @@ private fun RepRangesCard(counts: Map<RepRange, Int>) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(CardPadding)
         ) {
-            DonutChart(
-                data = ranges.filter { it.second > 0 }.map { (_, count, color) ->
-                    DonutData(value = count.toFloat(), color = color)
+            SimplePieChart(
+                slices = ranges.filter { it.second > 0 }.map { (_, count, color) ->
+                    PieSlice(value = count.toFloat(), color = color)
                 },
-                type = DonutChartType.Normal,
-                style = DonutChartStyle(thickness = 22.dp, sliceType = DonutSliceType.Rounded),
+                holeFraction = 0.65f,
                 modifier = Modifier
                     .size(132.dp)
                     .padding(4.dp)
@@ -693,3 +693,19 @@ private fun RepRangesCard(counts: Map<RepRange, Int>) {
         )
     }
 }
+
+private val ProgressMetric.labelRes: Int
+    get() = when (this) {
+        ProgressMetric.ONE_REP_MAX -> R.string.es_metric_1rm
+        ProgressMetric.MAX_WEIGHT -> R.string.es_metric_max_weight
+        ProgressMetric.AVG_WEIGHT -> R.string.es_metric_avg_weight
+        ProgressMetric.MAX_REPS -> R.string.es_metric_max_reps
+        ProgressMetric.AVG_REPS -> R.string.es_metric_avg_reps
+    }
+
+private val RepRange.labelRes: Int
+    get() = when (this) {
+        RepRange.STRENGTH -> R.string.es_rep_range_strength
+        RepRange.HYPERTROPHY -> R.string.es_rep_range_hypertrophy
+        RepRange.ENDURANCE -> R.string.es_rep_range_endurance
+    }

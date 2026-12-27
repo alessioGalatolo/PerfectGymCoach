@@ -5,14 +5,16 @@ import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.SharedWorkoutPlanModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 
 data class ReceivePlanState(
     val plan: SharedWorkoutPlanModel? = null,
@@ -22,8 +24,10 @@ data class ReceivePlanState(
     val newPlanId: Long? = null
 )
 
-@HiltViewModel
-class ReceivePlanViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ReceivePlanViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository
 ) : ViewModel() {

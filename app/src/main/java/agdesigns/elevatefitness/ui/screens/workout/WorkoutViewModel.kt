@@ -1,7 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.workout
 
+import agdesigns.elevatefitness.utils.formatDuration
+import agdesigns.elevatefitness.utils.imageResource
 import agdesigns.elevatefitness.shared.grpc.Workout
-import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.HealthConnectRepository
@@ -31,8 +32,7 @@ import agdesigns.elevatefitness.utils.estimate1RM
 import agdesigns.elevatefitness.utils.getMetFromIntensity
 import agdesigns.elevatefitness.utils.loadsPerSet
 import android.os.Build
-import android.text.format.DateUtils
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.shared.Equipment
@@ -42,10 +42,9 @@ import agdesigns.elevatefitness.shared.barbellTypeFromWeight
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import agdesigns.elevatefitness.shared.maybeLbToKg
 import agdesigns.elevatefitness.shared.toProtoTimestamp
-import agdesigns.elevatefitness.shared.toZonedDateTime
+import agdesigns.elevatefitness.shared.toInstantOrNull
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.protobuf.Empty
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -58,16 +57,21 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.ZonedDateTime
 import java.util.*
 import java.util.concurrent.CancellationException
-import javax.inject.Inject
 import kotlin.collections.toList
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.Duration.Companion.seconds
 
 // duration of the "get ready" countdown shown before a duration-based exercise's hold timer starts
 private const val EXERCISE_TIMER_PREP_SECS = 3L
@@ -90,11 +94,11 @@ data class CurrentExerciseState(
     val workoutTimeFormatted: String = "",
     val restTimeSecs: Long? = null,
     val restProgress: Float = 0f,
-    val restTimestamp: ZonedDateTime? = null, // workout time of end of rest // FIXME: sometimes timer shows negative e.g., resume workout
+    val restTimestamp: Instant? = null, // workout time of end of rest // FIXME: sometimes timer shows negative e.g., resume workout
     val currentExerciseRest: Long? = null, // useful to compute progress of rest
-    val exercisePrepTimestamp: ZonedDateTime? = null, // end of the "get ready" countdown before the hold timer starts
+    val exercisePrepTimestamp: Instant? = null, // end of the "get ready" countdown before the hold timer starts
     val exercisePrepSecs: Long? = null,
-    val exerciseTimerTimestamp: ZonedDateTime? = null, // end of the duration-based exercise hold timer
+    val exerciseTimerTimestamp: Instant? = null, // end of the duration-based exercise hold timer
     val exerciseTimerTotalSecs: Long? = null,
     val exerciseTimerSecs: Long? = null,
     val exerciseTimerProgress: Float = 0f,
@@ -208,7 +212,7 @@ data class WorkoutState(
     val requestNotificationAccessDialogOpen: Boolean = false,
     val cantRequestNotificationAccess: Boolean = true,
     val programId: Long = 0L,
-    val startDate: ZonedDateTime? = null,
+    val startDate: Instant? = null,
     val userTheme: Theme = Theme.SYSTEM,
     // increments from the preferences, used when the workout has no gym
     val defaultIncrements: EquipmentIncrements = EquipmentIncrements(),
@@ -239,13 +243,22 @@ data class WorkoutState(
     val lastWorkoutModifications: List<WorkoutRecord.WorkoutModification> = emptyList(),
     val suggestRepsWeight: Boolean = true,
     val suggestWorkoutModifications: Boolean = true,
-    val lastBodyweightUpdate: ZonedDateTime = ZonedDateTime.now()
+    val lastBodyweightUpdate: Instant = Clock.System.now()
 )
+
+enum class WorkoutMessage {
+    NO_PROGRAM_TO_START,
+    NO_WORKOUT_TO_RESUME,
+    INVALID_SET,
+    COMPLETE_SET_ERROR,
+    COMPLETE_SET_UNKNOWN_EXERCISE,
+    ADD_SET_UNKNOWN_EXERCISE,
+}
 
 sealed class WorkoutEffect {
     data object NavigateBack: WorkoutEffect()
-    data class ShowMessage(val message: Int): WorkoutEffect()
-    data class ShowErrorAndBack(val message: Int): WorkoutEffect()
+    data class ShowMessage(val message: WorkoutMessage): WorkoutEffect()
+    data class ShowErrorAndBack(val message: WorkoutMessage): WorkoutEffect()
     data class AdvancePage(val page: Int): WorkoutEffect()
     data object ShutDown: WorkoutEffect()
 }
@@ -336,8 +349,10 @@ sealed class WorkoutEvent{
 }
 
 @OptIn(InternalProperty::class, OutOfSyncProperty::class, ExperimentalHorologistApi::class, FlowPreview::class)
-@HiltViewModel
-class WorkoutViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class WorkoutViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val notificationService: NotificationService,
@@ -792,7 +807,7 @@ class WorkoutViewModel @Inject constructor(
                 val exerciseSetsDone = values[1] as List<Int>
                 val currentPage = values[2] as Int
                 val restTime = values[3] as Long?
-                val restTimestamp = values[4] as ZonedDateTime?
+                val restTimestamp = values[4] as Instant?
                 val totalRest = values[5] as Long?
                 val workoutStarted = values[6] as Boolean
 
@@ -801,7 +816,7 @@ class WorkoutViewModel @Inject constructor(
                     setsDonePerExercise = exerciseSetsDone,
                     currentExercise = currentPage,
                     restTimeSecs = restTime,
-                    restTimestamp = restTimestamp?.toInstant()?.toEpochMilli() ?:
+                    restTimestamp = restTimestamp?.toEpochMilliseconds() ?:
                         (Date().time + (restTime ?: 0L) * 1000L),
                     totalRest = totalRest,
                     workoutStarted = workoutStarted,
@@ -850,7 +865,7 @@ class WorkoutViewModel @Inject constructor(
 
                         if (programId == null) {
                             _effects.trySend(
-                                WorkoutEffect.ShowErrorAndBack(R.string.autostart_workout_failed)
+                                WorkoutEffect.ShowErrorAndBack(WorkoutMessage.NO_PROGRAM_TO_START)
                             )
                             return@launch
                         }
@@ -985,7 +1000,7 @@ class WorkoutViewModel @Inject constructor(
                 ) return
                 _currentExerciseState.update {
                     it.copy(
-                        exercisePrepTimestamp = ZonedDateTime.now().plusSeconds(EXERCISE_TIMER_PREP_SECS),
+                        exercisePrepTimestamp = Clock.System.now() + EXERCISE_TIMER_PREP_SECS.seconds,
                         exerciseTimerTotalSecs = durationSecs,
                         restTimestamp = null
                     )
@@ -1042,7 +1057,7 @@ class WorkoutViewModel @Inject constructor(
                         currentExerciseState.value.weightBottomBar.toFloatOrNull() == null) {
                         // should not happen
                         Log.d("WorkoutViewModel", "Tried to complete a set with invalid weight or reps: $currentExerciseState")
-                        _effects.trySend(WorkoutEffect.ShowMessage(R.string.complete_set_fail))
+                        _effects.trySend(WorkoutEffect.ShowMessage(WorkoutMessage.INVALID_SET))
                         return@launch
                     }
 
@@ -1061,7 +1076,7 @@ class WorkoutViewModel @Inject constructor(
                     if (exercise?.supersetExercise != null && exercise.supersetExercise == nextExercise?.extProgramExerciseId) {
                         exerciseRest = 0L
                     }
-                    val restTimestamp = ZonedDateTime.now().plusSeconds(exerciseRest)
+                    val restTimestamp = Clock.System.now() + exerciseRest.seconds
                     // if sets done == total sets, scroll to next if any
                     val setsDone = currentExerciseState.value.setsDone
                     val totalSets = currentExerciseState.value.currentExercise?.reps?.size ?: 0
@@ -1165,7 +1180,7 @@ class WorkoutViewModel @Inject constructor(
                 val exercise = currentExerciseState.value.currentExercise
                 if (exercise == null) {
                     Log.e("WorkoutViewModel", "Tried to add a set to a null current exercise")
-                    _effects.trySend(WorkoutEffect.ShowMessage(R.string.add_set_fail))
+                    _effects.trySend(WorkoutEffect.ShowMessage(WorkoutMessage.ADD_SET_UNKNOWN_EXERCISE))
                     return
                 }
                 viewModelScope.launch {
@@ -1916,7 +1931,7 @@ class WorkoutViewModel @Inject constructor(
     private fun startWorkout() {
         if (workoutState.value.startDate == null) {
             startWorkoutJob = viewModelScope.launch {
-                val currentDateTime = ZonedDateTime.now()
+                val currentDateTime = Clock.System.now()
                 // possibly blocking
                 val workoutId = workoutState.mapNotNull {
                     if (it.workoutId != 0L) it.workoutId else null
@@ -1958,7 +1973,7 @@ class WorkoutViewModel @Inject constructor(
                 preferences.setCurrentWorkout(null)
                 _effects.trySend(
                     WorkoutEffect.ShowErrorAndBack(
-                        R.string.resume_workout_fail
+                        WorkoutMessage.NO_WORKOUT_TO_RESUME
                     )
                 )
                 return
@@ -1988,7 +2003,7 @@ class WorkoutViewModel @Inject constructor(
             )
             _effects.trySend(
                 WorkoutEffect.ShowErrorAndBack(
-                    R.string.resume_workout_fail
+                    WorkoutMessage.NO_WORKOUT_TO_RESUME
                 )
             )
         }
@@ -1999,14 +2014,14 @@ class WorkoutViewModel @Inject constructor(
         val currentPlanId = preferences.getCurrentPlan().first()
         if (currentPlanId == null) {
             Log.e("WorkoutViewModel", "Tried to auto start workout but current plan is null.")
-            _effects.trySend(WorkoutEffect.ShowErrorAndBack(R.string.autostart_workout_failed))
+            _effects.trySend(WorkoutEffect.ShowErrorAndBack(WorkoutMessage.NO_PROGRAM_TO_START))
             return null
         }
         val currentPlan = repository.getPlan(currentPlanId).first()
         val programs = repository.getPrograms(currentPlanId).first()
         if (programs.isEmpty()) {
             Log.e("WorkoutViewModel", "Tried to auto start workout but current plan has no programs.")
-            _effects.trySend(WorkoutEffect.ShowErrorAndBack(R.string.autostart_workout_failed))
+            _effects.trySend(WorkoutEffect.ShowErrorAndBack(WorkoutMessage.NO_PROGRAM_TO_START))
             return null
         }
         // currentProgram is the position in the plan, not in the (unsorted) list from the db
@@ -2020,7 +2035,7 @@ class WorkoutViewModel @Inject constructor(
     private fun completeSet(
         exercise: WorkoutExercise?,
         exerciseRest: Long,
-        restTimestamp: ZonedDateTime?,
+        restTimestamp: Instant?,
         reps: Int,
         weight: Float,
         tare: Float? = null,
@@ -2039,7 +2054,7 @@ class WorkoutViewModel @Inject constructor(
     private suspend fun doCompleteSet(
         exercise: WorkoutExercise?,
         exerciseRest: Long,
-        restTimestamp: ZonedDateTime?,
+        restTimestamp: Instant?,
         reps: Int,
         weight: Float,
         tare: Float?,
@@ -2048,13 +2063,13 @@ class WorkoutViewModel @Inject constructor(
     ) {
         _currentExerciseState.update {
             it.copy(
-                restTimestamp = restTimestamp ?: ZonedDateTime.now().plusSeconds(exerciseRest),
+                restTimestamp = restTimestamp ?: Clock.System.now() + exerciseRest.seconds,
                 currentExerciseRest = exerciseRest
             )
         }
         if (exercise == null) {
             Log.e("WorkoutViewModel", "Tried to complete a set but something went wrong")
-            _effects.trySend(WorkoutEffect.ShowMessage(R.string.complete_set_generic_error))
+            _effects.trySend(WorkoutEffect.ShowMessage(WorkoutMessage.COMPLETE_SET_ERROR))
             return
         }
         val exerciseIndex = pagesContent.value.exercises.indexOfFirst {
@@ -2078,7 +2093,7 @@ class WorkoutViewModel @Inject constructor(
                     extExerciseId = exercise.extExerciseId,
                     extWorkoutExerciseId = exercise.workoutExerciseId,
                     exerciseInWorkout = exerciseIndex,
-                    date = ZonedDateTime.now(),  // FIXME? if completed from watch, this may be a few secs off
+                    date = Clock.System.now(),  // FIXME? if completed from watch, this may be a few secs off
                     reps = listOf(reps),
                     weights = listOf(
                         maybeLbToKg(weight, pagesContent.value.imperialSystem)
@@ -2158,7 +2173,7 @@ class WorkoutViewModel @Inject constructor(
                 pagesContent.map { it.suggestedBarbellTypes }.distinctUntilChanged(),
             ) { values: Array<Any?> ->
                 val workoutId = values[0] as Long
-                val startDate = values[1] as ZonedDateTime?
+                val startDate = values[1] as Instant?
                 val exercises = values[2] as List<WorkoutExercise>
                 val suggestedTares = values[3] as List<Float>
                 val incrementBarbell = values[4] as Float
@@ -2260,7 +2275,7 @@ class WorkoutViewModel @Inject constructor(
                                                 .addAllWeights(record.weights.map {
                                                     maybeKgToLb(it, imperialSystem)
                                                 })
-                                                .setDateEpochMillis(record.date.toInstant().toEpochMilli())
+                                                .setDateEpochMillis(record.date.toEpochMilliseconds())
                                                 .build()
                                         })
                                         .build()
@@ -2347,7 +2362,7 @@ class WorkoutViewModel @Inject constructor(
                     "Tried to complete a set from watch with no current exercise"
                 )
                 _effects.trySend(
-                    WorkoutEffect.ShowMessage(R.string.complete_set_from_watch_fail)
+                    WorkoutEffect.ShowMessage(WorkoutMessage.COMPLETE_SET_UNKNOWN_EXERCISE)
                 )
                 return
             }
@@ -2359,7 +2374,7 @@ class WorkoutViewModel @Inject constructor(
                     "Tried to complete a set from watch with no current exercise set"
                 )
                 _effects.trySend(
-                    WorkoutEffect.ShowMessage(R.string.complete_set_from_watch_fail)
+                    WorkoutEffect.ShowMessage(WorkoutMessage.COMPLETE_SET_UNKNOWN_EXERCISE)
                 )
                 return
             }
@@ -2409,7 +2424,7 @@ class WorkoutViewModel @Inject constructor(
             completeSet(
                 exercise = exercise,
                 exerciseRest = setCompletion.rest,
-                restTimestamp = setCompletion.restTimestamp.toZonedDateTime(),
+                restTimestamp = setCompletion.restTimestamp.toInstantOrNull(),
                 reps = setCompletion.reps,
                 // weight from watch is in lb
                 weight = setCompletion.weight,
@@ -2489,7 +2504,7 @@ class WorkoutViewModel @Inject constructor(
         viewModelScope.launch {
             for (additionalSeconds in phoneWorkoutRepository.extendRestRequests) {
                 val currentRestTimestamp = _currentExerciseState.value.restTimestamp ?: continue
-                val newTimestamp = currentRestTimestamp.plusSeconds(additionalSeconds)
+                val newTimestamp = currentRestTimestamp + additionalSeconds.seconds
                 val newRestTotal = (_currentExerciseState.value.currentExerciseRest ?: 0L) + additionalSeconds
                 _currentExerciseState.update {
                     it.copy(
@@ -2608,13 +2623,13 @@ class WorkoutViewModel @Inject constructor(
                 )
             }
         )
-        val workoutTimeMillis = System.currentTimeMillis() - workoutState.value.startDate!!.toInstant().toEpochMilli()
+        val workoutTimeMillis = System.currentTimeMillis() - workoutState.value.startDate!!.toEpochMilliseconds()
         val workoutTimeSeconds = workoutTimeMillis / 1000
         // intensity is 0-100, need to convert within reasonable met values
         val intensityMet = getMetFromIntensity(intensity)
 
         // Align watch data to phone workout start if the watch started later
-        val phoneStartEpochMillis = workoutState.value.startDate!!.toInstant().toEpochMilli()
+        val phoneStartEpochMillis = workoutState.value.startDate!!.toEpochMilliseconds()
         val watchOffsetSeconds = if (watchExerciseStartEpochMillis != null && watchExerciseStartEpochMillis > 0L) {
             (watchExerciseStartEpochMillis - phoneStartEpochMillis) / 1000L
         } else 0L
@@ -2686,7 +2701,7 @@ class WorkoutViewModel @Inject constructor(
                 // records first, the same order as the recap on the phone
                 achievements.sortedByDescending { it.type.isPersonalRecord }.map {
                     Workout.AchievementSummary.newBuilder()
-                        .setTitle(repository.getString(it.type.titleResource))
+                        .setTitle(repository.getAchievementTitle(it.type))
                         .setSubtitle(it.name ?: "")
                         .setIsPersonalRecord(it.type.isPersonalRecord)
                         .build()
@@ -2757,7 +2772,7 @@ class WorkoutViewModel @Inject constructor(
                         cantRequestOngoingWorkoutNotification = values[10] as Boolean,
                         suggestRepsWeight = values[11] as Boolean,
                         suggestWorkoutModifications = values[12] as Boolean,
-                        lastBodyweightUpdate = values[13] as ZonedDateTime
+                        lastBodyweightUpdate = values[13] as Instant
                     )
                 }
             }.collect()
@@ -2828,22 +2843,22 @@ class WorkoutViewModel @Inject constructor(
             }
         }.onEach {
             val startDate = workoutState.value.startDate ?: return@onEach
-            val now = ZonedDateTime.now()
+            val now = Clock.System.now()
             // a single update, as the whole screen observes this state
             _currentExerciseState.update { it.tick(now, startDate) }
         }.launchIn(viewModelScope)
     }
 
     /** Updates all the timers to [now]. */
-    private fun CurrentExerciseState.tick(now: ZonedDateTime, startDate: ZonedDateTime): CurrentExerciseState {
-        val nowMillis = now.toInstant().toEpochMilli()
-        fun millisUntil(timestamp: ZonedDateTime) = timestamp.toInstant().toEpochMilli() - nowMillis
+    private fun CurrentExerciseState.tick(now: Instant, startDate: Instant): CurrentExerciseState {
+        val nowMillis = now.toEpochMilliseconds()
+        fun millisUntil(timestamp: Instant) = timestamp.toEpochMilliseconds() - nowMillis
 
         val restMillis = restTimestamp
             ?.takeIf { currentExercise != null }
             ?.let { max(0L, millisUntil(it)) }
         val ticked = copy(
-            workoutTimeFormatted = DateUtils.formatElapsedTime(-millisUntil(startDate) / 1000),
+            workoutTimeFormatted = formatDuration(-millisUntil(startDate) / 1000),
             restTimeSecs = restMillis?.div(1000),
             restProgress = restMillis?.toFloat()?.div(secsToDivisor(currentExerciseRest?.toLong())) ?: 0f
         )
@@ -2855,7 +2870,7 @@ class WorkoutViewModel @Inject constructor(
                     ticked.copy(
                         exercisePrepTimestamp = null,
                         exercisePrepSecs = null,
-                        exerciseTimerTimestamp = now.plusSeconds(exerciseTimerTotalSecs ?: 0L)
+                        exerciseTimerTimestamp = now + (exerciseTimerTotalSecs ?: 0L).seconds
                     )
                 } else {
                     // ceiling so the countdown reads 3, 2, 1 and never touches 0

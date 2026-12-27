@@ -3,7 +3,7 @@ package agdesigns.elevatefitness.data.db.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 /**
  * A body weight of the user, entered in the app or read from Health Connect. The date is unique:
@@ -12,7 +12,7 @@ import java.time.ZonedDateTime
 @Entity(indices = [Index("date", unique = true)])
 data class BodyWeight(
     @PrimaryKey(autoGenerate = true) val bodyWeightId: Long = 0L,
-    val date: ZonedDateTime,
+    val date: Instant,
     val weight: Float, // kg
     // deleted by the user. The row is kept, otherwise Health Connect would bring it back
     val hidden: Boolean = false,

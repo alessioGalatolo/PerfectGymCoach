@@ -5,44 +5,27 @@ import agdesigns.elevatefitness.shared.grpc.WorkoutServiceGrpcKt
 import agdesigns.elevatefitness.data.PhoneWorkoutRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.Repository
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
-import android.util.Log
+import agdesigns.elevatefitness.utils.getProgramDisplayName
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.grpc.server.BaseGrpcDataService
 import com.google.protobuf.Empty
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import kotlin.math.min
+import agdesigns.elevatefitness.di.appGraph
 
 @OptIn(ExperimentalHorologistApi::class)
 class WearWorkoutDataService: BaseGrpcDataService<WorkoutServiceGrpcKt.WorkoutServiceCoroutineImplBase>() {
 
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface WorkoutServiceEntryPoint {
-        fun registry(): WearDataLayerRegistry
-        fun workoutRepository(): PhoneWorkoutRepository
-        fun repository(): Repository
-        fun preferences(): PreferenceRepository
-    }
-
-    private val entryPoint: WorkoutServiceEntryPoint by lazy {
-        EntryPointAccessors.fromApplication(
-            applicationContext,
-            WorkoutServiceEntryPoint::class.java
-        )
-    }
+    private val graph by lazy { appGraph }
 
     override val registry: WearDataLayerRegistry by lazy {
-        entryPoint.registry()
+        graph.registry
     }
 
     override fun buildService(): WorkoutServiceGrpcKt.WorkoutServiceCoroutineImplBase {
-        val repository = entryPoint.workoutRepository()
+        val repository = graph.phoneWorkoutRepository
 
         return object : WorkoutServiceGrpcKt.WorkoutServiceCoroutineImplBase() {
 
@@ -95,8 +78,8 @@ class WearWorkoutDataService: BaseGrpcDataService<WorkoutServiceGrpcKt.WorkoutSe
 
     /** The programs of the current plan, in plan order, for the watch to start one of them. */
     private suspend fun buildProgramList(): Workout.ProgramList {
-        val repository = entryPoint.repository()
-        val preferences = entryPoint.preferences()
+        val repository = graph.repository
+        val preferences = graph.preferences
         val builder = Workout.ProgramList.newBuilder()
         // a stale id (e.g., deleted by a restore, or already finished) is not a workout in progress
         val currentWorkoutId = preferences.getCurrentWorkout().first()

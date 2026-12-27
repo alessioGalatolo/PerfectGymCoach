@@ -20,14 +20,13 @@ import agdesigns.elevatefitness.ui.screens.create_exercise.CreateExerciseDialog
 import agdesigns.elevatefitness.ui.screens.statistics.ExerciseStats
 import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesByMuscle
 import agdesigns.elevatefitness.ui.screens.view_exercises.ViewExercises
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import agdesigns.elevatefitness.ui.screens.workout.CurrentExerciseState
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutEvent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutPagesContent
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutState
 import agdesigns.elevatefitness.ui.screens.workout.WorkoutViewModel
 import agdesigns.elevatefitness.utils.largeLandscapeDirective
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.animation.AnimatedContent
@@ -130,6 +129,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -429,7 +429,7 @@ fun SharedTransitionScope.DoublePaneWorkout(
                             programName = topScreen.programName,
                             returnAfterAdding = topScreen.returnAfterAdding,
                             insertAtPosition = topScreen.insertAtPosition,
-                            viewModel = hiltViewModel(key = topScreen.toString())
+                            viewModel = metroViewModel(key = topScreen.toString())
                         )
                         is AddExerciseDialogDestination -> AddExerciseDialog(
                             animatedVisibilityScope = this@AnimatedContent,
@@ -441,18 +441,18 @@ fun SharedTransitionScope.DoublePaneWorkout(
                             returnAfterAdding = topScreen.returnAfterAdding,
                             insertAtPosition = topScreen.insertAtPosition,
                             continueAdding = topScreen.continueAdding,
-                            viewModel = hiltViewModel(key = topScreen.toString())
+                            viewModel = metroViewModel(key = topScreen.toString())
                         )
                         is CreateExerciseDialogDestination -> CreateExerciseDialog(
                             navigator = inPaneNavigator,
                             muscleOrdinal = topScreen.muscleOrdinal,
                             filterEquipment = topScreen.filterEquipment,
-                            viewModel = hiltViewModel(key = topScreen.toString())
+                            viewModel = metroViewModel(key = topScreen.toString())
                         )
                         is ExerciseStatsDestination -> ExerciseStats(
                             navigator = inPaneNavigator,
                             exerciseId = topScreen.exerciseId,
-                            viewModel = hiltViewModel(key = topScreen.toString())
+                            viewModel = metroViewModel(key = topScreen.toString())
                         )
                         else -> {
                             var toolbarHeight by remember { mutableStateOf(96.dp) }

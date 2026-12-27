@@ -16,7 +16,10 @@ import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.generatePlan
 import kotlinx.coroutines.flow.first
-import java.time.ZonedDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlin.time.Duration.Companion.minutes
+import agdesigns.elevatefitness.shared.minusDays
 
 /** Realistic training histories to try the AI coach on, in a database of their own. */
 class AiScenarios(
@@ -35,7 +38,7 @@ class AiScenarios(
     private fun straight(key: String, sets: Int, reps: Int, weight: Float, tare: Float = 0f) =
         Sets(key, List(sets) { reps to weight }, tare)
 
-    private val now: ZonedDateTime = ZonedDateTime.now()
+    private val now: Instant = Clock.System.now()
 
     suspend fun seedExercises() = db.exerciseDao.insertAll(INITIAL_EXERCISE_DATA)
 
@@ -79,7 +82,7 @@ class AiScenarios(
                     extWorkoutId = id,
                     extWorkoutExerciseId = 0,
                     exerciseInWorkout = index,
-                    date = date.plusMinutes(index * 5L),
+                    date = date + (index * 5).minutes,
                     reps = e.sets.map { it.first },
                     weights = e.sets.map { it.second },
                     variation = "",

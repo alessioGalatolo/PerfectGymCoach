@@ -3,7 +3,7 @@ package agdesigns.elevatefitness
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
 

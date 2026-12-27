@@ -6,23 +6,19 @@ import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import androidx.room.TypeConverter
 import kotlinx.serialization.json.Json
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlin.time.Instant
 
 /**
  * Type converters to allow Room to reference complex data types.
  */
 class Converters {
-    private val zoneId = ZoneId.systemDefault()
+    @TypeConverter
+    fun instantToTimestamp(value: Instant?): Long =
+        value?.toEpochMilliseconds() ?: 0L
 
     @TypeConverter
-    fun zonedDateTimeToTimestamp(value: ZonedDateTime?): Long =
-        value?.toInstant()?.toEpochMilli() ?: 0L
-
-    @TypeConverter
-    fun timestampToZonedDateTime(value: Long): ZonedDateTime? =
-        if (value == 0L) null else Instant.ofEpochMilli(value).atZone(zoneId)
+    fun timestampToInstant(value: Long): Instant? =
+        if (value == 0L) null else Instant.fromEpochMilliseconds(value)
 
     @TypeConverter
     fun listIntToString(value: List<Int>?): String? = value?.let {

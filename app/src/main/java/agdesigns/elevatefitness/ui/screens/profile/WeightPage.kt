@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.utils.formatDayMonth
+import agdesigns.elevatefitness.utils.formatDate
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -57,16 +59,12 @@ import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProdu
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
 import com.patrykandpatrick.vico.compose.cartesian.marker.DefaultCartesianMarker
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.time.temporal.ChronoUnit
 import kotlin.math.abs
+import agdesigns.elevatefitness.shared.toLocalDate
+import kotlinx.datetime.daysUntil
 
 // more points than this can't be told apart, the list below has them all
 private const val MAX_CHART_POINTS = 365
-
-internal fun LocalDate.localized(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
 
 /** Chart and list of the body weights, lazy: with a smart scale there can be thousands. */
 @Composable
@@ -154,7 +152,7 @@ internal fun WeightPage(
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                                 Text(
-                                    bodyWeight.date.toLocalDate().localized(),
+                                    bodyWeight.date.toLocalDate().formatDate(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -166,7 +164,7 @@ internal fun WeightPage(
                                         painterResource(sharedR.drawable.ic_delete),
                                         stringResource(
                                             R.string.weight_delete_description,
-                                            bodyWeight.date.toLocalDate().localized()
+                                            bodyWeight.date.toLocalDate().formatDate()
                                         )
                                     )
                                 }
@@ -220,7 +218,7 @@ private fun DeleteWeightDialog(
                     stringResource(
                         R.string.weight_delete_text,
                         formatWeight(bodyWeight.weight.toDouble(), state.imperialSystem),
-                        bodyWeight.date.toLocalDate().localized()
+                        bodyWeight.date.toLocalDate().formatDate()
                     )
                 )
                 if (state.healthConnect.isWeightSyncActive) {
@@ -251,10 +249,9 @@ private fun WeightChart(weights: List<DailyWeight>, imperialSystem: Boolean) {
         }
     }
     val dateFormatter = remember(weights) {
-        val pattern = DateTimeFormatter.ofPattern("d MMM")
         CartesianValueFormatter { _, value, _ ->
             // blank labels crash vico
-            weights.getOrNull(value.toInt())?.date?.format(pattern) ?: value.toInt().toString()
+            weights.getOrNull(value.toInt())?.date?.formatDayMonth() ?: value.toInt().toString()
         }
     }
     val unit = " " + stringResource(if (imperialSystem) R.string.lb else R.string.kg)
@@ -271,7 +268,7 @@ private fun WeightChart(weights: List<DailyWeight>, imperialSystem: Boolean) {
 /** E.g., "−1.2 kg since 26 Nov 2026" */
 @Composable
 internal fun weightTrendText(trend: BodyWeightTrend, imperialSystem: Boolean): String {
-    val since = trend.since.localized()
+    val since = trend.since.formatDate()
     // smaller changes are shown as 0
     if (abs(trend.change) < 0.05f) return stringResource(R.string.weight_trend_stable, since)
     val change = formatWeight(abs(trend.change).toDouble(), imperialSystem)
@@ -290,12 +287,12 @@ internal fun WeightSparkline(points: List<DailyWeight>, modifier: Modifier = Mod
         val stroke = 2.dp.toPx()
         val radius = 3.dp.toPx()
         val firstDate = points.first().date
-        val days = ChronoUnit.DAYS.between(firstDate, points.last().date).coerceAtLeast(1)
+        val days = firstDate.daysUntil(points.last().date).coerceAtLeast(1)
         val min = points.minOf { it.weight }
         val range = points.maxOf { it.weight } - min
         val offsets = points.map {
             Offset(
-                x = radius + (size.width - 2 * radius) * ChronoUnit.DAYS.between(firstDate, it.date) / days,
+                x = radius + (size.width - 2 * radius) * firstDate.daysUntil(it.date) / days,
                 y = if (range == 0f) size.height / 2
                     else radius + (size.height - 2 * radius) * (1 - (it.weight - min) / range)
             )

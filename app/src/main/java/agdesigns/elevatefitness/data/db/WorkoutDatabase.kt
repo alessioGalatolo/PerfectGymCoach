@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.data.db
 
+import agdesigns.elevatefitness.utils.nameResource
 import kotlin.math.max
 import kotlin.math.min
 import agdesigns.elevatefitness.data.dataStore
@@ -27,12 +28,12 @@ import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.data.db.entity.UpdateProgramExerciseSetTypes
 import agdesigns.elevatefitness.data.db.entity.WorkoutExerciseUpdateSetTypes
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
-import agdesigns.elevatefitness.data.db.entity.getVariation
+import agdesigns.elevatefitness.utils.getVariation
 import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.getLocalizedString
 import agdesigns.elevatefitness.utils.isTwoLoadExercise
 import android.content.Context
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit

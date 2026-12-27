@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStore
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.InputStream
 import java.io.OutputStream
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
 
 object RecentSearchesSerializer : Serializer<RecentSearches> {
     override val defaultValue: RecentSearches = RecentSearches.getDefaultInstance()
@@ -25,8 +27,10 @@ val Context.recentSearchesDataStore by dataStore(
     serializer = RecentSearchesSerializer
 )
 
+@Inject
+@SingleIn(AppScope::class)
 class SearchesRepository(
-    @param:ApplicationContext private val context: Context,
+    private val context: Context,
     private val maxItems: Int = 8
 ) {
     private val dataStore: DataStore<RecentSearches> = context.recentSearchesDataStore

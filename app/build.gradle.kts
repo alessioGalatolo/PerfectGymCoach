@@ -3,8 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.plugin)
-    alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.metro)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     alias(libs.plugins.proto)
@@ -135,22 +134,15 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.wear.remote.interactions)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.accompanist.permissions)
     implementation(libs.material3.adaptive.navigation.suite)
     implementation(libs.adaptive)
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.reorderable)
 
     implementation(libs.wearable.play.services)
-    implementation(libs.graphs) {
-        // the library wrongly declares its test dependency as a runtime one: it would ship in
-        // the app and pin the instrumented tests to an old androidx.test version
-        exclude(group = "androidx.test.ext")
-    }
     implementation(libs.palette.ktx)
     implementation(libs.coil.compose)
 
-    implementation(libs.gson)
     implementation(libs.datastore.preferences)
     implementation(libs.datastore.proto)
     implementation(libs.protobuf.kotlin.lite)
@@ -160,10 +152,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
-    implementation(libs.hilt.android)
-    ksp(libs.dagger)
-    ksp(libs.hilt.compiler)
-    implementation(libs.hilt.navigation.compose)
+    implementation(libs.metrox.viewmodel.compose)
 
     implementation(libs.core.ktx)
     implementation(libs.work.runtime)

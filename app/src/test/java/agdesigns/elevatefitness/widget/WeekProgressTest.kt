@@ -3,16 +3,20 @@ package agdesigns.elevatefitness.widget
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import agdesigns.elevatefitness.shared.plusDays
+import agdesigns.elevatefitness.shared.minusDays
 
 class WeekProgressTest {
-    private val monday = LocalDate.of(2026, 12, 21)
+    private val monday = LocalDate(2026, 12, 21)
 
     private fun workout(date: LocalDate, durationSeconds: Long = 3600) = WorkoutRecord(
         extProgramId = 1,
-        startDate = date.atTime(18, 0).atZone(ZoneId.systemDefault()),
+        startDate = date.atTime(18, 0).toInstant(TimeZone.currentSystemDefault()),
         durationSeconds = durationSeconds
     )
 

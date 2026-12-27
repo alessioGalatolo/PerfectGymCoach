@@ -1,8 +1,11 @@
 package agdesigns.elevatefitness.utils
 
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
-import java.time.LocalDate
-import java.time.ZonedDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.minusDays
 
 data class Milestone(val value: Double, val reachedOn: LocalDate)
 
@@ -62,6 +65,6 @@ private const val BACKUP_REMINDER_DAYS = 90L
 private const val BACKUP_REMINDER_MIN_WORKOUTS = 5
 
 /** Whether to remind the user to back up, [lastBackup] is null if it was never done. */
-fun isBackupDue(lastBackup: ZonedDateTime?, workoutCount: Int, now: ZonedDateTime = ZonedDateTime.now()): Boolean =
+fun isBackupDue(lastBackup: Instant?, workoutCount: Int, now: Instant = Clock.System.now()): Boolean =
     workoutCount >= BACKUP_REMINDER_MIN_WORKOUTS &&
-            (lastBackup == null || lastBackup.isBefore(now.minusDays(BACKUP_REMINDER_DAYS)))
+            (lastBackup == null || lastBackup < now.minusDays(BACKUP_REMINDER_DAYS))

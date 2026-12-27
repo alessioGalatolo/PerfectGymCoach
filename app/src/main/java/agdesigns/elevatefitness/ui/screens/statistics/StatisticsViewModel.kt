@@ -1,6 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
-import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.utils.formatMonthYear
 import agdesigns.elevatefitness.data.PreferenceRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,27 +19,18 @@ import agdesigns.elevatefitness.utils.collectWhileObserved
 import agdesigns.elevatefitness.utils.computeVolume
 import agdesigns.elevatefitness.utils.generateVolumeProgressionData
 import agdesigns.elevatefitness.utils.getVolumeComparison
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.SetType
 import agdesigns.elevatefitness.shared.maybeKgToLb
 import agdesigns.elevatefitness.ui.common.WorkoutFrequencyLabelsKey
-import agdesigns.elevatefitness.ui.common.chartColors
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import com.jaikeerthick.composable_graphs.composables.donut.model.DonutData
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.WeekFields
-import java.util.Locale
 import kotlin.collections.filter
 import kotlin.collections.indexOfLast
 import kotlin.collections.indices
@@ -48,6 +39,23 @@ import kotlin.collections.mapIndexed
 import kotlin.collections.maxOfOrNull
 import kotlin.collections.sum
 import kotlin.collections.toList
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.yearMonth
+import kotlinx.datetime.atStartOfDayIn
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.plusDays
+import agdesigns.elevatefitness.shared.minusDays
+import agdesigns.elevatefitness.shared.minusWeeks
+import agdesigns.elevatefitness.shared.minusMonths
+import agdesigns.elevatefitness.shared.minusYears
+import agdesigns.elevatefitness.shared.firstDayOfWeek
 
 // StatisticsState.kt
 data class StatisticsState(
@@ -63,13 +71,15 @@ data class StatisticsState(
     val volumeChartData: Map<Muscle, List<Pair<String, Float>>> = emptyMap(),
     val volumeChartProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
     val frequencyChartProducer: CartesianChartModelProducer = CartesianChartModelProducer(),
-    val muscleGroupDistribution: List<Pair<Int, Float>> = emptyList(),
+    /** Percentage of the exercises done for each muscle, highest first. */
+    val muscleGroupDistribution: List<Pair<Muscle, Float>> = emptyList(),
     val topExercises: List<ExerciseStats> = emptyList(),
     val recentPRs: List<PersonalRecord> = emptyList(),
-    val equipmentUsage: List<Pair<Int, DonutData>> = emptyList(),
+    /** Exercises done with each equipment, highest first. */
+    val equipmentUsage: List<Pair<Equipment, Int>> = emptyList(),
     val selectedTimeFrame: TimeFrame = TimeFrame.MONTH,
     val volumeMuscleFilter: Muscle = Muscle.EVERYTHING,
-    val progressTextRes: Int = R.string.stats_loading_generic,
+    val loadingStep: StatisticsLoadingStep = StatisticsLoadingStep.GENERIC,
     val volumeIndex2Date: Map<Int, String> = emptyMap(),
     val volumeComparison: VolumeComparison? = null,
     val nonEmptyWorkouts: Boolean = false
@@ -88,22 +98,24 @@ data class PersonalRecord(
     val exerciseName: String,
     val weight: Float,
     val reps: Int,
-    val date: ZonedDateTime
+    val date: Instant
 )
 
-enum class TimeFrame(val displayResKey: String) {
-    WEEK("timeframes_week"),
-    MONTH("timeframes_month"),
-    YEAR("timeframes_year"),
-    ALL_TIME("timeframes_all_time");
+enum class TimeFrame { WEEK, MONTH, YEAR, ALL_TIME }
 
-    val displayResource: Int
-        get() = when (this) {
-            WEEK -> R.string.timeframes_week
-            MONTH -> R.string.timeframes_month
-            YEAR -> R.string.timeframes_year
-            ALL_TIME -> R.string.timeframes_all_time
-        }
+/** What the statistics are computing, shown while loading. */
+enum class StatisticsLoadingStep {
+    GENERIC,
+    FILTERING,
+    COMPUTING,
+    CALCULATING,
+    SUMMING,
+    COUNTING,
+    COMPUTING_MUSCLE,
+    DERIVING,
+    PRS,
+    EQUIPMENT,
+    DONE,
 }
 
 sealed class StatisticsEvent {
@@ -111,8 +123,10 @@ sealed class StatisticsEvent {
     data class OnVolumeMuscleFilterChanged(val muscle: Muscle) : StatisticsEvent()
 }
 
-@HiltViewModel
-class StatisticsViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class StatisticsViewModel(
     private val repository: Repository,
     private val preferences: PreferenceRepository
 ) : ViewModel() {
@@ -207,36 +221,27 @@ class StatisticsViewModel @Inject constructor(
             val timeFrame = _state.value.selectedTimeFrame
 
             // Calculate date range based on selected time frame
-            val endDate = ZonedDateTime.now()
+            val endDate = Clock.System.now()
             val startDate = when (timeFrame) {
                 TimeFrame.WEEK -> endDate.minusWeeks(1)
                 TimeFrame.MONTH -> endDate.minusMonths(1)
                 TimeFrame.YEAR -> endDate.minusYears(1)
-                TimeFrame.ALL_TIME -> ZonedDateTime.of(
-                    2020,
-                    1,
-                    1,
-                    0,
-                    0,
-                    0,
-                    0,
-                    ZoneId.systemDefault()
-                )
+                TimeFrame.ALL_TIME -> LocalDate(2020, 1, 1).atStartOfDayIn(TimeZone.currentSystemDefault())
             }
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_filtering) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.FILTERING) }
             val nonEmptyWorkouts = source.workouts.filter { it.startDate != null }
                 .filter { it.durationSeconds > 0 }
             val recordList = source.exerciseRecords
 
             val workoutsDateFiltered = nonEmptyWorkouts.filter {
-                it.startDate!!.isAfter(startDate) && it.startDate.isBefore(endDate)
+                it.startDate!! > startDate && it.startDate < endDate
             }
             val recordsDateFiltered = recordList.filter {
-                it.date.isAfter(startDate) && it.date.isBefore(endDate)
+                it.date > startDate && it.date < endDate
             }
 
             // Calculate basic metrics
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_computing) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.COMPUTING) }
             val totalWorkouts = workoutsDateFiltered.size
             val rawVolumeKg = recordsDateFiltered.sumOf {
                 computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey).toDouble()
@@ -252,18 +257,18 @@ class StatisticsViewModel @Inject constructor(
             } else 0.0
 
             // Calculate streaks; they span the whole history, a time frame would cut them short
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_calculating) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.CALCULATING) }
             val (currentStreak, longestStreak) = calculateWeeklyStreaks(
                 workouts = nonEmptyWorkouts.map {
                     StreakWorkout(it.startDate!!.toLocalDate(), source.programToPlan[it.extProgramId])
                 },
                 planSizes = source.planSizes,
                 currentPlanId = source.currentPlanId,
-                firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+                firstDayOfWeek = firstDayOfWeek()
             )
 
             // Generate chart data
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_summing) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.SUMMING) }
             val volumeProgressions = Muscle.entries.associateWith { muscle ->
                 val recordsForVolume = if (muscle == Muscle.EVERYTHING) {
                     recordsDateFiltered
@@ -282,7 +287,7 @@ class StatisticsViewModel @Inject constructor(
             withContext(Dispatchers.Main.immediate) {
                 updateVolumeChart(state.value.volumeMuscleFilter, volumeProgressions)
             }
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_counting) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.COUNTING) }
             val monthlyWorkouts = generateMonthlyWorkoutData(nonEmptyWorkouts)
             viewModelScope.launch {
                 if (monthlyWorkouts.isEmpty())
@@ -301,13 +306,13 @@ class StatisticsViewModel @Inject constructor(
                 }
             }
 
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_computing_muscle) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.COMPUTING_MUSCLE) }
             val muscleDistribution = generateMuscleDistribution(recordsDateFiltered, exercisesById)
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_deriving) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.DERIVING) }
             val topExercises = generateTopExercises(recordsDateFiltered, exercisesById, source.useImperialSystem)
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_prs) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.PRS) }
             val recentPRs = generateRecentPRs(recordsDateFiltered, exercisesById, source.useImperialSystem)
-            _state.update { it.copy(progressTextRes = R.string.stats_loading_equipment) }
+            _state.update { it.copy(loadingStep = StatisticsLoadingStep.EQUIPMENT) }
             val equipmentUsage = generateEquipmentUsage(recordsDateFiltered, exercisesById)
 
             // on main, where this job gets cancelled: a stale result must not replace the new one
@@ -326,7 +331,7 @@ class StatisticsViewModel @Inject constructor(
                         topExercises = topExercises,
                         recentPRs = recentPRs,
                         equipmentUsage = equipmentUsage,
-                        progressTextRes = R.string.stats_loading_done,
+                        loadingStep = StatisticsLoadingStep.DONE,
                         volumeChartData = volumeProgressions,
                         volumeComparison = volumeComparison,
                         nonEmptyWorkouts = nonEmptyWorkouts.isNotEmpty()
@@ -377,11 +382,9 @@ class StatisticsViewModel @Inject constructor(
     private fun generateMonthlyWorkoutData(
         workouts: List<WorkoutRecord>
     ): List<Pair<String, Int>> {
-        val formatter = DateTimeFormatter.ofPattern("MMM yyyy")
-
-        var monthlyData = workouts.groupBy { it.startDate!!.format(formatter) }.toList()
+        var monthlyData = workouts.groupBy { it.startDate!!.toLocalDate().yearMonth.formatMonthYear() }.toList()
             .sortedBy {
-                it.second.firstOrNull()?.startDate?.toInstant()?.toEpochMilli() ?: 0L
+                it.second.firstOrNull()?.startDate?.toEpochMilliseconds() ?: 0L
             }
             .map {
                 it.first to it.second.size
@@ -440,7 +443,7 @@ class StatisticsViewModel @Inject constructor(
     private fun generateEquipmentUsage(
         records: List<ExerciseRecordAndEquipment>,
         exercisesById: Map<Long, Exercise>
-    ): List<Pair<Int, DonutData>> {
+    ): List<Pair<Equipment, Int>> {
         val equipmentCount = mutableMapOf<Equipment, Int>()
 
         records.forEach { record ->
@@ -448,23 +451,13 @@ class StatisticsViewModel @Inject constructor(
                 equipmentCount[it.equipment] = equipmentCount.getOrDefault(it.equipment, 0) + 1
             }
         }
-        return equipmentCount.entries.mapIndexed { index, (equipment, count) ->
-            Pair(
-                equipment.equipmentNameResource,
-                DonutData(
-                    value = count.toFloat(),
-                    color = chartColors[index % chartColors.size]
-                )
-            )
-        }.sortedByDescending {
-            it.second.value
-        }
+        return equipmentCount.toList().sortedByDescending { it.second }
     }
 
     private fun generateMuscleDistribution(
         records: List<ExerciseRecordAndEquipment>,
         exercisesById: Map<Long, Exercise>
-    ): List<Pair<Int, Float>> {
+    ): List<Pair<Muscle, Float>> {
         val muscleCount = mutableMapOf<Exercise.Muscle, Int>()
 
         records.forEach { record ->
@@ -474,11 +467,8 @@ class StatisticsViewModel @Inject constructor(
         }
 
         val totalCount = muscleCount.values.sum().toFloat()
-        return muscleCount.entries.mapIndexed { index, (muscle, count) ->
-            Pair(
-                muscle.muscleNameResource,
-                count.toFloat() / totalCount * 100f,
-            )
+        return muscleCount.map { (muscle, count) ->
+            muscle to count.toFloat() / totalCount * 100f
         }.sortedByDescending {
             it.second
         }
@@ -493,7 +483,7 @@ class StatisticsViewModel @Inject constructor(
         val filteredRecords = records.filter { it.weights.isNotEmpty() }
 
         return filteredRecords
-            .filter { it.date.isAfter(ZonedDateTime.now().minusDays(30)) }
+            .filter { it.date > Clock.System.now().minusDays(30) }
             .mapNotNull { record ->
                 exercisesById[record.extExerciseId]?.let {
                     val maxWeight = record.weights.maxOrNull() ?: 0f
@@ -513,7 +503,7 @@ class StatisticsViewModel @Inject constructor(
     }
 
     private fun getFakeExerciseRecords(): List<ExerciseRecordAndEquipment> {
-        val now = ZonedDateTime.now()
+        val now = Clock.System.now()
         return listOf(
             // Recent - for PRs, streaks, weekly volume
             ExerciseRecordAndEquipment(
@@ -782,7 +772,7 @@ class StatisticsViewModel @Inject constructor(
     }
 
     private fun getFakeWorkoutRecords(): List<WorkoutRecord> {
-        val now = ZonedDateTime.now()
+        val now = Clock.System.now()
         return listOf(
             // Current week
             WorkoutRecord(1, 101, now.minusDays(1), WorkoutIntensity.NORMAL_INTENSITY, 50f, 3600, 1000.0, 3200, 350f),

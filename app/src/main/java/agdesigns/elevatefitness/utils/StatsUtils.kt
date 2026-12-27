@@ -5,18 +5,21 @@ import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndEquipment
 import agdesigns.elevatefitness.ui.screens.statistics.TimeFrame
-import android.util.Log
 import agdesigns.elevatefitness.shared.Equipment
 import agdesigns.elevatefitness.shared.maybeKgToLb
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.pow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.yearMonth
+import kotlinx.datetime.monthsUntil
+import kotlinx.datetime.plus
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.toLocalDate
+import agdesigns.elevatefitness.shared.plusDays
+import agdesigns.elevatefitness.shared.minusDays
+import kotlinx.datetime.daysUntil
 
 // Built-in exercises that move two separate loads at once, e.g. one cable per hand: the weight
 // entered is that of a single load
@@ -74,18 +77,11 @@ fun generateVolumeProgressionData(
     timeFrame: TimeFrame,
     useImperialSystem: Boolean
 ): List<Pair<String, Float>> {
-    val zone: ZoneId = records.firstOrNull()?.date?.zone ?: ZoneId.systemDefault()
-    val today: ZonedDateTime = ZonedDateTime.now(zone).truncatedTo(ChronoUnit.DAYS)
-    val locale: Locale = Locale.getDefault()
+    val today = today()
 
-    val weekLabelFmt = DateTimeFormatter.ofPattern("EEE", locale)  // e.g., Sun
-    val dayLabelFmt = DateTimeFormatter.ofPattern("d MMM", locale)  // e.g., 30 Aug
-    val monthLabelFmt = DateTimeFormatter.ofPattern("MMM", locale)  // e.g., Aug
-    val yearLabelFmt = DateTimeFormatter.ofPattern("MMM yyyy", locale)  // e.g., Aug 2025
-
-    // Pre-compute volumes per record in the working zone
-    val dateVolumePairs: List<Pair<ZonedDateTime, Float>> = records.map {
-        it.date.withZoneSameInstant(zone) to maybeKgToLb(
+    // Pre-compute volumes per record
+    val dateVolumePairs: List<Pair<LocalDate, Float>> = records.map {
+        it.date.toLocalDate() to maybeKgToLb(
             computeVolume(it.weights, it.reps, it.tare, it.equipment, it.nameResKey),
             useImperialSystem
         )
@@ -93,12 +89,12 @@ fun generateVolumeProgressionData(
 
     fun sumByDay(): Map<LocalDate, Float> =
         dateVolumePairs
-            .groupBy { it.first.toLocalDate() }
+            .groupBy { it.first }
             .mapValues { (_, list) -> list.fold(0f) { acc, pair -> acc + pair.second } }
 
     fun sumByMonth(): Map<YearMonth, Float> =
         dateVolumePairs
-            .groupBy { YearMonth.from(it.first) }
+            .groupBy { it.first.yearMonth }
             .mapValues { (_, list) -> list.fold(0f) { acc, pair -> acc + pair.second } }
 
     return when (timeFrame) {
@@ -107,33 +103,31 @@ fun generateVolumeProgressionData(
             val start = today.minusDays(6)
             (0..6).map { i ->
                 val day = start.plusDays(i.toLong())
-                weekLabelFmt.format(day) to (sums[day.toLocalDate()] ?: 0f)
+                day.formatWeekday() to (sums[day] ?: 0f)
             }
         }
 
         TimeFrame.MONTH -> {
             if (dateVolumePairs.isEmpty()) return emptyList()
             val sums = sumByDay()
-            val startDate = dateVolumePairs.minOf { it.first.toLocalDate() } // only back to oldest entry
-            val endDate = today.toLocalDate()
-            val daysBetween = ChronoUnit.DAYS.between(startDate, endDate).toInt()
+            val startDate = dateVolumePairs.minOf { it.first } // only back to oldest entry
+            val endDate = today
+            val daysBetween = startDate.daysUntil(endDate)
             (0..daysBetween).map { i ->
                 val d = startDate.plusDays(i.toLong())
-                val anchor = d.atStartOfDay(zone)
-                dayLabelFmt.format(anchor) to (sums[d] ?: 0f)
+                d.formatDayMonth() to (sums[d] ?: 0f)
             }
         }
 
         TimeFrame.YEAR -> {
             if (dateVolumePairs.isEmpty()) return emptyList()
             val sums = sumByMonth()
-            val startYm = YearMonth.from(dateVolumePairs.minOf { it.first }) // only back to oldest entry
-            val endYm = YearMonth.from(today)
-            val monthsBetween = ChronoUnit.MONTHS.between(startYm.atDay(1), endYm.atDay(1)).toInt()
+            val startYm = dateVolumePairs.minOf { it.first }.yearMonth // only back to oldest entry
+            val endYm = today.yearMonth
+            val monthsBetween = startYm.monthsUntil(endYm)
             (0..monthsBetween).map { i ->
-                val ym = startYm.plusMonths(i.toLong())
-                val anchor = ym.atDay(1).atStartOfDay(zone)
-                monthLabelFmt.format(anchor) to (sums[ym] ?: 0f)
+                val ym = startYm.plus(i, DateTimeUnit.MONTH)
+                ym.formatMonth() to (sums[ym] ?: 0f)
             }
         }
 
@@ -141,12 +135,11 @@ fun generateVolumeProgressionData(
             if (dateVolumePairs.isEmpty()) return emptyList()
             val sums = sumByMonth()
             val startYm = sums.keys.minOrNull()!!
-            val endYm = YearMonth.from(today)
-            val monthsBetween = ChronoUnit.MONTHS.between(startYm.atDay(1), endYm.atDay(1)).toInt()
+            val endYm = today.yearMonth
+            val monthsBetween = startYm.monthsUntil(endYm)
             (0..monthsBetween).map { i ->
-                val ym = startYm.plusMonths(i.toLong())
-                val anchor = ym.atDay(1).atStartOfDay(zone)
-                yearLabelFmt.format(anchor) to (sums[ym] ?: 0f)
+                val ym = startYm.plus(i, DateTimeUnit.MONTH)
+                ym.formatMonthYear() to (sums[ym] ?: 0f)
             }
         }
     }

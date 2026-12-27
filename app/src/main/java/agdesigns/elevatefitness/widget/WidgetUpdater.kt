@@ -2,17 +2,16 @@ package agdesigns.elevatefitness.widget
 
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.Repository
-import agdesigns.elevatefitness.data.db.entity.getProgramDisplayName
+import agdesigns.elevatefitness.utils.getProgramDisplayName
 import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.shared.urgentProtoDataStore
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.util.Log
+import agdesigns.elevatefitness.utils.Log
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import com.google.android.horologist.data.WearDataLayerRegistry
 import com.google.android.horologist.datalayer.phone.PhoneDataLayerAppHelper
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,22 +28,23 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.temporal.WeekFields
-import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.math.min
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.AppScope
+import agdesigns.elevatefitness.shared.today
+import agdesigns.elevatefitness.shared.firstDayOfWeek
 
 /**
  * Keeps the widgets (home screen and watch) up to date. The data they show only changes while the
  * app process is running, so observing it from there is enough. The exception is the current day,
  * which the widget providers cover with their periodic update.
  */
+@Inject
+@SingleIn(AppScope::class)
 @OptIn(ExperimentalHorologistApi::class, ExperimentalCoroutinesApi::class, FlowPreview::class)
-@Singleton
-class WidgetUpdater @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+class WidgetUpdater(
+    private val context: Context,
     private val repository: Repository,
     private val preferences: PreferenceRepository,
     private val registry: WearDataLayerRegistry,
@@ -137,8 +137,8 @@ class WidgetUpdater @Inject constructor(
             }.toMap(),
             planSizes = planPrograms.entries.associate { it.key.planId to it.value.size },
             currentPlanId = currentPlanId,
-            firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
-            today = LocalDate.now()
+            firstDayOfWeek = firstDayOfWeek(),
+            today = today()
         )
     }
 
