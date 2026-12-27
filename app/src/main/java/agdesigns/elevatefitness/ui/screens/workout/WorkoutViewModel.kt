@@ -1939,6 +1939,7 @@ class WorkoutViewModel @Inject constructor(
                         workoutStarted = true
                     )
                 }
+                phoneWorkoutRepository.setOngoingWorkoutStarted(this@WorkoutViewModel)
             }
         }
     }
@@ -1973,6 +1974,7 @@ class WorkoutViewModel @Inject constructor(
                     gymCardDismissed = true
                 )
             }
+            phoneWorkoutRepository.setOngoingWorkoutStarted(this@WorkoutViewModel)
             val autoOpenWear = workoutState.mapNotNull { it.autoOpenWear }.first()
             if (autoOpenWear) {
                 phoneWorkoutRepository.openWearWorkout()

@@ -161,6 +161,21 @@ open class DestinationsNavigator(private val startKey: TopLevelRoute) {
     }
 
     /**
+     * Opens a workout from a link while the app is already open. There is never more than one
+     * workout screen: they would both answer the watch. If the workout of the one that is open was
+     * started it stays, whatever the link asks for, otherwise it is replaced.
+     */
+    fun navigateToWorkout(destination: WorkoutDestination, openWorkoutStarted: Boolean) {
+        val open = topLevelStacks.keys.filterIsInstance<WorkoutDestination>()
+        if (openWorkoutStarted && open.isNotEmpty()) {
+            navigate(open.last())
+            return
+        }
+        open.forEach { topLevelStacks.remove(it) }
+        navigate(destination)
+    }
+
+    /**
      * Pops the current top-level stack (e.g. WorkoutDestination) and navigates to a bottom bar
      * destination, resetting that destination's back stack.
      */

@@ -154,6 +154,11 @@ class PhoneWorkoutRepository(
     private var ongoingWorkoutOwner: Any? = null
     val ongoingWorkout: Boolean get() = ongoingWorkoutOwner != null
 
+    /** Whether the workout of the open screen was started, false if it is only a preview. */
+    @Volatile
+    var ongoingWorkoutStarted = false
+        private set
+
     suspend fun apiIsAvailable() = datalayerHelper.isAvailable()
 
     // Called by the gRPC service
@@ -209,6 +214,11 @@ class PhoneWorkoutRepository(
 
     fun startOngoingWorkout(owner: Any) {
         ongoingWorkoutOwner = owner
+        ongoingWorkoutStarted = false
+    }
+
+    fun setOngoingWorkoutStarted(owner: Any) {
+        if (ongoingWorkoutOwner === owner) ongoingWorkoutStarted = true
     }
 
     /**
@@ -218,6 +228,7 @@ class PhoneWorkoutRepository(
     fun stopOngoingWorkout(owner: Any): Boolean {
         if (ongoingWorkoutOwner !== owner) return false
         ongoingWorkoutOwner = null
+        ongoingWorkoutStarted = false
         secondaryScope.launch {
             if (!datalayerHelper.isAvailable())
                 return@launch

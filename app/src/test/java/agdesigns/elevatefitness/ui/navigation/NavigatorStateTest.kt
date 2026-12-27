@@ -62,4 +62,41 @@ class NavigatorStateTest {
         inUse.restoreState(navigator(HistoryDestination).saveState())
         assertEquals(StatisticsDestination, inUse.topLevelKey)
     }
+
+    private fun DestinationsNavigator.workouts() = backStack.filterIsInstance<WorkoutDestination>()
+
+    @Test
+    fun `a link goes back to the workout that was started`() {
+        val navigator = DestinationsNavigator(HomeDestination)
+        val started = WorkoutDestination(programId = 1L)
+        navigator.navigate(started)
+
+        val resume = WorkoutDestination(programId = 0L, resumeWorkout = true)
+        navigator.navigateToWorkout(resume, openWorkoutStarted = true)
+
+        assertEquals(listOf(started), navigator.workouts())
+        assertEquals(started, navigator.visibleBackStack.last())
+    }
+
+    @Test
+    fun `a link replaces the preview of another workout`() {
+        val navigator = DestinationsNavigator(HomeDestination)
+        navigator.navigate(WorkoutDestination(programId = 1L))
+
+        val resume = WorkoutDestination(programId = 0L, resumeWorkout = true)
+        navigator.navigateToWorkout(resume, openWorkoutStarted = false)
+
+        assertEquals(listOf(resume), navigator.workouts())
+        assertEquals(listOf(HomeDestination, resume), navigator.visibleBackStack.toList())
+    }
+
+    @Test
+    fun `a link opens the workout if none is open`() {
+        val navigator = DestinationsNavigator(HomeDestination)
+        val link = WorkoutDestination(programId = 2L, quickStart = true)
+        // the last workout may not be cleaned up yet
+        navigator.navigateToWorkout(link, openWorkoutStarted = true)
+
+        assertEquals(listOf(HomeDestination, link), navigator.visibleBackStack.toList())
+    }
 }
