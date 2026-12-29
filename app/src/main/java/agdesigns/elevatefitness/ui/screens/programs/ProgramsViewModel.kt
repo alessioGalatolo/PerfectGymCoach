@@ -3,10 +3,12 @@ package agdesigns.elevatefitness.ui.screens.programs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
+import agdesigns.elevatefitness.data.OnDeviceAiMissingModel
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.utils.PlanAiSummary
 import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.utils.parsePlanAiSummary
+import agdesigns.elevatefitness.utils.partialPlanSummary
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanUpdateProgram
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
@@ -32,6 +34,10 @@ data class ProgramsState(
     val planName: String = "",
     val aiSummary: PlanAiSummary? = null,
     val isGeneratingAiSummary: Boolean = false,
+    // the summary being written, null until the model starts
+    val partialAiSummary: String? = null,
+    // why the summary is not there, null if it is not because of the model
+    val missingAiModel: OnDeviceAiMissingModel? = null,
     val aiPersonality: Int = AI_PERSONALITY_DEFAULT,
     val exercisesAndInfo: Map<Long, List<ProgramExerciseAndInfo>> = emptyMap(),
     val openAddProgramDialog: Boolean = false,
@@ -60,6 +66,9 @@ sealed class ProgramsEvent{
     data class DuplicateProgram(val programId: Long): ProgramsEvent()
 
     data object RegenerateAiSummary: ProgramsEvent()
+
+    /** Only after the user confirmed the download. */
+    data object DownloadAiModel: ProgramsEvent()
 
     data class SetAiPersonality(val personality: Int): ProgramsEvent()
 
@@ -90,18 +99,26 @@ class ProgramsViewModel(
                 planId = event.planId
                 getAiSummaryJob?.cancel()
                 getAiSummaryJob = viewModelScope.launch {
+                    launch {
+                        combine(repository.getPlan(event.planId), onDeviceAi.missingModel) { plan, missingModel ->
+                            missingModel?.takeIf { plan != null && onDeviceAi.lacksSummary(plan) }
+                        }.collect { missingModel -> _state.update { it.copy(missingAiModel = missingModel) } }
+                    }
+                    launch { onDeviceAi.modelArrived.collect { onDeviceAi.ensurePlanSummary(event.planId) } }
                     combine(
                         repository.getPlan(event.planId),
                         onDeviceAi.generatingPlanIds,
                         onDeviceAi.enabled,
-                        onDeviceAi.personality
-                    ) { plan, generatingIds, aiEnabled, personality ->
+                        onDeviceAi.personality,
+                        onDeviceAi.partialPlanSummaries
+                    ) { plan, generatingIds, aiEnabled, personality, partialSummaries ->
                         // hidden once the user turns the feature off
                         _state.update { it.copy(
                             aiSummary = plan?.aiSummary
                                 ?.takeIf { aiEnabled }
                                 ?.let { summary -> parsePlanAiSummary(summary) },
                             isGeneratingAiSummary = aiEnabled && event.planId in generatingIds,
+                            partialAiSummary = partialSummaries[event.planId]?.let(::partialPlanSummary),
                             aiPersonality = personality
                         ) }
                     }.collect()
@@ -136,6 +153,7 @@ class ProgramsViewModel(
             is ProgramsEvent.RegenerateAiSummary -> {
                 onDeviceAi.generatePlanSummary(planId, regenerate = true)
             }
+            is ProgramsEvent.DownloadAiModel -> onDeviceAi.downloadModel()
             is ProgramsEvent.SetAiPersonality -> {
                 viewModelScope.launch { onDeviceAi.setPersonality(event.personality) }
             }

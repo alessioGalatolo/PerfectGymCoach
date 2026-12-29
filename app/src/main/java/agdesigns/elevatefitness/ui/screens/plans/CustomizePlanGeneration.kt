@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 private val WorkoutPlanGoal.imageRes: Int
@@ -107,6 +108,11 @@ fun CustomizePlanGeneration(
     navigator: DestinationsNavigator,
     viewModel: CustomizePlanViewModel = metroViewModel()
 ) {
+    // on resume, the model can only be used in the foreground
+    LifecycleResumeEffect(viewModel) {
+        viewModel.warmUpAi()
+        onPauseOrDispose {}
+    }
     val hasPreviousWorkouts by viewModel.hasPreviousWorkouts.collectAsState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState()) { false }
     val goalChoice = rememberSaveable { mutableStateOf(WorkoutPlanGoal.HYPERTROPHY) }

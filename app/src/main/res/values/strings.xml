@@ -1071,7 +1071,8 @@
     <string name="on_device_ai_unavailable">Gemini Nano is not available on this device</string>
     <string name="on_device_ai_downloading">Downloading the AI model… This can take a long time, you can keep using the app in the meantime</string>
     <string name="on_device_ai_downloading_progress">Downloading the AI model (%1$s so far)… This can take a long time, you can keep using the app in the meantime</string>
-    <string name="on_device_ai_needs_download">The AI model still needs to be downloaded, it will be retried automatically. New plans and workouts get their summary when you open them after that</string>
+    <string name="on_device_ai_needs_download">The AI model needs to be downloaded before the coach can write anything. New plans and workouts get their summary when you open them after that</string>
+    <string name="on_device_ai_missing_model">The AI coach is on, but the model it needs (Gemini Nano) is not on this device. Download it to get this summary.</string>
     <string name="on_device_ai_unsupported_version">This device has an older version of Gemini Nano (%1$s). The AI coach needs Gemini Nano 3 or 4</string>
     <string name="on_device_ai_language_title">The AI coach works best in English</string>
     <string name="on_device_ai_language_info">The app is not in English. In other languages the coach can use clumsy or wrong wording, and mix up the names of exercises. Check its advice before following it.</string>

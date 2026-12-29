@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ai
 
+import kotlinx.coroutines.flow.mapNotNull
+import agdesigns.elevatefitness.utils.partialPlanSummary
+import android.util.Log
+import android.os.SystemClock
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.PreferenceRepository
@@ -122,6 +126,25 @@ class OnDeviceAiTest {
         val summary = parsePlanAiSummary(repository.getPlan(id).first()!!.aiSummary!!)
         assertTrue(summary.summary.isNotBlank())
         assertTrue("${summary.guidelines}", summary.guidelines.size in 4..8)
+    }
+
+    @Test
+    fun planSummaryIsShownWhileItIsWritten() = inForeground {
+        val id = scenarios.plan(WorkoutPlanGoal.HYPERTROPHY, WorkoutPlanDifficulty.BEGINNER, WorkoutPlanSplit.PPL)
+        ai.warmUp()
+        delay(5_000)
+        withTimeout(60_000) {
+            val start = SystemClock.elapsedRealtime()
+            ai.generatePlanSummary(id)
+            val partial = ai.partialPlanSummaries.mapNotNull { it[id]?.let(::partialPlanSummary) }.first()
+            val shown = SystemClock.elapsedRealtime() - start
+            // not stored until it is complete
+            assertNull(repository.getPlan(id).first()!!.aiSummary)
+            val summary = repository.getPlan(id).mapNotNull { it?.aiSummary }.first()
+            Log.i("OnDeviceAiTest", "First text after $shown ms, complete after ${SystemClock.elapsedRealtime() - start} ms")
+            assertTrue(partial.isNotBlank() && summary.length > partial.length)
+            ai.partialPlanSummaries.first { it.isEmpty() }
+        }
     }
 
     @Test

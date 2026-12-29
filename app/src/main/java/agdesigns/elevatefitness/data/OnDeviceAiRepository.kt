@@ -8,6 +8,7 @@ import agdesigns.elevatefitness.data.db.entity.AchievementType
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutAchievementAndInfo
+import agdesigns.elevatefitness.data.db.entity.WorkoutPlan
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.data.db.entity.getPlanGoal
 import agdesigns.elevatefitness.utils.getProgramDisplayName
@@ -39,6 +40,7 @@ import agdesigns.elevatefitness.utils.Log
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.common.StreamingCallback
 import com.google.mlkit.genai.prompt.Candidate
 import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
@@ -55,6 +57,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -85,6 +90,13 @@ enum class OnDeviceAiStatus {
     UNSUPPORTED_VERSION
 }
 
+/** The AI coach is on, but its model is not on the device (yet). */
+data class OnDeviceAiMissingModel(
+    val downloading: Boolean,
+    // null if not known
+    val downloadedBytes: Long? = null
+)
+
 /**
  * On-device generative AI (Gemini Nano through the ML Kit Prompt API).
  *
@@ -113,6 +125,10 @@ class OnDeviceAiRepository(
     private val _generatingPlanIds = MutableStateFlow<Set<Long>>(emptySet())
     val generatingPlanIds: StateFlow<Set<Long>> = _generatingPlanIds.asStateFlow()
 
+    // what was written so far of the summaries in generatingPlanIds, as the model writes it
+    private val _partialPlanSummaries = MutableStateFlow<Map<Long, String>>(emptyMap())
+    val partialPlanSummaries: StateFlow<Map<Long, String>> = _partialPlanSummaries.asStateFlow()
+
     // workouts whose recap is being written
     private val _generatingWorkoutIds = MutableStateFlow<Set<Long>>(emptySet())
     val generatingWorkoutIds: StateFlow<Set<Long>> = _generatingWorkoutIds.asStateFlow()
@@ -123,6 +139,23 @@ class OnDeviceAiRepository(
 
     /** Whether summaries are written and shown. */
     val enabled: Flow<Boolean> = preferences.getOnDeviceAi()
+
+    /** Set when nothing can be written until the user downloads the model, null otherwise. */
+    val missingModel: Flow<OnDeviceAiMissingModel?> = combine(enabled, _status, _downloadedBytes) { enabled, status, bytes ->
+        when {
+            !enabled -> null
+            status == OnDeviceAiStatus.DOWNLOADABLE -> OnDeviceAiMissingModel(downloading = false)
+            status == OnDeviceAiStatus.DOWNLOADING -> OnDeviceAiMissingModel(downloading = true, bytes)
+            else -> null
+        }
+    }.distinctUntilChanged()
+
+    /** Emits when the model is not missing anymore, to write the summary of the screen being shown. */
+    val modelArrived: Flow<Unit> = missingModel.map { it != null }
+        .distinctUntilChanged()
+        .dropWhile { missing -> !missing }
+        .filter { missing -> !missing }
+        .map { }
 
     // language of the answers, null if not known yet (see refreshLanguage)
     private val _language = MutableStateFlow<String?>(null)
@@ -198,7 +231,10 @@ class OnDeviceAiRepository(
         return newStatus
     }
 
-    /** Downloads the model if needed. Safe to call more than once. */
+    /**
+     * Downloads the model if needed. Safe to call more than once. It is a big download: call it only
+     * when the user has just confirmed it, never on its own (not even to retry a failed one).
+     */
     fun downloadModel() {
         if (downloadJob?.isActive == true) return
         downloadJob = appScope.launch {
@@ -230,6 +266,23 @@ class OnDeviceAiRepository(
     }
 
     /**
+     * Loads the model in memory, so that the next answer starts sooner: call it when one is likely
+     * to be needed soon. Does nothing if the feature is off or the model is not ready.
+     */
+    fun warmUp() {
+        appScope.launch {
+            try {
+                if (isReady("warm up")) modelMutex.withLock { model.warmup() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // not a problem, the model is loaded when it is used
+                Log.i(TAG, "Could not warm up Gemini Nano", e)
+            }
+        }
+    }
+
+    /**
      * Writes a summary and guidelines for a freshly generated plan and stores them in the plan.
      * Runs in the application scope so it survives leaving the screen; does nothing if the
      * feature is off or the model is not ready.
@@ -245,7 +298,8 @@ class OnDeviceAiRepository(
                 val prompt = buildPlanPrompt(planId, locale) ?: return@launch
                 val text = generate(
                     languageName(locale), prompt.text, regenerate,
-                    clean = { dropRepeatedList(it, prompt.guidelines) }
+                    clean = { dropRepeatedList(it, prompt.guidelines) },
+                    onPartial = { partial -> _partialPlanSummaries.update { it + (planId to partial) } }
                 ) {
                     planSummaryProblems(it, prompt.guidelines)
                 }
@@ -256,6 +310,7 @@ class OnDeviceAiRepository(
                 Log.w(TAG, "Could not generate plan summary", e)
             } finally {
                 _generatingPlanIds.update { it - planId }
+                _partialPlanSummaries.update { it - planId }
             }
         }
     }
@@ -296,11 +351,12 @@ class OnDeviceAiRepository(
      */
     suspend fun ensurePlanSummary(planId: Long) {
         val plan = repository.getPlan(planId).first() ?: return
-        // only generated plans have a goal
-        if (plan.aiSummary == null && plan.generatedGoal != null && isRecent(plan.creationDate)) {
-            generatePlanSummary(planId)
-        }
+        if (lacksSummary(plan)) generatePlanSummary(planId)
     }
+
+    /** Whether [plan] gets a summary as soon as the model can write it. Only generated plans have a goal. */
+    fun lacksSummary(plan: WorkoutPlan) =
+        plan.aiSummary == null && plan.generatedGoal != null && isRecent(plan.creationDate)
 
     /**
      * Same as [ensurePlanSummary] for the recap of a workout: when it is finished from the watch
@@ -308,10 +364,12 @@ class OnDeviceAiRepository(
      */
     suspend fun ensureWorkoutSummary(workoutId: Long) {
         val record = repository.getWorkoutRecord(workoutId).first() ?: return
-        if (record.aiSummary == null && record.startDate?.let(::isRecent) == true) {
-            generateWorkoutSummary(workoutId)
-        }
+        if (lacksSummary(record)) generateWorkoutSummary(workoutId)
     }
+
+    /** Whether the workout gets a recap as soon as the model can write it. */
+    fun lacksSummary(record: WorkoutRecord) =
+        record.aiSummary == null && record.isFinished && record.startDate?.let(::isRecent) == true
 
     private fun isRecent(date: Instant) = date > Clock.System.now().minusDays(RECENT_DAYS)
 
@@ -325,7 +383,7 @@ class OnDeviceAiRepository(
         return added
     }
 
-    /** Whether the feature is on and the model ready; starts the download if it is missing. */
+    /** Whether the feature is on and the model ready. Never downloads it: the user has to ask for it. */
     private suspend fun isReady(what: String): Boolean {
         if (!enabled.first()) return false
         val currentStatus = refreshStatus()
@@ -336,8 +394,6 @@ class OnDeviceAiRepository(
         }
         if (currentStatus != OnDeviceAiStatus.AVAILABLE) {
             Log.i(TAG, "Gemini Nano not available ($currentStatus), skipping $what")
-            // be ready for the next time
-            if (currentStatus == OnDeviceAiStatus.DOWNLOADABLE) downloadModel()
             return false
         }
         return true
@@ -347,12 +403,15 @@ class OnDeviceAiRepository(
      * Asks the model up to [MAX_ATTEMPTS] times, until [problems] finds none in the answer, and
      * returns the best one. [regenerate]: the user asked for a new version, use a higher
      * temperature (and a wider top K) so it actually differs from the previous one.
+     * [onPartial] gets the text of the first attempt while it is written, not checked yet. The
+     * other attempts are not reported, or the text being read would start again.
      */
     private suspend fun generate(
         language: String,
         prompt: String,
         regenerate: Boolean,
         clean: (String) -> String = { it },
+        onPartial: ((String) -> Unit)? = null,
         problems: (String) -> Int
     ): String {
         val request = generateContentRequest(
@@ -368,7 +427,7 @@ class OnDeviceAiRepository(
         for (attempt in 1..MAX_ATTEMPTS) {
             val candidate = try {
                 // one request at a time, AICore refuses concurrent ones
-                modelMutex.withLock { generateWhenFree(request) }
+                modelMutex.withLock { generateWhenFree(request, onPartial.takeIf { attempt == 1 }) }
             } catch (e: GenAiException) {
                 // a previous answer with some problems is better than none
                 if (best.isEmpty()) throw e
@@ -390,11 +449,14 @@ class OnDeviceAiRepository(
     }
 
     /** Runs [request], waiting and trying again while AICore is busy. */
-    private suspend fun generateWhenFree(request: GenerateContentRequest): Candidate? {
+    private suspend fun generateWhenFree(
+        request: GenerateContentRequest,
+        onPartial: ((String) -> Unit)?
+    ): Candidate? {
         var wait = FIRST_BUSY_WAIT
         repeat(MAX_BUSY_RETRIES) {
             try {
-                return model.generateContent(request).candidates.firstOrNull()
+                return generateOnce(request, onPartial)
             } catch (e: GenAiException) {
                 // the other errors (in the background, daily quota, ...) do not go away by waiting
                 if (e.errorCode != GenAiException.ErrorCode.BUSY) throw e
@@ -404,7 +466,19 @@ class OnDeviceAiRepository(
                 wait = minOf(wait * 2, MAX_BUSY_WAIT)
             }
         }
-        return model.generateContent(request).candidates.firstOrNull()
+        return generateOnce(request, onPartial)
+    }
+
+    private suspend fun generateOnce(
+        request: GenerateContentRequest,
+        onPartial: ((String) -> Unit)?
+    ): Candidate? {
+        val response = if (onPartial == null) model.generateContent(request) else {
+            val written = StringBuilder()
+            // the callback only gets the new text, the response still has all of it
+            model.generateContent(request, StreamingCallback { onPartial(written.append(it).toString()) })
+        }
+        return response.candidates.firstOrNull()
     }
 
     internal fun systemInstruction(language: String, personality: Int) =

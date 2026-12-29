@@ -559,6 +559,16 @@ fun parsePlanAiSummary(raw: String): PlanAiSummary {
     return PlanAiSummary(summary.joinToString(" "), guidelines)
 }
 
+/**
+ * The summary of a plan while the model is still writing the answer, null if there is none yet.
+ * The guidelines are left out: they are only checked once the answer is complete.
+ */
+fun partialPlanSummary(partial: String): String? {
+    // the last line may be the start of a guideline that does not look like one yet (e.g. "1")
+    val complete = parsePlanAiSummary(partial.substringBeforeLast('\n', "")).summary
+    return complete.ifBlank { parsePlanAiSummary(partial).summary }.ifBlank { null }
+}
+
 /** The workout recap as written by the model, without any markdown it added anyway. */
 fun cleanWorkoutAiSummary(raw: String): String =
     raw.lineSequence()

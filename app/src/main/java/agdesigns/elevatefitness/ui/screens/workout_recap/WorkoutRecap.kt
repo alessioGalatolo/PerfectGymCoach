@@ -4,6 +4,7 @@ import agdesigns.elevatefitness.utils.formatDuration
 import agdesigns.elevatefitness.utils.formatDayMonth
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
+import agdesigns.elevatefitness.ui.common.OnDeviceAiMissingModelCard
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -299,6 +300,25 @@ fun WorkoutRecap(
                                     onDisable = { viewModel.onEvent(RecapEvent.DisableAi) },
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
+                                        .padding(bottom = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                    // not together with the other one, e.g. while the feature checks the model
+                    state.missingAiModel?.takeIf { state.aiSummary == null && !state.isGeneratingAiSummary }?.let { missingModel ->
+                        item(key = "ai_missing_model") {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OnDeviceAiMissingModelCard(
+                                    title = stringResource(R.string.workout_ai_summary_title),
+                                    missingModel = missingModel,
+                                    onDownload = { viewModel.onEvent(RecapEvent.DownloadAiModel) },
+                                    onDisable = { viewModel.onEvent(RecapEvent.DisableAi) },
+                                    modifier = Modifier
                                         .padding(horizontal = dimensionResource(R.dimen.card_outside_padding))
                                         .padding(bottom = 8.dp)
                                 )

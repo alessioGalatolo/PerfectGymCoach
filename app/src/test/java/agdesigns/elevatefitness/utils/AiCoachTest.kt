@@ -95,6 +95,18 @@ class AiCoachTest {
     }
 
     @Test
+    fun summaryIsShownWhileItIsWritten() {
+        assertEquals(null, partialPlanSummary(""))
+        assertEquals("A plan for", partialPlanSummary("A plan for"))
+        assertEquals("A plan.", partialPlanSummary("A plan.\n\n"))
+        // not a guideline yet
+        assertEquals("A plan.", partialPlanSummary("A plan.\n1"))
+        assertEquals("A plan.", partialPlanSummary("A plan.\n\n- First.\n- Sec"))
+        assertEquals("Un piano", partialPlanSummary("## Riepilogo:\nUn piano"))
+        assertEquals(null, partialPlanSummary("- First.\n- Sec"))
+    }
+
+    @Test
     fun madeUpNumbersAreFoundInAnyScript() {
         val source = "4,360 kg, 101.3 kg, 8 reps, 22 days"
         assertEquals(emptySet<String>(), madeUpNumbers("4.360 kg e 101,3 kg, 8 ripetizioni", source))

@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.Repository
 import androidx.lifecycle.ViewModel
@@ -28,7 +29,8 @@ data class ProgramDays(
 @ContributesIntoMap(AppScope::class)
 class CustomizePlanViewModel(
     private val preferences: PreferenceRepository,
-    private val repository: Repository
+    private val repository: Repository,
+    private val onDeviceAi: OnDeviceAiRepository
 ) : ViewModel() {
 
     val excludedExerciseIds: StateFlow<Set<Long>> = preferences
@@ -47,6 +49,9 @@ class CustomizePlanViewModel(
         )
     ))
     val customDays = _customDays.asStateFlow()
+
+    /** Gets the model that writes the summary of the plan ready, while the user picks the options. */
+    fun warmUpAi() = onDeviceAi.warmUp()
 
     fun saveExcludedExerciseIds(ids: Set<Long>) {
         viewModelScope.launch {

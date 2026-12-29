@@ -228,6 +228,8 @@ sealed class ProfileEvent{
     data class ToggleWearKeepScreenOn(val newValue: Boolean): ProfileEvent()
 
     data class ToggleOnDeviceAi(val newValue: Boolean): ProfileEvent()
+    /** Only after the user confirmed the download. */
+    data object DownloadOnDeviceAiModel: ProfileEvent()
     data class SetOnDeviceAiPersonality(val newValue: Int): ProfileEvent()
 }
 
@@ -372,13 +374,7 @@ class ProfileViewModel(
         // recordings may have arrived from the watch while the app was not showing
         sensorRecordingsRepository.refreshCount()
         refreshDevicesJob = viewModelScope.launch {
-            launch {
-                val aiStatus = onDeviceAi.refreshStatus()
-                // e.g. a previous download failed or was interrupted
-                if (aiStatus == OnDeviceAiStatus.DOWNLOADABLE && preferences.getOnDeviceAi().first()) {
-                    onDeviceAi.downloadModel()
-                }
-            }
+            launch { onDeviceAi.refreshStatus() }
             launch {
                 val apiAvailable = phoneDataLayerAppHelper.isAvailable()
 
@@ -628,12 +624,11 @@ class ProfileViewModel(
                     // the warning on the language was shown before turning it on
                     if (event.newValue) onDeviceAi.acceptLanguage()
                     preferences.setOnDeviceAi(event.newValue)
-                    if (event.newValue) {
-                        // fetch the model now, so it's ready when the next plan is generated
-                        onDeviceAi.downloadModel()
-                    }
+                    // the page offers the download if the model turns out to be missing
+                    if (event.newValue) onDeviceAi.refreshStatus()
                 }
             }
+            is ProfileEvent.DownloadOnDeviceAiModel -> onDeviceAi.downloadModel()
             is ProfileEvent.SetOnDeviceAiPersonality -> {
                 viewModelScope.launch {
                     preferences.setOnDeviceAiPersonality(event.newValue)

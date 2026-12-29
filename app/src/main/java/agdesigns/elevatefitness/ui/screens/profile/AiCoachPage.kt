@@ -4,9 +4,10 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.GroupedCard
+import agdesigns.elevatefitness.ui.common.OnDeviceAiDownloadDialog
 import agdesigns.elevatefitness.ui.common.OnDeviceAiLanguageCard
 import agdesigns.elevatefitness.ui.common.OnDeviceAiPersonalitySlider
-import android.text.format.Formatter
+import agdesigns.elevatefitness.ui.common.onDeviceAiDownloadingText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,23 +42,12 @@ internal fun AiCoachPage(
         }
     }
     if (onDeviceAiDownloadDialogShown) {
-        AlertDialog(
-            onDismissRequest = { onDeviceAiDownloadDialogShown = false },
-            icon = { Icon(painterResource(sharedR.drawable.ic_download), contentDescription = null) },
-            title = { Text(stringResource(R.string.on_device_ai_download_title)) },
-            text = { Text(stringResource(R.string.on_device_ai_download_info)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDeviceAiDownloadDialogShown = false
-                    viewModel.onEvent(ProfileEvent.ToggleOnDeviceAi(true))
-                }) {
-                    Text(stringResource(R.string.on_device_ai_download_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onDeviceAiDownloadDialogShown = false }) {
-                    Text(stringResource(R.string.dialog_cancel))
-                }
+        OnDeviceAiDownloadDialog(
+            onDismiss = { onDeviceAiDownloadDialogShown = false },
+            onConfirm = {
+                // already on if the model went missing, e.g. a failed download or a new phone
+                if (!profileState.onDeviceAi) viewModel.onEvent(ProfileEvent.ToggleOnDeviceAi(true))
+                viewModel.onEvent(ProfileEvent.DownloadOnDeviceAiModel)
             }
         )
     }
@@ -92,8 +81,6 @@ internal fun AiCoachPage(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    val context = LocalContext.current
-                    val downloadedBytes = profileState.onDeviceAiDownloadedBytes
                     Text(
                         when (profileState.onDeviceAiStatus) {
                             OnDeviceAiStatus.UNAVAILABLE -> stringResource(R.string.on_device_ai_unavailable)
@@ -101,12 +88,8 @@ internal fun AiCoachPage(
                                 R.string.on_device_ai_unsupported_version,
                                 profileState.onDeviceAiModelName.orEmpty()
                             )
-                            OnDeviceAiStatus.DOWNLOADING -> if (downloadedBytes != null && downloadedBytes > 0) {
-                                stringResource(
-                                    R.string.on_device_ai_downloading_progress,
-                                    Formatter.formatShortFileSize(context, downloadedBytes)
-                                )
-                            } else stringResource(R.string.on_device_ai_downloading)
+                            OnDeviceAiStatus.DOWNLOADING ->
+                                onDeviceAiDownloadingText(profileState.onDeviceAiDownloadedBytes)
                             OnDeviceAiStatus.DOWNLOADABLE -> if (profileState.onDeviceAi) {
                                 stringResource(R.string.on_device_ai_needs_download)
                             } else stringResource(R.string.on_device_ai_info_download)
@@ -123,6 +106,15 @@ internal fun AiCoachPage(
                     enabled = onDeviceAiToggleEnabled,
                     onCheckedChange = { toggleOnDeviceAi(it) }
                 )
+            }
+            if (profileState.onDeviceAi && profileState.onDeviceAiStatus == OnDeviceAiStatus.DOWNLOADABLE) {
+                Button(
+                    onClick = { onDeviceAiDownloadDialogShown = true },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    Text(stringResource(R.string.on_device_ai_download_confirm))
+                }
             }
             OnDeviceAiLanguageCard(
                 visible = onDeviceAiLanguageWarningShown && profileState.onDeviceAiNotInEnglish && !profileState.onDeviceAi,

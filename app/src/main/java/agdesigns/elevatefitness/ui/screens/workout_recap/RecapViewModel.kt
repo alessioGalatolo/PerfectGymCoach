@@ -3,6 +3,7 @@ package agdesigns.elevatefitness.ui.screens.workout_recap
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
 import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.HealthConnectStatus
+import agdesigns.elevatefitness.data.OnDeviceAiMissingModel
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.utils.cleanWorkoutAiSummary
 import agdesigns.elevatefitness.data.PreferenceRepository
@@ -79,6 +80,8 @@ data class RecapState(
     // recap written by the on-device model, null if there is none (yet)
     val aiSummary: String? = null,
     val isGeneratingAiSummary: Boolean = false,
+    // why the recap is not there, null if it is not because of the model
+    val missingAiModel: OnDeviceAiMissingModel? = null,
     val aiPersonality: Int = AI_PERSONALITY_DEFAULT,
     val gyms: List<Gym> = emptyList(),
 )
@@ -90,6 +93,8 @@ sealed class RecapEvent{
     // writes the recap of a recent workout if it is missing
     data class EnsureAiSummary(val workoutId: Long) : RecapEvent()
     data object RegenerateAiSummary : RecapEvent()
+    // only after the user confirmed the download
+    data object DownloadAiModel : RecapEvent()
     data class SetAiPersonality(val personality: Int) : RecapEvent()
     data object DisableAi : RecapEvent()
     // moves the workout to another gym (or none)
@@ -172,6 +177,14 @@ class RecapViewModel(
                     }
                     retrieveAiSummaryJob?.cancel()
                     retrieveAiSummaryJob = viewModelScope.launch {
+                        launch {
+                            combine(
+                                repository.getWorkoutRecord(event.workoutId), onDeviceAi.missingModel
+                            ) { record, missingModel ->
+                                missingModel?.takeIf { record != null && onDeviceAi.lacksSummary(record) }
+                            }.collect { missingModel -> _state.update { it.copy(missingAiModel = missingModel) } }
+                        }
+                        launch { onDeviceAi.modelArrived.collect { onDeviceAi.ensureWorkoutSummary(event.workoutId) } }
                         combine(
                             repository.getWorkoutRecord(event.workoutId)
                                 .map { it?.aiSummary }
@@ -402,6 +415,7 @@ class RecapViewModel(
             is RecapEvent.RegenerateAiSummary -> {
                 onDeviceAi.generateWorkoutSummary(state.value.workoutId, regenerate = true)
             }
+            is RecapEvent.DownloadAiModel -> onDeviceAi.downloadModel()
             is RecapEvent.SetAiPersonality -> {
                 viewModelScope.launch { onDeviceAi.setPersonality(event.personality) }
             }

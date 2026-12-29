@@ -49,6 +49,7 @@ import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import agdesigns.elevatefitness.utils.PlanAiSummary
 import agdesigns.elevatefitness.ui.common.OnDeviceAiFeedback
+import agdesigns.elevatefitness.ui.common.OnDeviceAiMissingModelCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -208,9 +209,24 @@ fun SharedTransitionScope.AddProgram(
                                 PlanAiSummaryCard(
                                     summary = state.aiSummary,
                                     isGenerating = state.isGeneratingAiSummary,
+                                    partialSummary = state.partialAiSummary,
                                     personality = state.aiPersonality,
                                     onRegenerate = { viewModel.onEvent(ProgramsEvent.RegenerateAiSummary) },
                                     onPersonalityChange = { viewModel.onEvent(ProgramsEvent.SetAiPersonality(it)) },
+                                    onDisable = { viewModel.onEvent(ProgramsEvent.DisableAi) },
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                        // not together with the other one, e.g. while the feature checks the model
+                        state.missingAiModel?.takeIf { state.aiSummary == null && !state.isGeneratingAiSummary }?.let { missingModel ->
+                            item(key = "ai_missing_model") {
+                                OnDeviceAiMissingModelCard(
+                                    title = stringResource(R.string.plan_ai_summary_title),
+                                    missingModel = missingModel,
+                                    onDownload = { viewModel.onEvent(ProgramsEvent.DownloadAiModel) },
                                     onDisable = { viewModel.onEvent(ProgramsEvent.DisableAi) },
                                     modifier = Modifier
                                         .animateItem()
@@ -396,6 +412,7 @@ fun SharedTransitionScope.AddProgram(
 private fun PlanAiSummaryCard(
     summary: PlanAiSummary?,
     isGenerating: Boolean,
+    partialSummary: String?,
     personality: Int,
     onRegenerate: () -> Unit,
     onPersonalityChange: (Int) -> Unit,
@@ -437,6 +454,10 @@ private fun PlanAiSummaryCard(
             Spacer(Modifier.height(8.dp))
             if (isGenerating || summary == null) {
                 // still generating (or generating again)
+                if (partialSummary != null) {
+                    Text(partialSummary, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LoadingIndicator(Modifier.size(32.dp))
                     Spacer(Modifier.width(8.dp))

@@ -1076,7 +1076,8 @@
     <string name="on_device_ai_unavailable">Gemini Nano non è disponibile su questo dispositivo</string>
     <string name="on_device_ai_downloading">Download del modello di IA in corso… Può richiedere molto tempo, nel frattempo puoi continuare a usare l\'app</string>
     <string name="on_device_ai_downloading_progress">Download del modello di IA in corso (%1$s finora)… Può richiedere molto tempo, nel frattempo puoi continuare a usare l\'app</string>
-    <string name="on_device_ai_needs_download">Il modello di IA deve ancora essere scaricato, verrà riprovato automaticamente. I nuovi piani e allenamenti avranno il loro riepilogo quando li aprirai in seguito</string>
+    <string name="on_device_ai_needs_download">Il modello di IA deve essere scaricato prima che l\'allenatore possa scrivere qualcosa. I nuovi piani e allenamenti avranno il loro riepilogo quando li aprirai in seguito</string>
+    <string name="on_device_ai_missing_model">L\'allenatore IA è attivo, ma il modello di cui ha bisogno (Gemini Nano) non è su questo dispositivo. Scaricalo per avere questo riepilogo.</string>
     <string name="on_device_ai_unsupported_version">Questo dispositivo ha una versione precedente di Gemini Nano (%1$s). L\'allenatore IA richiede Gemini Nano 3 o 4</string>
     <string name="on_device_ai_language_title">L\'allenatore IA funziona meglio in inglese</string>
     <string name="on_device_ai_language_info">L\'app non è in inglese. Nelle altre lingue l\'allenatore può usare frasi goffe o sbagliate e confondere i nomi degli esercizi. Controlla i suoi consigli prima di seguirli.</string>
