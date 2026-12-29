@@ -84,8 +84,6 @@ class Repository(
     /*
      * WORKOUT PLAN
      */
-    fun getPlans() = db.workoutPlanDao.getPlans()
-
     fun getPlan(planId: Long) = db.workoutPlanDao.getPlan(planId)
 
     fun getPlanMapPrograms(): Flow<Map<WorkoutPlan, List<WorkoutProgram>>> =

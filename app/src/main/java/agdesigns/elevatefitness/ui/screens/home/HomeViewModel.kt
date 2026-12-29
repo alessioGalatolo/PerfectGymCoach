@@ -11,6 +11,7 @@ import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
 import agdesigns.elevatefitness.shared.grpc.Workout
+import agdesigns.elevatefitness.utils.inferCurrentPlan
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -126,11 +127,10 @@ class HomeViewModel(
                 } else {
                     // current plan is null, very likely means there are no plans in db
                     // however, if user restores db without preferences plans are there
-                    val plans = repository.getPlans().first()
-                    if (plans.isNotEmpty()) {
-                        val lastPlan = plans.minByOrNull { it.creationDate }
-                        if (lastPlan != null) {
-                            preferences.setCurrentPlanIfNone(lastPlan.planId, overrideValue = false)
+                    val planPrograms = repository.getPlanMapPrograms().first()
+                    if (planPrograms.isNotEmpty()) {
+                        inferCurrentPlan(planPrograms, repository.getWorkoutHistory().first())?.let {
+                            preferences.setCurrentPlanIfNone(it.planId, overrideValue = false)
                         }
                     }
                 }
