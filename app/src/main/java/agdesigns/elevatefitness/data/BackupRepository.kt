@@ -19,14 +19,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromStream
-import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.AppScope
@@ -44,7 +43,26 @@ data class PreferencesBackup(
     val timestamp: Long = System.currentTimeMillis()
 )
 
-// This handles the actual backup/restore operations
+/** The two files older versions of the app wrote for each backup. */
+enum class OldBackupFile { WORKOUTS, SETTINGS }
+
+/** What [DatabaseBackupManager.restore] did. */
+sealed interface RestoreResult {
+    /** It replaced the database if [needsRestart]. */
+    data class Restored(
+        val needsRestart: Boolean,
+        // the workouts were restored, but not the settings of the same backup
+        val settingsFailed: Boolean = false
+    ) : RestoreResult
+
+    /** Nothing was changed: the backup is of an older version and also needs the [missing] file. */
+    data class Incomplete(val missing: OldBackupFile) : RestoreResult
+}
+
+/**
+ * This handles the actual backup/restore operations. A backup is a zip with the database and the
+ * settings. Older versions of the app wrote them as two separate files, which can still be restored.
+ */
 @Inject
 @SingleIn(AppScope::class)
 class DatabaseBackupManager(
@@ -58,65 +76,156 @@ class DatabaseBackupManager(
     @VisibleForTesting
     internal var dataMigrator = ExerciseDataMigrator(context)
 
-    /**
-     * Creates a consistent backup *without* closing the Room database.
-     */
-    suspend fun backupDatabase(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
-        val temp = File.createTempFile("backup", ".sqlite", context.cacheDir)
+    /** Writes everything to a single file. */
+    suspend fun backup(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        val snapshot = File.createTempFile("backup", ".sqlite", context.cacheDir)
         try {
-            val db = database.openHelper.writableDatabase // SupportSQLiteDatabase
-
-            // Try VACUUM INTO (best: atomic, consistent snapshot)
-            val vacuumOk = try {
-                db.execSQL("VACUUM INTO ?", arrayOf(temp.absolutePath))
-                true
-            } catch (e: Exception) {
-                false
+            snapshotDatabase(snapshot)
+            val settings = Json.encodeToString(readPreferences())
+            // "t": the user may have picked an existing, longer file
+            val output = context.contentResolver.openOutputStream(uri, "wt")
+                ?: throw IOException("Failed to open output stream")
+            ZipOutputStream(output.buffered()).use { zip ->
+                zip.putNextEntry(ZipEntry(SETTINGS_ENTRY))
+                zip.write(settings.toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry(WORKOUTS_ENTRY))
+                snapshot.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
             }
-
-            if (!vacuumOk) {
-                // Fallback: checkpoint the WAL (it can't complete inside a transaction), then
-                // take a brief write lock and copy the main file together with whatever got
-                // into the WAL in the meantime, so that no committed data is missed.
-                db.query("PRAGMA wal_checkpoint(TRUNCATE)").close()
-                val liveFile = context.getDatabasePath(database.openHelper.databaseName)
-                val liveWal = File(liveFile.path + "-wal")
-                val tempWal = File(temp.path + "-wal")
-                db.execSQL("BEGIN IMMEDIATE")
-                try {
-                    liveFile.inputStream().use { input ->
-                        temp.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    if (liveWal.sizeOrZero() > 0) {
-                        liveWal.inputStream().use { input ->
-                            tempWal.outputStream().use { output -> input.copyTo(output) }
-                        }
-                    }
-                } finally {
-                    db.execSQL("COMMIT")
-                }
-                // merge the copied WAL into the copy, leaving a single self-contained file
-                try {
-                    SQLiteDatabase.openDatabase(temp.path, null, SQLiteDatabase.OPEN_READWRITE)
-                        .use { copy ->
-                            copy.rawQuery("PRAGMA journal_mode=DELETE", null).use { it.moveToFirst() }
-                        }
-                } finally {
-                    tempWal.delete()
-                    File(temp.path + "-shm").delete()
-                }
-            }
-
-            // Stream the temp backup file to the chosen Uri
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                temp.inputStream().use { it.copyTo(out) }
-            } ?: return@withContext Result.failure(Exception("Failed to open output stream"))
-
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
-            temp.delete()
+            snapshot.delete()
+        }
+    }
+
+    /**
+     * Restores a file written by [backup], or the two files of the older versions of the app, in any
+     * order: the kind of file is found from its content. With only one of the two nothing is
+     * restored, unless [allowIncomplete]. Nothing is changed if a file is not valid.
+     */
+    suspend fun restore(
+        uris: List<Uri>,
+        allowIncomplete: Boolean = false
+    ): Result<RestoreResult> = withContext(Dispatchers.IO) {
+        val temporary = mutableListOf<File>()
+        fun newTemporary() = File.createTempFile("restore-", ".tmp", context.cacheDir).also { temporary += it }
+        try {
+            val files = uris.map { uri -> newTemporary().also { copyUriToFile(uri, it).getOrThrow() } }
+            val zip = files.firstOrNull(::isZip)
+            val workouts: File?
+            val settings: PreferencesBackup?
+            if (zip != null) {
+                workouts = newTemporary()
+                settings = extractBackup(zip, workouts)
+            } else {
+                val (databases, others) = files.partition(::isLikelySqlite)
+                workouts = databases.firstOrNull()
+                settings = others.map { file ->
+                    require(file.length() <= MAX_DATASTORE_BACKUP_BYTES) { "Not a backup file" }
+                    parsePreferences(file.readText())
+                }.firstOrNull()
+                if (!allowIncomplete) {
+                    val missing = when {
+                        workouts == null -> OldBackupFile.WORKOUTS
+                        settings == null -> OldBackupFile.SETTINGS
+                        else -> null
+                    }
+                    if (missing != null) {
+                        return@withContext Result.success(RestoreResult.Incomplete(missing))
+                    }
+                }
+            }
+            Result.success(restore(workouts, settings))
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            temporary.forEach { it.delete() }
+        }
+    }
+
+    /** The settings are applied after the workouts: they refer to the ids of the restored database. */
+    private suspend fun restore(workouts: File?, settings: PreferencesBackup?): RestoreResult {
+        if (workouts == null) {
+            applyPreferences(requireNotNull(settings) { "Nothing to restore" })
+            return RestoreResult.Restored(needsRestart = false)
+        }
+        restoreDatabase(workouts).getOrThrow()
+        val settingsResult = runCatching { settings?.let { applyPreferences(it) } }
+        return RestoreResult.Restored(needsRestart = true, settingsFailed = settingsResult.isFailure)
+    }
+
+    private fun isZip(file: File): Boolean = file.inputStream().use { input ->
+        ZIP_HEADER.all { it == input.read() }
+    }
+
+    /** Writes the database of the backup to [workouts] and returns the settings. */
+    private fun extractBackup(backup: File, workouts: File): PreferencesBackup {
+        var settings: PreferencesBackup? = null
+        var hasWorkouts = false
+        ZipInputStream(backup.inputStream().buffered()).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { entry ->
+                when (entry.name) {
+                    SETTINGS_ENTRY -> settings = parsePreferences(zip.readBytes().decodeToString())
+                    WORKOUTS_ENTRY -> {
+                        workouts.outputStream().use { zip.copyTo(it) }
+                        hasWorkouts = true
+                    }
+                }
+            }
+        }
+        require(hasWorkouts) { "The backup has no workouts" }
+        return requireNotNull(settings) { "The backup has no settings" }
+    }
+
+    /**
+     * Writes a consistent copy of the database to [temp] *without* closing the Room database.
+     */
+    @VisibleForTesting
+    internal fun snapshotDatabase(temp: File) {
+        val db = database.openHelper.writableDatabase // SupportSQLiteDatabase
+
+        // Try VACUUM INTO (best: atomic, consistent snapshot)
+        val vacuumOk = try {
+            db.execSQL("VACUUM INTO ?", arrayOf(temp.absolutePath))
+            true
+        } catch (e: Exception) {
+            false
+        }
+
+        if (!vacuumOk) {
+            // Fallback: checkpoint the WAL (it can't complete inside a transaction), then
+            // take a brief write lock and copy the main file together with whatever got
+            // into the WAL in the meantime, so that no committed data is missed.
+            db.query("PRAGMA wal_checkpoint(TRUNCATE)").close()
+            val liveFile = context.getDatabasePath(database.openHelper.databaseName)
+            val liveWal = File(liveFile.path + "-wal")
+            val tempWal = File(temp.path + "-wal")
+            db.execSQL("BEGIN IMMEDIATE")
+            try {
+                liveFile.inputStream().use { input ->
+                    temp.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (liveWal.sizeOrZero() > 0) {
+                    liveWal.inputStream().use { input ->
+                        tempWal.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+            } finally {
+                db.execSQL("COMMIT")
+            }
+            // merge the copied WAL into the copy, leaving a single self-contained file
+            try {
+                SQLiteDatabase.openDatabase(temp.path, null, SQLiteDatabase.OPEN_READWRITE)
+                    .use { copy ->
+                        copy.rawQuery("PRAGMA journal_mode=DELETE", null).use { it.moveToFirst() }
+                    }
+            } finally {
+                tempWal.delete()
+                File(temp.path + "-shm").delete()
+            }
         }
     }
 
@@ -193,10 +302,10 @@ class DatabaseBackupManager(
         File("${dbFile.absolutePath}-shm").takeIf { it.exists() }?.delete()
     }
 
-    suspend fun restoreDatabase(uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+    /** [backup] is only read, it can be from an older version of the app. */
+    private suspend fun restoreDatabase(backup: File): Result<Unit> {
         val dbName = database.openHelper.databaseName
         val dbFile = context.getDatabasePath(dbName)
-        val tempFile = File.createTempFile("restore-", ".sqlite", context.cacheDir)
         val backupOfCurrent = File(dbFile.parentFile, "${dbFile.name}.pre-restore.bak")
 
         val requiredTables = listOf(
@@ -209,42 +318,40 @@ class DatabaseBackupManager(
         var restoredVersion = 0
 
         try {
-            // 1) Copy to TEMP and do quick checks
-            copyUriToFile(uri, tempFile).getOrThrow()
-
-            if (!isLikelySqlite(tempFile)) {
-                return@withContext Result.failure(IllegalArgumentException("Selected file is not a valid SQLite database"))
+            // 1) Quick check
+            if (!isLikelySqlite(backup)) {
+                return Result.failure(IllegalArgumentException("Selected file is not a valid SQLite database"))
             }
 
-            // 2) Open TEMP read-only and validate
-            val roDb = runCatching { openReadonlySqlite(tempFile.absolutePath) }.getOrElse { e ->
-                return@withContext Result.failure(IllegalArgumentException("Cannot open selected file as a database", e))
+            // 2) Open it read-only and validate
+            val roDb = runCatching { openReadonlySqlite(backup.absolutePath) }.getOrElse { e ->
+                return Result.failure(IllegalArgumentException("Cannot open selected file as a database", e))
             }
 
             roDb.use { candidate ->
                 // a) integrity check
                 if (!runIntegrityCheck(candidate)) {
-                    return@withContext Result.failure(IllegalStateException("Database integrity check failed"))
+                    return Result.failure(IllegalStateException("Database integrity check failed"))
                 }
                 // b) schema presence
                 if (requiredTables.isNotEmpty() && !hasRequiredTables(candidate, requiredTables)) {
-                    return@withContext Result.failure(IllegalStateException("Database does not contain required tables"))
+                    return Result.failure(IllegalStateException("Database does not contain required tables"))
                 }
                 // c) Room identity hash check (optional but recommended)
                 val restoredIdentity = readRoomIdentityHash(candidate)
                 if (restoredIdentity == null) {
-                    return@withContext Result.failure(IllegalStateException("Not a Room database (missing identity hash)"))
+                    return Result.failure(IllegalStateException("Not a Room database (missing identity hash)"))
                 }
                 // d) Version check: a backup from an older schema is migrated by Room when it
                 // gets opened below, a newer one cannot be handled
                 restoredVersion = candidate.version
                 if (currentVersion != null && restoredVersion > currentVersion) {
-                    return@withContext Result.failure(IllegalStateException("Backup was made with a newer version of the app"))
+                    return Result.failure(IllegalStateException("Backup was made with a newer version of the app"))
                 }
                 val isOlderSchema = currentVersion != null && restoredVersion < currentVersion
                 // Same schema version: hashes must match
                 if (!isOlderSchema && currentIdentityHash != null && currentIdentityHash != restoredIdentity) {
-                    return@withContext Result.failure(IllegalStateException("Incompatible database version (identity hash mismatch)"))
+                    return Result.failure(IllegalStateException("Incompatible database version (identity hash mismatch)"))
                 }
             }
 
@@ -265,7 +372,7 @@ class DatabaseBackupManager(
             // 5) Replace DB atomically (best effort)
             runCatching {
                 // Replace file contents
-                tempFile.inputStream().use { ins ->
+                backup.inputStream().use { ins ->
                     dbFile.outputStream().use { outs ->
                         ins.copyTo(outs)
                     }
@@ -275,7 +382,7 @@ class DatabaseBackupManager(
                 if (backupOfCurrent.exists()) {
                     runCatching { backupOfCurrent.copyTo(dbFile, overwrite = true) }
                 }
-                return@withContext Result.failure(IOException("Failed to replace database", e))
+                return Result.failure(IOException("Failed to replace database", e))
             }
 
             // 6) Clean sidecars again (in case source had WAL mode)
@@ -296,7 +403,7 @@ class DatabaseBackupManager(
                         database.openHelper.writableDatabase
                     }
                 }
-                return@withContext Result.failure(IllegalStateException("Restored database could not be opened; rolled back", sanityOpen.exceptionOrNull()))
+                return Result.failure(IllegalStateException("Restored database could not be opened; rolled back", sanityOpen.exceptionOrNull()))
             }
 
             // 8) Clear prefs referencing stale IDs
@@ -309,16 +416,11 @@ class DatabaseBackupManager(
                 runCatching { dataMigrator.requireDataMigrationFrom(restoredVersion) }
             }
 
-            // 9) Clean up temp
-            runCatching { tempFile.delete() }
-
             // The caller must restart the app (restartApp) to drop everything still holding
             // the old data, after telling the user the restore worked
-            Result.success(Unit)
+            return Result.success(Unit)
         } catch (e: Exception) {
-            // Cleanup temp and return failure
-            runCatching { tempFile.delete() }
-            Result.failure(e)
+            return Result.failure(e)
         }
     }
 
@@ -332,144 +434,111 @@ class DatabaseBackupManager(
         }
     }
 
-    suspend fun backupDataStore(backupPath: Uri): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            try {
-                val currentPrefs = dataStore.data.first()
+    private suspend fun readPreferences(): PreferencesBackup {
+        val currentPrefs = dataStore.data.first()
+        val now = Clock.System.now()
 
-                val stringPrefs = mutableMapOf<String, String>()
-                val intPrefs = mutableMapOf<String, Int>()
-                val booleanPrefs = mutableMapOf<String, Boolean>()
-                val floatPrefs = mutableMapOf<String, Float>()
-                val longPrefs = mutableMapOf<String, Long>()
+        val stringPrefs = mutableMapOf<String, String>()
+        val intPrefs = mutableMapOf<String, Int>()
+        val booleanPrefs = mutableMapOf<String, Boolean>()
+        val floatPrefs = mutableMapOf<String, Float>()
+        val longPrefs = mutableMapOf<String, Long>()
 
-                currentPrefs.asMap().filterKeys { it !in PrefKeys.autoBackupKeys }.forEach { (key, value) ->
-                    when (value) {
-                        is String -> stringPrefs[key.name] = value
-                        is Int -> intPrefs[key.name] = value
-                        is Boolean -> booleanPrefs[key.name] = value
-                        is Float -> floatPrefs[key.name] = value
-                        is Long -> longPrefs[key.name] = value
-                    }
-                }
-
-                val backup = PreferencesBackup(
-                    stringPrefs = stringPrefs,
-                    intPrefs = intPrefs,
-                    booleanPrefs = booleanPrefs,
-                    floatPrefs = floatPrefs,
-                    longPrefs = longPrefs
-                )
-                val json = Json.encodeToString(backup)
-                // Write to URI
-                context.contentResolver.openOutputStream(backupPath)?.use { outputStream ->
-                    outputStream.write(json.toByteArray())
-                } ?: return@withContext Result.failure(IOException("Failed to open output stream"))
-                Result.success(Unit)
-            } catch (e: Exception) {
-                Result.failure(e)
+        currentPrefs.asMap().filterKeys { it !in PrefKeys.autoBackupKeys }.forEach { (key, value) ->
+            when (value) {
+                is String -> stringPrefs[key.name] = value
+                is Int -> intPrefs[key.name] = value
+                is Boolean -> booleanPrefs[key.name] = value
+                is Float -> floatPrefs[key.name] = value
+                is Long -> longPrefs[key.name] = value
             }
         }
 
-    @OptIn(ExperimentalSerializationApi::class)
-    suspend fun restoreByReplacing(uri: Uri): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            try {
-                // 1) Quick sanity check on file size (if available)
-                val size = context.contentResolver.query(
-                    uri,
-                    arrayOf(OpenableColumns.SIZE),
-                    null,
-                    null,
-                    null
-                )?.use { cursor ->
-                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (idx != -1 && cursor.moveToFirst()) cursor.getLong(idx) else null
-                }
+        // once restored, the last backup is this one
+        longPrefs[PrefKeys.lastBackup.name] = now.epochSeconds
 
-                if (size != null && size > MAX_DATASTORE_BACKUP_BYTES) {
-                    return@withContext Result.failure(IllegalArgumentException("Backup file is too large"))
-                }
+        return PreferencesBackup(
+            stringPrefs = stringPrefs,
+            intPrefs = intPrefs,
+            booleanPrefs = booleanPrefs,
+            floatPrefs = floatPrefs,
+            longPrefs = longPrefs,
+            timestamp = now.toEpochMilliseconds()
+        )
+    }
 
-                // 2) Open stream and decode safely (streaming + tolerant JSON)
-                val backup: PreferencesBackup = context.contentResolver.openInputStream(uri)?.use { raw ->
-                    val input = BufferedInputStream(raw)
-                    Json {
-                        ignoreUnknownKeys = true
-                        isLenient = true
-                    }.decodeFromStream(input)
-                } ?: return@withContext Result.failure(IllegalArgumentException("Unable to read the selected file"))
+    /** Throws if [json] is not a backup of the preferences. */
+    private fun parsePreferences(json: String): PreferencesBackup {
+        val backup = LENIENT_JSON.decodeFromString<PreferencesBackup>(json)
 
-                // 3) Minimal validation to avoid random JSON being applied
-                val hasAnyData =
-                    backup.stringPrefs.isNotEmpty() ||
-                            backup.intPrefs.isNotEmpty() ||
-                            backup.booleanPrefs.isNotEmpty() ||
-                            backup.floatPrefs.isNotEmpty() ||
-                            backup.longPrefs.isNotEmpty()
+        // Minimal validation to avoid random JSON being applied
+        val hasAnyData =
+            backup.stringPrefs.isNotEmpty() ||
+                    backup.intPrefs.isNotEmpty() ||
+                    backup.booleanPrefs.isNotEmpty() ||
+                    backup.floatPrefs.isNotEmpty() ||
+                    backup.longPrefs.isNotEmpty()
 
-                if (!hasAnyData) {
-                    return@withContext Result.failure(IllegalArgumentException("Selected file doesn't look like a preferences backup"))
-                }
-
-                // (Optional but helpful) ensure keys aren't blank – avoids weird keys
-                fun Map<String, *>.hasBlankKeys() = keys.any { it.isBlank() }
-                if (backup.stringPrefs.hasBlankKeys() ||
-                    backup.intPrefs.hasBlankKeys() ||
-                    backup.booleanPrefs.hasBlankKeys() ||
-                    backup.floatPrefs.hasBlankKeys() ||
-                    backup.longPrefs.hasBlankKeys()
-                ) {
-                    return@withContext Result.failure(IllegalArgumentException("Backup contains invalid keys"))
-                }
-
-                // ids in the backup may not exist in the current database: an ongoing workout is
-                // never restored, the current plan only if it still exists
-                val backupCurrentPlan = backup.longPrefs[PrefKeys.currentPlan.name]
-                val restoreCurrentPlan = backupCurrentPlan != null &&
-                        database.workoutPlanDao.getPlan(backupCurrentPlan).first() != null
-                val skippedLongPrefs = buildSet {
-                    add(PrefKeys.currentWorkout.name)
-                    if (!restoreCurrentPlan) add(PrefKeys.currentPlan.name)
-                }
-
-                // 4) Apply atomically – if anything throws inside, nothing is committed
-                dataStore.edit { preferences ->
-                    // everything is replaced, except the automatic backups of this phone
-                    preferences.asMap().keys
-                        .filter { it !in PrefKeys.autoBackupKeys }
-                        .forEach { preferences.remove(it) }
-
-                    backup.stringPrefs.forEach { (keyName, value) ->
-                        preferences[stringPreferencesKey(keyName)] = value
-                    }
-                    backup.intPrefs.forEach { (keyName, value) ->
-                        preferences[intPreferencesKey(keyName)] = value
-                    }
-                    backup.booleanPrefs.forEach { (keyName, value) ->
-                        preferences[booleanPreferencesKey(keyName)] = value
-                    }
-                    backup.floatPrefs.forEach { (keyName, value) ->
-                        preferences[floatPreferencesKey(keyName)] = value
-                    }
-                    backup.longPrefs.forEach { (keyName, value) ->
-                        if (keyName !in skippedLongPrefs)
-                            preferences[longPreferencesKey(keyName)] = value
-                    }
-                }
-
-                Result.success(Unit)
-            } catch (e: SecurityException) {
-                Result.failure(IllegalStateException("No permission to read the selected file", e))
-            } catch (e: SerializationException) {
-                Result.failure(IllegalArgumentException("Selected file isn't a valid backup", e))
-            } catch (e: IOException) {
-                Result.failure(IOException("Failed to read backup file", e))
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
+        if (!hasAnyData) {
+            throw IllegalArgumentException("Selected file doesn't look like a preferences backup")
         }
 
+        // (Optional but helpful) ensure keys aren't blank – avoids weird keys
+        fun Map<String, *>.hasBlankKeys() = keys.any { it.isBlank() }
+        if (backup.stringPrefs.hasBlankKeys() ||
+            backup.intPrefs.hasBlankKeys() ||
+            backup.booleanPrefs.hasBlankKeys() ||
+            backup.floatPrefs.hasBlankKeys() ||
+            backup.longPrefs.hasBlankKeys()
+        ) {
+            throw IllegalArgumentException("Backup contains invalid keys")
+        }
+
+        return backup
+    }
+
+    private suspend fun applyPreferences(backup: PreferencesBackup) {
+        // ids in the backup may not exist in the current database: an ongoing workout is
+        // never restored, the current plan only if it still exists
+        val backupCurrentPlan = backup.longPrefs[PrefKeys.currentPlan.name]
+        val restoreCurrentPlan = backupCurrentPlan != null &&
+                planExists(backupCurrentPlan)
+        val skippedLongPrefs = buildSet {
+            add(PrefKeys.currentWorkout.name)
+            if (!restoreCurrentPlan) add(PrefKeys.currentPlan.name)
+        }
+
+        // Apply atomically – if anything throws inside, nothing is committed
+        dataStore.edit { preferences ->
+            // everything is replaced, except the automatic backups of this phone
+            preferences.asMap().keys
+                .filter { it !in PrefKeys.autoBackupKeys }
+                .forEach { preferences.remove(it) }
+
+            backup.stringPrefs.forEach { (keyName, value) ->
+                preferences[stringPreferencesKey(keyName)] = value
+            }
+            backup.intPrefs.forEach { (keyName, value) ->
+                preferences[intPreferencesKey(keyName)] = value
+            }
+            backup.booleanPrefs.forEach { (keyName, value) ->
+                preferences[booleanPreferencesKey(keyName)] = value
+            }
+            backup.floatPrefs.forEach { (keyName, value) ->
+                preferences[floatPreferencesKey(keyName)] = value
+            }
+            backup.longPrefs.forEach { (keyName, value) ->
+                if (keyName !in skippedLongPrefs)
+                    preferences[longPreferencesKey(keyName)] = value
+            }
+        }
+    }
+
+    // not with the DAO: Room is closed once the database is replaced, only its open helper still works
+    private fun planExists(planId: Long): Boolean =
+        database.openHelper.writableDatabase
+            .query("SELECT 1 FROM `plan` WHERE planId = ?", arrayOf(planId))
+            .use { it.moveToFirst() }
 
     suspend fun validateBackupFile(uri: Uri): Result<BackupInfo> = withContext(Dispatchers.IO) {
         try {
@@ -498,6 +567,17 @@ class DatabaseBackupManager(
             Result.failure(e)
         }
     }
+
+    private companion object {
+        // names of the files in the zip
+        const val WORKOUTS_ENTRY = "workouts.db"
+        const val SETTINGS_ENTRY = "settings.json"
+        val ZIP_HEADER = listOf('P'.code, 'K'.code, 3, 4)
+        val LENIENT_JSON = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+    }
 }
 
 data class BackupInfo(
@@ -512,24 +592,13 @@ data class BackupInfo(
 class BackupRepository(
     private val backupManager: DatabaseBackupManager
 ) {
-    suspend fun backupDb(path: Uri): Result<Unit> {
-        return backupManager.backupDatabase(path)
-    }
+    suspend fun backup(path: Uri): Result<Unit> = backupManager.backup(path)
 
-    /** On success the app must be restarted with [restartApp] to use the restored data. */
-    suspend fun restoreDb(backupPath: Uri): Result<Unit> {
-        return backupManager.restoreDatabase(backupPath)
-    }
+    /** The app must be restarted with [restartApp] if [RestoreResult.Restored.needsRestart]. */
+    suspend fun restore(backupPaths: List<Uri>, allowIncomplete: Boolean): Result<RestoreResult> =
+        backupManager.restore(backupPaths, allowIncomplete)
 
     fun restartApp() = backupManager.restartApp()
-
-    suspend fun backupPreferences(backupPath: Uri): Result<Unit> {
-        return backupManager.backupDataStore(backupPath)
-    }
-
-    suspend fun restorePreferences(backupPath: Uri): Result<Unit> {
-        return backupManager.restoreByReplacing(backupPath)
-    }
 
     suspend fun validateBackup(uri: Uri): Result<BackupInfo> {
         return backupManager.validateBackupFile(uri)

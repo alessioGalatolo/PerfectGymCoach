@@ -33,7 +33,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.AppScope
 import kotlin.time.Clock
-import kotlinx.datetime.LocalDateTime
 import agdesigns.elevatefitness.shared.toLocalDateTime
 
 enum class AutoBackupInterval(val days: Long, @param:StringRes val displayRes: Int) {
@@ -59,7 +58,7 @@ data class AutoBackupStatus(
 
 /**
  * Periodic backups of the database and of the preferences in a folder chosen by the user, done by
- * [AutoBackupWorker]. The files are the same as the ones of a manual backup.
+ * [AutoBackupWorker]. The files are the same as a manual backup.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -128,9 +127,7 @@ class AutoBackupRepository(
             val folder = preferences.getAutoBackup().first()?.folder?.toUri()
                 ?: return@withContext Result.success(Unit)
             try {
-                val now = Clock.System.now().toLocalDateTime()
-                create(folder, AutoBackupFile.WORKOUTS, now) { backupRepository.backupDb(it) }
-                create(folder, AutoBackupFile.SETTINGS, now) { backupRepository.backupPreferences(it) }
+                createBackup(folder)
                 preferences.setLastBackup(Clock.System.now())
                 preferences.setAutoBackupFailed(false)
                 deleteOld(folder)
@@ -160,18 +157,14 @@ class AutoBackupRepository(
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, policy, request)
     }
 
-    private suspend fun create(
-        folder: Uri,
-        file: AutoBackupFile,
-        date: LocalDateTime,
-        write: suspend (Uri) -> Result<Unit>
-    ) {
+    private suspend fun createBackup(folder: Uri) {
+        val name = AutoBackupFile.name(Clock.System.now().toLocalDateTime(), filePrefix)
         val uri = DocumentsContract.createDocument(
-            resolver, folder.rootDocument(), file.mimeType, file.name(date, filePrefix)
+            resolver, folder.rootDocument(), AutoBackupFile.MIME_TYPE, name
         ) ?: throw IOException("Could not create a file in the backup folder")
         var written = false
         try {
-            write(uri).getOrThrow()
+            backupRepository.backup(uri).getOrThrow()
             written = true
         } finally {
             // an incomplete file would look like a good backup
@@ -193,7 +186,7 @@ class AutoBackupRepository(
                     cursor.getString(1)?.let { idsByName[it] = cursor.getString(0) }
                 }
             }
-            AutoBackupFile.entries.flatMap { it.toDelete(idsByName.keys.toList(), filePrefix) }.forEach { name ->
+            AutoBackupFile.toDelete(idsByName.keys.toList(), filePrefix).forEach { name ->
                 DocumentsContract.deleteDocument(
                     resolver, DocumentsContract.buildDocumentUriUsingTree(folder, idsByName.getValue(name))
                 )

@@ -162,7 +162,12 @@ internal fun ProfileOutcomes(
                 Icon(painterResource(sharedR.drawable.ic_check_circle_filled), contentDescription = null)
             },
             title = { Text(stringResource(R.string.restore_success)) },
-            text = { Text(stringResource(R.string.restore_restart_info)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.settingsRestoreFailed) Text(stringResource(R.string.restore_settings_failed))
+                    Text(stringResource(R.string.restore_restart_info))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { viewModel.onEvent(ProfileEvent.RestartAfterRestore) }) {
                     Text(stringResource(R.string.restore_restart))

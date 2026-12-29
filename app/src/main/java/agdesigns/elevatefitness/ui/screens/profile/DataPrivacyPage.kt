@@ -4,6 +4,7 @@ import agdesigns.elevatefitness.utils.formatDate
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.AutoBackupInterval
 import agdesigns.elevatefitness.data.HealthConnectStatus
+import agdesigns.elevatefitness.data.OldBackupFile
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.ConnectedToggleButtonGroup
 import agdesigns.elevatefitness.ui.common.GroupedCard
@@ -12,6 +13,7 @@ import agdesigns.elevatefitness.ui.common.installHealthConnect
 import agdesigns.elevatefitness.ui.common.openHealthConnectSettings
 import agdesigns.elevatefitness.ui.common.rememberHealthConnectRequester
 import agdesigns.elevatefitness.utils.AUTO_BACKUPS_KEPT
+import agdesigns.elevatefitness.utils.AutoBackupFile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import agdesigns.elevatefitness.shared.toLocalDate
 
 @Composable
@@ -244,26 +247,29 @@ private fun PermissionStatusRow(@StringRes label: Int, allowed: Boolean) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
-    val createDocForDbBackup = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(mimeType = "application/x-sqlite3")
+    val createBackup = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(mimeType = AutoBackupFile.MIME_TYPE)
     ) { uri ->
-        uri?.let { viewModel.onEvent(ProfileEvent.ExportDatabase(it)) }
+        uri?.let { viewModel.onEvent(ProfileEvent.ExportBackup(it)) }
     }
-
-    val openDocForDbRestore = rememberLauncherForActivityResult(
+    val openBackup = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let { viewModel.onEvent(ProfileEvent.ImportDatabase(it)) }
+        uri?.let { viewModel.onEvent(ProfileEvent.ImportBackup(it)) }
     }
-    val createDocForPreferencesBackup = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(mimeType = "application/json")
-    ) { uri ->
-        uri?.let { viewModel.onEvent(ProfileEvent.ExportPreferences(uri)) }
-    }
-    val openDocForPreferencesRestore = rememberLauncherForActivityResult(
+    val openOtherFile = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let { viewModel.onEvent(ProfileEvent.ImportPreferences(it)) }
+        // the dialog is still there if nothing was chosen
+        uri?.let { viewModel.onEvent(ProfileEvent.CompleteRestore(it)) }
+    }
+    state.incompleteRestore?.let { incomplete ->
+        IncompleteRestoreDialog(
+            incomplete = incomplete,
+            onChooseFile = { openOtherFile.launch(arrayOf("*/*")) },
+            onRestoreAnyway = { viewModel.onEvent(ProfileEvent.CompleteRestore(null)) },
+            onCancel = { viewModel.onEvent(ProfileEvent.CancelRestore) }
+        )
     }
     val chooseAutoBackupFolder = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -301,60 +307,22 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    stringResource(R.string.plans_and_workouts),
+                    stringResource(R.string.manual_backup),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    modifier = Modifier.weight(1f)
                 )
                 if (state.isBackupLoading) {
                     CircularWavyProgressIndicator()
                 } else {
                     Row {
                         TextButton(onClick = {
-                            createDocForDbBackup.launch("backup.db")
+                            createBackup.launch("elevate-fitness-${Clock.System.now().toLocalDate()}.zip")
                         }) {
                             Text(stringResource(R.string.backup_export))
                         }
                         TextButton(onClick = {
-                            openDocForDbRestore.launch(
-                                arrayOf(
-                                    "application/x-sqlite3",
-                                    "application/octet-stream",
-                                    "*/*"
-                                )
-                            )
-                        }) {
-                            Text(stringResource(R.string.backup_import))
-                        }
-                    }
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.preferences),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (state.isPreferencesBackupLoading) {
-                    CircularWavyProgressIndicator()
-                } else {
-                    Row {
-                        TextButton(onClick = {
-                            createDocForPreferencesBackup.launch("settings.preferences_pb")
-                        }) {
-                            Text(stringResource(R.string.backup_export))
-                        }
-                        TextButton(onClick = {
-                            openDocForPreferencesRestore.launch(
-                                arrayOf(
-                                    "application/json",
-                                    "application/octet-stream",
-                                    "*/*"
-                                )
-                            )
+                            // any file: older versions of the app exported a .db and a .json
+                            openBackup.launch(arrayOf("*/*"))
                         }) {
                             Text(stringResource(R.string.backup_import))
                         }
@@ -363,6 +331,52 @@ private fun BackupContent(state: ProfileState, viewModel: ProfileViewModel) {
             }
         }
     }
+}
+
+/** Older versions of the app saved a backup as two files: asks for the one still missing. */
+@Composable
+private fun IncompleteRestoreDialog(
+    incomplete: IncompleteRestore,
+    onChooseFile: () -> Unit,
+    onRestoreAnyway: () -> Unit,
+    onCancel: () -> Unit
+) {
+    val needsSettings = incomplete.missing == OldBackupFile.SETTINGS
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = {
+            Text(stringResource(
+                if (needsSettings) R.string.restore_missing_settings_title
+                else R.string.restore_missing_workouts_title
+            ))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (incomplete.wrongFile) {
+                    Text(
+                        stringResource(R.string.restore_wrong_file),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Text(stringResource(
+                    if (needsSettings) R.string.restore_missing_settings_text
+                    else R.string.restore_missing_workouts_text
+                ))
+                TextButton(onClick = onRestoreAnyway) {
+                    Text(stringResource(
+                        if (needsSettings) R.string.restore_only_workouts
+                        else R.string.restore_only_settings
+                    ))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onChooseFile) { Text(stringResource(R.string.restore_choose_file)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

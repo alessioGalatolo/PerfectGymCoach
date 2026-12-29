@@ -8,9 +8,11 @@ import agdesigns.elevatefitness.data.HealthConnectRepository
 import agdesigns.elevatefitness.data.HealthConnectStatus
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.AI_PERSONALITY_DEFAULT
+import agdesigns.elevatefitness.data.OldBackupFile
 import agdesigns.elevatefitness.data.OnDeviceAiRepository
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
 import agdesigns.elevatefitness.data.Repository
+import agdesigns.elevatefitness.data.RestoreResult
 import agdesigns.elevatefitness.data.db.entity.BodyWeight
 import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.data.SensorRecordingsRepository
@@ -69,10 +71,13 @@ data class ProfileState(
     val incrementCable: Float = 0f,
     val language: String? = null,
     val isBackupLoading: Boolean = false,
-    val isPreferencesBackupLoading: Boolean = false,
     val backupOutcome: BackupOutcome? = null,
     // a backup of the db was restored, the app must restart to use it
     val databaseRestored: Boolean = false,
+    // nothing is restored until the user chooses the other file
+    val incompleteRestore: IncompleteRestore? = null,
+    // the settings of the same backup could not be restored
+    val settingsRestoreFailed: Boolean = false,
     val lockHorizontalScroll: Boolean = false,
     val autoOpenWear: Boolean = false,
     val crashReporting: Boolean = true,
@@ -118,6 +123,14 @@ data class ProfileState(
     /** 0 if the height is not known */
     val bmi: Float get() = if (height != 0f) weight / (height / 100).pow(2) else 0f
 }
+
+/** [picked] is one of the two files of an old backup, [missing] is the one still to choose. */
+data class IncompleteRestore(
+    val picked: Uri,
+    val missing: OldBackupFile,
+    // the user already tried, with the wrong file
+    val wrongFile: Boolean = false
+)
 
 data class HealthConnectBackfillProgress(val done: Int, val total: Int)
 
@@ -170,13 +183,14 @@ sealed class ProfileEvent{
 
     data class ChangeLanguage(val newLanguage: String?): ProfileEvent()
 
-    data class ExportDatabase(val fileUri: Uri): ProfileEvent()
+    data class ExportBackup(val fileUri: Uri): ProfileEvent()
 
-    data class ImportDatabase(val fileUri: Uri): ProfileEvent()
+    data class ImportBackup(val fileUri: Uri): ProfileEvent()
 
-    data class ExportPreferences(val fileUri: Uri): ProfileEvent()
+    /** The other file of [ProfileState.incompleteRestore], null to restore only the first one */
+    data class CompleteRestore(val otherFileUri: Uri?): ProfileEvent()
 
-    data class ImportPreferences(val fileUri: Uri): ProfileEvent()
+    data object CancelRestore: ProfileEvent()
 
     /** Also used to change the folder, [folderUri] is a document tree */
     data class EnableAutoBackup(val folderUri: Uri): ProfileEvent()
@@ -367,6 +381,42 @@ class ProfileViewModel(
         }
     }
 
+    private fun restoreBackup(picked: Uri, other: Uri? = null, allowIncomplete: Boolean = false) {
+        viewModelScope.launch {
+            _state.update { it.copy(isBackupLoading = true, incompleteRestore = null) }
+            val r = backupRepository.restore(listOfNotNull(picked, other), allowIncomplete)
+                .onSuccess { result ->
+                    _state.update {
+                        when (result) {
+                            is RestoreResult.Incomplete -> it.copy(
+                                isBackupLoading = false,
+                                incompleteRestore = IncompleteRestore(
+                                    picked, result.missing, wrongFile = other != null
+                                )
+                            )
+                            is RestoreResult.Restored -> it.copy(
+                                isBackupLoading = false,
+                                databaseRestored = result.needsRestart,
+                                settingsRestoreFailed = result.settingsFailed,
+                                // otherwise a dialog says it before restarting
+                                backupOutcome = if (result.needsRestart) null
+                                    else BackupOutcome.RESTORE_SUCCESS
+                            )
+                        }
+                    }
+                }
+                .onFailure {
+                    _state.update {
+                        it.copy(
+                            isBackupLoading = false,
+                            backupOutcome = BackupOutcome.RESTORE_ERROR
+                        )
+                    }
+                }
+            Log.d("ProfileViewModel", "ImportBackup: $r")
+        }
+    }
+
     /** What is not observed: the watch and the on-device model. */
     private fun refreshDevices() {
         if (refreshDevicesJob?.isActive == true) return
@@ -502,10 +552,10 @@ class ProfileViewModel(
                     }
                 }
             }
-            is ProfileEvent.ExportDatabase -> {
+            is ProfileEvent.ExportBackup -> {
                 viewModelScope.launch {
                     _state.update { it.copy(isBackupLoading = true) }
-                    val r = backupRepository.backupDb(event.fileUri)
+                    val r = backupRepository.backup(event.fileUri)
                         .onSuccess {
                             preferences.setLastBackup(Clock.System.now())
                             _state.update {
@@ -523,32 +573,16 @@ class ProfileViewModel(
                                 )
                             }
                         }
-                    Log.d("ProfileViewModel", "ExportDatabase: $r")
+                    Log.d("ProfileViewModel", "ExportBackup: $r")
                 }
             }
-            is ProfileEvent.ImportDatabase -> {
-                viewModelScope.launch {
-                    _state.update { it.copy(isBackupLoading = true) }
-                    val r = backupRepository.restoreDb(event.fileUri)
-                        .onSuccess {
-                            _state.update {
-                                it.copy(
-                                    isBackupLoading = false,
-                                    databaseRestored = true
-                                )
-                            }
-                        }
-                        .onFailure { error ->
-                            _state.update {
-                                it.copy(
-                                    isBackupLoading = false,
-                                    backupOutcome = BackupOutcome.RESTORE_ERROR
-                                )
-                            }
-                        }
-                    Log.d("ProfileViewModel", "ImportDatabase: $r")
+            is ProfileEvent.ImportBackup -> restoreBackup(event.fileUri)
+            is ProfileEvent.CompleteRestore -> {
+                _state.value.incompleteRestore?.let { incomplete ->
+                    restoreBackup(incomplete.picked, event.otherFileUri, allowIncomplete = event.otherFileUri == null)
                 }
             }
+            is ProfileEvent.CancelRestore -> _state.update { it.copy(incompleteRestore = null) }
             is ProfileEvent.EnableAutoBackup -> {
                 viewModelScope.launch {
                     _state.update { it.copy(isAutoBackupLoading = true) }
@@ -573,52 +607,6 @@ class ProfileViewModel(
                 }
             }
             is ProfileEvent.RefreshAutoBackup -> autoBackupRepository.refreshStatus()
-            is ProfileEvent.ExportPreferences -> {
-                viewModelScope.launch {
-                    _state.update { it.copy(isPreferencesBackupLoading = true) }
-                    val r = backupRepository.backupPreferences(event.fileUri)
-                        .onSuccess {
-                            _state.update {
-                                it.copy(
-                                    backupOutcome = BackupOutcome.BACKUP_SUCCESS,
-                                    isPreferencesBackupLoading = false
-                                )
-                            }
-                        }
-                        .onFailure {
-                            _state.update {
-                                it.copy(
-                                    backupOutcome = BackupOutcome.BACKUP_ERROR,
-                                    isPreferencesBackupLoading = false
-                                )
-                            }
-                        }
-                    Log.d("ProfileViewModel", "ExportPreferences: $r")
-                }
-            }
-            is ProfileEvent.ImportPreferences -> {
-                viewModelScope.launch {
-                    _state.update { it.copy(isPreferencesBackupLoading = true) }
-                    val r = backupRepository.restorePreferences(event.fileUri)
-                            .onSuccess {
-                                _state.update {
-                                    it.copy(
-                                        backupOutcome = BackupOutcome.RESTORE_SUCCESS,
-                                        isPreferencesBackupLoading = false
-                                    )
-                                }
-                            }
-                            .onFailure {
-                                _state.update {
-                                    it.copy(
-                                        backupOutcome = BackupOutcome.RESTORE_ERROR,
-                                        isPreferencesBackupLoading = false
-                                    )
-                                }
-                            }
-                    Log.d("ProfileViewModel", "ImportPreferences: $r")
-                }
-            }
             is ProfileEvent.ToggleOnDeviceAi -> {
                 viewModelScope.launch {
                     // the warning on the language was shown before turning it on
