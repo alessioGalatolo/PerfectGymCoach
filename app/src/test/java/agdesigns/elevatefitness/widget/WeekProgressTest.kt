@@ -51,6 +51,20 @@ class WeekProgressTest {
     }
 
     @Test
+    fun targetUsesTheSamePlanAsTheStreakWhenNoPlanIsSelected() {
+        val week = progress(listOf(workout(monday)), monday, currentPlanId = null)
+
+        assertEquals(1, week.workoutsDone)
+        assertEquals(2, week.target)
+        assertEquals(0, week.currentStreak)
+    }
+
+    @Test
+    fun selectedPlanSetsTheTargetEvenBeforeTheFirstWorkout() {
+        assertEquals(2, progress(emptyList(), monday).target)
+    }
+
+    @Test
     fun targetIsOneWithoutAPlan() {
         assertEquals(1, progress(emptyList(), monday, currentPlanId = null).target)
     }
