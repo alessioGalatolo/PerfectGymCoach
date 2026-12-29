@@ -11,7 +11,7 @@ data class StreakWorkout(
     val planId: Long? // null for workouts not bound to a plan
 )
 
-data class Streaks(val current: Int, val longest: Int)
+data class Streaks(val current: Int, val longest: Int, val currentTarget: Int)
 
 /**
  * Streaks are counted in weeks: a week is kept when the user completed at least as many workouts
@@ -29,12 +29,13 @@ fun calculateWeeklyStreaks(
     firstDayOfWeek: DayOfWeek,
     today: LocalDate = today()
 ): Streaks {
-    if (workouts.isEmpty()) return Streaks(0, 0)
+    fun targetFor(plan: Long?) = plan?.let { planSizes[it] }?.coerceAtLeast(1) ?: 1
     fun weekStartOf(date: LocalDate) = date.previousOrSame(firstDayOfWeek)
 
     val workoutsByWeek = workouts.groupBy { weekStartOf(it.date) }
     val currentWeek = weekStartOf(today)
-    var week = workoutsByWeek.keys.min()
+    var target = targetFor(currentPlanId)
+    var week = workoutsByWeek.keys.minOrNull() ?: return Streaks(0, 0, target)
 
     var activePlan: Long? = null
     var current = 0
@@ -46,7 +47,7 @@ fun calculateWeeklyStreaks(
             .maxByOrNull { it.value }?.key
             ?.let { activePlan = it }
         val plan = if (week == currentWeek) currentPlanId ?: activePlan else activePlan
-        val target = plan?.let { planSizes[it] }?.coerceAtLeast(1) ?: 1
+        target = targetFor(plan)
 
         if (weekWorkouts.size >= target) {
             current++
@@ -56,5 +57,5 @@ fun calculateWeeklyStreaks(
         }
         week = week.plusWeeks(1)
     }
-    return Streaks(current, longest)
+    return Streaks(current, longest, target)
 }

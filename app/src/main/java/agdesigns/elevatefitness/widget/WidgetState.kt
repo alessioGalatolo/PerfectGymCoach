@@ -61,18 +61,19 @@ fun computeWeekProgress(
     }
     val weekStart = today.previousOrSame(firstDayOfWeek)
     val thisWeek = finished.filter { it.date in weekStart..today }
+    val streaks = calculateWeeklyStreaks(
+        workouts = finished,
+        planSizes = planSizes,
+        currentPlanId = currentPlanId,
+        firstDayOfWeek = firstDayOfWeek,
+        today = today
+    )
     return WeekProgress(
         today = today,
         weekStart = weekStart,
         workoutDays = thisWeek.map { it.date }.toSet(),
         workoutsDone = thisWeek.size,
-        target = currentPlanId?.let { planSizes[it] }?.coerceAtLeast(1) ?: 1,
-        currentStreak = calculateWeeklyStreaks(
-            workouts = finished,
-            planSizes = planSizes,
-            currentPlanId = currentPlanId,
-            firstDayOfWeek = firstDayOfWeek,
-            today = today
-        ).current
+        target = streaks.currentTarget,
+        currentStreak = streaks.current
     )
 }
