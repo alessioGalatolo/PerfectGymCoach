@@ -132,7 +132,7 @@ for i, day in enumerate(days):
     sim(120, 95, 40)
     dur = len(hr)
     cal = 4.5 * 78 * dur / 3600
-    c.execute('insert into WorkoutRecord values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    c.execute('insert into WorkoutRecord (workoutId,extProgramId,startDate,intensity,intensityPercent,durationSeconds,volume,activeTimeSeconds,calories,workoutModifications,healthRecordId,maxHeartRate,avgHeartRate,minHeartRate,heartRates,watchOffsetSeconds) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
               (wid, prog, int(start.timestamp() * 1000), 'NORMAL_INTENSITY', 50.0, dur, wvol, int(dur * 0.3), cal, '', None,
                max(hr), int(sum(hr) / len(hr)), min(hr), ','.join(map(str, hr)), 0))
     # whole workout achievements (volume in app's WorkoutRecord.volume)

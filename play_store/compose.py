@@ -1,9 +1,11 @@
-"""Play Store assets for Elevate Fitness: phone + tablet screenshots and the feature graphic.
-Renders HTML with headless Chrome. Usage: python3 compose.py [raw_dir] [out_dir]"""
+"""Play Store assets for Elevate Fitness: phone, tablet, foldable and desktop screenshots and the
+feature graphic. Renders HTML with headless Chrome.
+Usage: python3 compose.py [raw_dir] [out_dir] [only the names that contain this, e.g. foldable]"""
 import os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else f'{HERE}/raw'
 OUT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else f'{HERE}/out'
+ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
 HTML = f'{OUT}/html'
 os.makedirs(HTML, exist_ok=True)
 ICON = f'{os.path.dirname(HERE)}/app/src/main/ic_launcher-playstore.png'
@@ -56,6 +58,7 @@ p{{margin-top:{round(24*scale)}px;font-size:{round(37*scale)}px;line-height:1.38
 </style></head><body>{body}</body></html>"""
 
 def render(name, html, w, h, folder='.'):
+    if ONLY not in name: return
     path = f'{HTML}/{name}.html'
     open(path, 'w').write(html)
     out = os.path.normpath(f'{OUT}/{folder}/{name}.png')
@@ -144,8 +147,131 @@ TABLET.append(('4_foldable', '#F5E4EB', '#3A1326', False, lambda t, s: (
     text_block(t, s, 'left:150px;width:760px;top:50%;transform:translateY(-50%)', 'left') +
     slab('fold_x', 1180, 'left:1150px;top:130px', radius=0.05))))
 
+# ---------- foldables (Play wants 1:1 and 4:3 unfolded and 10:16 folded, sides of 960-3840 px) ----------
+def tabletop(name, sw, sh, w, style='', lean=14, base=52, persp=3.2):
+    """Half-folded device standing like a laptop, from a screenshot of sw x sh folded in the middle."""
+    half = round(w * sh / sw / 2)
+    pad, r = round(w * .016), round(w * .05)
+    top = 'border-radius:%dpx %dpx 0 0;transform-origin:50%% 100%%;transform:rotateX(%sdeg)' % (r, r, lean)
+    bottom = 'top:%dpx;border-radius:0 0 %dpx %dpx;transform-origin:50%% 0;transform:rotateX(%sdeg)' % (half, r, r, base)
+    def part(css, pos, padding, edge, inner, light):
+        return (f'<div style="position:absolute;left:0;width:{w}px;height:{half}px;background:#0c0d10;padding:{padding};'
+                f'box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),{edge};{css}">'
+                f'<div style="width:100%;height:100%;border-radius:{inner};'
+                f'background:{light},url({img(name)}) {pos}/100% auto no-repeat"></div></div>')
+    i = r - pad
+    return (f'<div style="position:absolute;width:{w}px;height:{half * 2}px;perspective:{round(w * persp)}px;perspective-origin:50% -10%;{style}">'
+            f'<div style="position:absolute;left:-4%;width:108%;top:{half + round(half * .25)}px;height:{round(half * .75)}px;'
+            f'background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);filter:blur(24px)"></div>'
+            + part(bottom, '0 100%', f'0 {pad}px {pad}px', f'0 {round(w * .014)}px 0 #2b2d33,0 {round(w * .05)}px 60px rgba(0,0,0,.5)', f'0 0 {i}px {i}px',
+                   'linear-gradient(rgba(0,0,0,.45),rgba(255,255,255,.05) 22%,rgba(255,255,255,.07)) 0 0/100% 100%')
+            + part(top, '0 0', f'{pad}px {pad}px 0', '0 0 90px rgba(255,255,255,.05)', f'{i}px {i}px 0 0',
+                   'linear-gradient(transparent 80%,rgba(0,0,0,.35)) 0 0/100% 100%')
+            + f'<div style="position:absolute;left:0;top:{half - 2}px;width:{w}px;height:4px;background:#000;opacity:.7"></div></div>')
+
+FOLD = []
+# 1. half-folded on a table, for a large foldable
+FOLD.append(('1_tabletop_4x3', 2400, 1800, 1.12, 'radial-gradient(circle at 50% 62%,#4A3560,#1B1424 68%)', '#F5EDFC', lambda t, s: (
+    text_block(t, s, 'left:200px;right:200px;top:110px') +
+    tabletop('f_tabletop', 2152, 2076, 1480, 'left:460px;top:400px', lean=6, base=58))))
+# 2. the same on a flip phone
+FOLD.append(('2_flip_10x16', 1200, 1920, 1.0, 'radial-gradient(circle at 50% 66%,#574070,#1B1424 70%)', '#F5EDFC', lambda t, s: (
+    text_block(t, s, 'left:90px;right:90px;top:110px') +
+    tabletop('f_flip', 1080, 2520, 540, 'left:330px;top:440px', lean=8, base=50, persp=3.6))))
+# 3. unfolded, 1:1
+FOLD.append(('3_history_1x1', 2160, 2160, 1.12, '#F7DDE4', '#3A1326', lambda t, s: (
+    text_block(t, s, 'left:160px;right:160px;top:120px') +
+    slab('f_hist', 1500, 'left:330px;top:500px', radius=.05))))
+# 4. unfolded, 4:3, next to the same workout on the outer screen
+FOLD.append(('4_continue_4x3', 2400, 1800, 1.12, '#E6DDF4', '#271A3D', lambda t, s: (
+    text_block(t, s, 'left:160px;right:160px;top:100px') +
+    slab('f_unfolded', 1240, 'left:150px;top:445px', radius=.05) +
+    phone('f_folded', 560, 'left:1690px;top:473px') +
+    '<svg style="position:absolute;left:1465px;top:1035px" width="150" height="100" viewBox="0 0 150 100" fill="none" '
+    'stroke="#6B4E9B" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M12 50H138M104 16L138 50L104 84M46 16L12 50L46 84"/></svg>')))
+# 5. outer screen, 10:16
+FOLD.append(('5_folded_10x16', 1200, 1920, 1.0, '#211A2C', '#F3ECFA', lambda t, s: (
+    text_block(t, s, 'left:90px;right:90px;top:110px') +
+    phone('f_folded', 760, 'left:220px;top:500px', dark_bg=True))))
+# 6. the divider, dragged: the handle is drawn larger, over the one of the app
+FOLD.append(('6_panes_16x10', 2560, 1600, 1.15, '#3B1226', '#FDE8EF', lambda t, s: (
+    text_block(t, s, 'left:150px;width:760px;top:50%;transform:translateY(-50%)', 'left') +
+    slab('f_hist_l', 1380, 'left:1010px;top:85px', dark_bg=True, radius=.05) +
+    '<div style="position:absolute;left:1752px;top:745px;width:200px;height:84px;border-radius:42px;background:#FDE8EF;'
+    'box-shadow:0 16px 50px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center">'
+    '<svg width="150" height="43" viewBox="0 0 210 60" fill="none" stroke="#8A4A5E" stroke-width="10" stroke-linecap="round" '
+    'stroke-linejoin="round"><path d="M70 30H8M30 8L8 30L30 52M140 30H202M180 8L202 30L180 52"/><path stroke-width="14" d="M105 6V54"/></svg></div>')))
+# 7. picture-in-picture, over a made up app
+def any_app(w, style):
+    def bar(x, y, bw, h, c='rgba(255,255,255,.10)', r=14):
+        return f'<div style="position:absolute;left:{x}px;top:{y}px;width:{bw}px;height:{h}px;border-radius:{r}px;background:{c}"></div>'
+    b = bar(50, 90, 300, 40, r=20) + bar(w - 130, 78, 64, 64, r=32)
+    for i in range(4):
+        y = 200 + i * 290
+        b += bar(50, y, 210, 210, 'rgba(160,190,255,.16)', 34) + bar(300, y + 24, w - 430, 34) + bar(300, y + 86, w - 400, 24) + bar(300, y + 130, w - 520, 24)
+    return (f'<div class="dev" style="width:{w}px;height:{round(w * 2.24)}px;border-radius:84px;background:#151B2B;'
+            f'border:14px solid #0c0d10;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 30px 70px rgba(0,0,0,.5);{style}">{b}</div>')
+FOLD.append(('7_small_window_10x16', 1200, 1920, 1.0, '#26324F', '#EAF0FF', lambda t, s: (
+    text_block(t, s, 'left:90px;right:90px;top:110px') + any_app(760, 'left:140px;top:520px') +
+    f'<img src="{img("f_pip")}" style="position:absolute;left:470px;top:1180px;width:650px;border-radius:52px;'
+    'box-shadow:0 0 0 3px rgba(255,255,255,.22),0 40px 90px rgba(0,0,0,.6)">')))
+
+# ---------- desktop (16:9, sides of 1080-7680 px) ----------
+DW, DH = 2560, 1440
+def laptop(name, w, style=''):
+    pad = round(w * .012)
+    return (f'<div style="position:absolute;width:{w}px;{style}"><div style="padding:{pad}px {pad}px {pad}px;border-radius:{pad * 2}px {pad * 2}px 0 0;background:#0c0d10;'
+            f'box-shadow:0 0 0 2px rgba(255,255,255,.14)"><img src="{img(name)}" style="display:block;width:100%;border-radius:{pad}px {pad}px 0 0"></div>'
+            f'<div style="position:relative;left:-6%;width:112%;height:{round(w * .018)}px;background:linear-gradient(#C9CDD6,#7D828E);'
+            f'border-radius:4px 4px {round(w * .02)}px {round(w * .02)}px;box-shadow:0 30px 60px rgba(0,0,0,.35)">'
+            f'<div style="margin:auto;width:13%;height:45%;background:#8D929E;border-radius:0 0 12px 12px"></div></div></div>')
+
+def window(name, w, style=''):
+    return (f'<div style="position:absolute;width:{w}px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12),'
+            f'0 30px 80px rgba(20,30,60,.35);{style}"><img src="{img(name)}" style="display:block;width:100%"></div>')
+
+def keys(combo, label):
+    caps = '<span style="opacity:.5;margin:0 12px;font-size:32px;font-weight:700">+</span>'.join(
+        f'<span style="display:inline-block;min-width:78px;text-align:center;padding:17px 24px;font-size:31px;font-weight:700;border-radius:16px;'
+        f'color:#1A2340;background:linear-gradient(#fff,#E3E8F6);box-shadow:0 7px 0 #9AA5C6,0 16px 26px rgba(0,0,0,.4)">{k}</span>' for k in combo)
+    return (f'<div style="display:flex;align-items:center;justify-content:space-between;height:106px"><span style="white-space:nowrap">{caps}</span>'
+            f'<span style="font-size:33px;font-weight:600;opacity:.9">{label}</span></div>')
+
+DESKTOP = []
+DESKTOP.append(('1_workout', 'radial-gradient(circle at 50% 70%,#31477F,#111729 70%)', '#EAF0FF', lambda t, s: (
+    text_block(t, s, 'left:200px;right:200px;top:80px') + laptop('d_workout', 1750, 'left:405px;top:345px'))))
+DESKTOP.append(('2_windows', '#DCE3F6', '#17203E', lambda t, s: (
+    text_block(t, s, 'left:200px;right:200px;top:80px') + laptop('d_windows', 1750, 'left:405px;top:345px'))))
+DESKTOP.append(('3_keyboard', '#151C33', '#EAF0FF', lambda t, s: (
+    window('d_workout_window', 1750, 'left:1290px;top:228px') +
+    f'<div class="txt" style="left:130px;width:1010px;top:50%;transform:translateY(-50%)"><h1>{t}</h1><p>{s}</p><div style="margin-top:56px">' +
+    keys(['Ctrl', 'Enter'], 'Complete the set') + keys(['Ctrl', 'Page Down'], 'Next exercise') + keys(['Space'], 'Play or pause music') +
+    keys(['Ctrl', 'Shift', 'N'], 'New window') + keys(['F11'], 'Full screen') + '</div></div>')))
+DESKTOP.append(('4_any_size', '#E3EEE6', '#16301F', lambda t, s: (
+    text_block(t, s, 'left:200px;right:200px;top:80px') +
+    window('d_stats_large', 1560, 'left:130px;top:400px') + window('d_stats_medium', 980, 'left:1090px;top:560px') +
+    window('d_stats_small', 470, 'left:1960px;top:470px'))))
+DESKTOP.append(('5_history', '#F3E3EA', '#3A1326', lambda t, s: (
+    text_block(t, s, 'left:200px;right:200px;top:80px') + laptop('d_history', 1750, 'left:405px;top:345px'))))
+
 COPY = {
  'en': {
+  'foldable': {
+   '1_tabletop_4x3': ('Fold it, set it down, lift', 'In tabletop mode your exercises stay on top, with the timer and controls below'),
+   '2_flip_10x16': ('Stands by while you train', 'Half-fold your phone: the exercise above, the controls below'),
+   '3_history_1x1': ('Unfold the full picture', 'Your year of training next to the recap of each workout'),
+   '4_continue_4x3': ('Fold, unfold, keep lifting', 'Your workout moves between the big screen and the outer one without losing its place'),
+   '5_folded_10x16': ('All you need, even when folded', 'Exercise, rest timer and next set on the outer screen'),
+   '6_panes_16x10': ('Your screen, your split', 'Drag the divider to give more space to what matters to you'),
+   '7_small_window_10x16': ('Keep your rest in sight', 'The timer floats in a small window while you use other apps'),
+  },
+  'desktop': {
+   '1_workout': ('Your workout, on the big screen', 'Exercises, rest timer and sets, all in one view'),
+   '2_windows': ('Open more than one window', 'Follow your workout in one and look back at your history in another'),
+   '3_keyboard': ('Hands on the keyboard', 'Shortcuts to get through a workout without the mouse'),
+   '4_any_size': ('At home in any window', 'The layout adapts as you resize it'),
+   '5_history': ('Every workout in detail', 'Records, heart rate and progress next to your full history'),
+  },
   'phone': {
    '1_smart': ('Tailored smart suggestions', 'Reps, weights and exercise swaps are suggested based on how you train, on your phone and your watch'),
    '2_achievements': ('Celebrate every PR', 'Get records, milestones and heart rate insights after each workout'),
@@ -191,4 +317,10 @@ for lang, c in COPY.items():
     for key, bg, fg, dark, fn in TABLET:
         t, s = c['tablet'][key]
         render(f'{lang}_tablet_{key}', page(TW, TH, bg, fg, fn(t, s), 1.15), TW, TH, 'tablet')
+    for key, w, h, scale, bg, fg, fn in FOLD:
+        t, s = c['foldable'][key]
+        render(f'{lang}_foldable_{key}', page(w, h, bg, fg, fn(t, s), scale), w, h, 'foldable_graphics')
+    for key, bg, fg, fn in DESKTOP:
+        t, s = c['desktop'][key]
+        render(f'{lang}_desktop_{key}', page(DW, DH, bg, fg, fn(t, s), 1.05), DW, DH, 'desktop_graphics')
     feature(lang, *c['feature'])
