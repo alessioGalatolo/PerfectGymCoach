@@ -1,5 +1,21 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.foundation.layout.captionBar
+import agdesigns.elevatefitness.utils.plus
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
+import agdesigns.elevatefitness.ui.common.PaneDragHandle
+import androidx.compose.ui.geometry.Rect
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -45,7 +61,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,10 +81,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
@@ -83,10 +96,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFloatingActionButton
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.ProvideTextStyle
@@ -97,7 +108,6 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
@@ -105,23 +115,16 @@ import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -137,6 +140,9 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 )
 @Composable
 fun SharedTransitionScope.DoublePaneWorkout(
+    /** the panes are above and below the hinge instead of side by side, if not null */
+    tabletopHinge: Rect?,
+    isWide: Boolean,
     animatedVisibilityScope: AnimatedVisibilityScope,
     navigator: DestinationsNavigator,
     previewExercise: ProgramExerciseAndInfo?,
@@ -174,133 +180,74 @@ fun SharedTransitionScope.DoublePaneWorkout(
         inPaneNavigator.navigateUp()
     }
 
-    val scaffoldNavigator = rememberListDetailPaneScaffoldNavigator(
-        scaffoldDirective = largeLandscapeDirective()
-    )
+    // no space for the title next to the image in a small window in tabletop
+    val weightUnit = stringResource(if (workoutState.imperialSystem) R.string.lb else R.string.kg)
+    val showTitleInPages = tabletopHinge != null && !isWide
 
-    NavigableListDetailPaneScaffold(
-        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
-        navigator = scaffoldNavigator,
-        paneExpansionDragHandle = { state ->
-            val interactionSource = remember { MutableInteractionSource() }
-            VerticalDragHandle(
-                modifier =
-                    Modifier.paneExpansionDraggable(
-                        state,
-                        LocalMinimumInteractiveComponentSize.current,
-                        interactionSource,
-                    ),
-                interactionSource = interactionSource,
-            )
-        },
-        listPane = {
-            AnimatedPane {
-                // ---- LEFT PANE: exercise image + list + media ----
-                // The header (image + title) sits behind an opaque, bottom-sheet-like exercise
-                // list. The list starts right below the header, but scrolling it up collapses
-                // the header via nested scroll, letting the sheet slide on top of the image
-                // instead of the image always staying pinned above the list.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        // insets are window-wide, only keep the ones this pane actually touches
-                        .recalculateWindowInsets(this@DoublePaneWorkout)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                        )
-                        .clipToBounds()
-                ) {
-                    val currentImageId = if (pagerState.currentPage == pagesContent.exercises.size)
-                        R.drawable.finish_workout
-                    else
-                        pagesContent.exercises.getOrNull(pagerState.currentPage)?.image
-                            ?: R.drawable.finish_workout
-                    var fabHeight by remember { mutableStateOf(0.dp) }
-                    var headerHeightPx by remember { mutableFloatStateOf(0f) }
-                    // 0f = sheet resting right below the header; -headerHeightPx = sheet fully
-                    // collapsed on top of the header/image.
-                    var sheetOffsetPx by remember { mutableFloatStateOf(0f) }
-                    val nestedScrollConnection = remember {
-                        object : NestedScrollConnection {
-                            override fun onPreScroll(
-                                available: Offset,
-                                source: NestedScrollSource
-                            ): Offset {
-                                if (headerHeightPx <= 0f || available.y >= 0f) return Offset.Zero
-                                val newOffset = (sheetOffsetPx + available.y).coerceIn(-headerHeightPx, 0f)
-                                val consumed = newOffset - sheetOffsetPx
-                                sheetOffsetPx = newOffset
-                                return Offset(0f, consumed)
-                            }
-
-                            override fun onPostScroll(
-                                consumed: Offset,
-                                available: Offset,
-                                source: NestedScrollSource
-                            ): Offset {
-                                if (headerHeightPx <= 0f || available.y <= 0f) return Offset.Zero
-                                val newOffset = (sheetOffsetPx + available.y).coerceIn(-headerHeightPx, 0f)
-                                val consumed2 = newOffset - sheetOffsetPx
-                                sheetOffsetPx = newOffset
-                                return Offset(0f, consumed2)
-                            }
-                        }
-                    }
-
-                    Column(
-                        Modifier
+    val listPane = @Composable {
+        // ---- LEFT PANE: exercise image + list + media ----
+        // The header (image + title) sits behind an opaque, bottom-sheet-like exercise
+        // list. Both are in the same list, so that a mouse wheel, a trackpad and the
+        // scrollbar move the sheet on top of the image as a finger does.
+        Box(
+            Modifier
+                .fillMaxSize()
+                // insets are window-wide, only keep the ones this pane actually touches
+                .recalculateWindowInsets(this@DoublePaneWorkout)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                )
+                .clipToBounds()
+        ) {
+            val currentImageId = if (pagerState.currentPage == pagesContent.exercises.size)
+                R.drawable.finish_workout
+            else
+                pagesContent.exercises.getOrNull(pagerState.currentPage)?.image
+                    ?: R.drawable.finish_workout
+            var fabHeight by remember { mutableStateOf(0.dp) }
+            val header = @Composable {
+                Column(Modifier.fillMaxWidth()) {
+                    ElevatedCard(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            // also below the title bar of a window, which has buttons
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                             .fillMaxWidth()
-                            .onGloballyPositioned {
-                                headerHeightPx = it.size.height.toFloat()
-                            }
                     ) {
-                        ElevatedCard(
-                            shape = MaterialTheme.shapes.extraLarge,
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .statusBarsPadding()
-                                .fillMaxWidth()
-                        ) {
-                            Box {
-                                WorkoutExerciseImage(
-                                    animatedVisibilityScope = animatedVisibilityScope,
-                                    imageId = currentImageId,
-                                    sharedStateImg = sharedStateImg,
-                                    imageCorners = MaterialTheme.shapes.extraLarge,
-                                    previewImage = previewExercise?.image,
-                                    previewImageShouldDisappear = previewImageShouldDisappear,
-                                    canShowActualImage = containerTransitionFinished && !currentExerciseState.isLoading,
-                                    showPagerIndicator = false,
-                                    pagerState = pagerState,
-                                    setImageIsBright = {},
-                                    setImageHeight = {}
-                                )
-                                this@Column.AnimatedVisibility(
-                                    visible = containerTransitionFinished && !currentExerciseState.isLoading,
-                                    enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
-                                    exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()),
-                                    modifier = Modifier.padding(4.dp)
-                                ) {
-                                    IconButton(
-                                        shapes = IconButtonDefaults.shapes(),
-                                        onClick = {
-                                            scope.launch {
-                                                // we may have some inPaneNavigation, close all the onClose
-                                                inPaneNavigator.popAllRightPanes()
-                                                delay(200L)
-                                                onClose()
-                                            }
-                                        },
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                        )
-                                    ) {
-                                        Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.close_icon))
+                        Box {
+                            WorkoutExerciseImage(
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                imageId = currentImageId,
+                                sharedStateImg = sharedStateImg,
+                                imageCorners = MaterialTheme.shapes.extraLarge,
+                                previewImage = previewExercise?.image,
+                                previewImageShouldDisappear = previewImageShouldDisappear,
+                                canShowActualImage = containerTransitionFinished && !currentExerciseState.isLoading,
+                                showPagerIndicator = false,
+                                pagerState = pagerState,
+                                setImageIsBright = {},
+                                setImageHeight = {}
+                            )
+                            this@Column.AnimatedVisibility(
+                                visible = containerTransitionFinished && !currentExerciseState.isLoading,
+                                enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                NavigateUpButton(isClose = true) {
+                                    scope.launch {
+                                        // we may have some inPaneNavigation, close all the onClose
+                                        inPaneNavigator.popAllRightPanes()
+                                        delay(200L)
+                                        onClose()
                                     }
                                 }
                             }
                         }
+                    }
+                    if (!showTitleInPages) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                             ProvideTextStyle(
                                 value = MaterialTheme.typography.headlineMedium.copy(textAlign = TextAlign.Center)
@@ -311,481 +258,567 @@ fun SharedTransitionScope.DoublePaneWorkout(
                             }
                         }
                     }
-
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .nestedScroll(nestedScrollConnection)
+                }
+            }
+            val media = @Composable {
+                // Media widget pinned at the bottom of the left pane
+                if (!mediaState.needsAccess || mediaState.canAskAccess) {
+                    val visibleFabHeight = SwipeableMediaPlayingDefaults.totalHeight +
+                            16.dp // fab bottom padding
+                    fabHeight = if (mediaControlsDismissed) 0.dp else visibleFabHeight
+                    AnimatedVisibility(
+                        visible = containerTransitionFinished && !mediaControlsDismissed,
+                        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                        modifier = Modifier.navigationBarsPadding().padding(8.dp)
                     ) {
-                        val sheetOffset = with(LocalDensity.current) { sheetOffsetPx.toDp() }
-                        val headerHeight = with(LocalDensity.current) { headerHeightPx.toDp() }
-                        LazyColumn(
-                            Modifier
-                                .fillMaxSize()
-                                .offset(y = headerHeight + sheetOffset)
-                                .clip(
-                                    MaterialTheme.shapes.large.copy(
-                                        bottomStart = CornerSize(0.dp),
-                                        bottomEnd = CornerSize(0.dp)
-                                    )
-                                )
-                                .background(MaterialTheme.colorScheme.surface)
-                        ) {
-                            item {
-                                Spacer(Modifier.height(16.dp))
-                            }
-                            exercisesOverviewItems(
-                                exercises = pagesContent.exercises,
-                                exerciseSetsDone = pagesContent.exerciseSetsDone,
-                                currentPage = pagerState.currentPage,
-                                workoutStarted = workoutState.workoutStarted,
-                                onExerciseClick = { page ->
-                                    scope.launch {
-                                        inPaneNavigator.popAllRightPanes()
-                                        pagerState.animateScrollToPage(page)
-                                    }
-                                },
-                                onFinishClick = {
-                                    inPaneNavigator.popAllRightPanes()
-                                    scope.launch {
-                                        pagerState.animateScrollToPage(pagesContent.exercises.size)
-                                    }
-                                }
-                            )
-                            if (fabHeight > 0.dp) {
-                                item {
-                                    Spacer(Modifier.height(fabHeight))
-                                }
-                            }
-                            item {
-                                Spacer(Modifier.navigationBarsPadding())
-                            }
-                        }
-
-                        // Media widget pinned at the bottom of the left pane
-                        if (!mediaState.needsAccess || mediaState.canAskAccess) {
-                            val visibleFabHeight = SwipeableMediaPlayingDefaults.totalHeight +
-                                    16.dp // fab bottom padding
-                            fabHeight = if (mediaControlsDismissed) 0.dp else visibleFabHeight
-                            AnimatedVisibility(
-                                visible = containerTransitionFinished && !mediaControlsDismissed,
-                                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                                modifier = Modifier.navigationBarsPadding().padding(8.dp).align(Alignment.BottomCenter)
-                            ) {
-                                SwipeableMediaPlaying(
-                                    onDismiss = { setDismissMediaControl(true) },
-                                    mediaState = mediaState,
-                                    swipeState = mediaSwipeState,
-                                    togglePlayPause = { mediaVM.togglePlayPause() },
-                                    playNext = { mediaVM.playNext() },
-                                    openPermissionDialog = {
-                                        viewModel.onEvent(WorkoutEvent.ToggleRequestNotificationAccessDialog)
-                                    },
-                                    modifier = Modifier.navigationBarsPadding().padding(8.dp)
-                                )
-                            }
-                        }
+                        SwipeableMediaPlaying(
+                            onDismiss = { setDismissMediaControl(true) },
+                            mediaState = mediaState,
+                            swipeState = mediaSwipeState,
+                            togglePlayPause = { mediaVM.togglePlayPause() },
+                            playNext = { mediaVM.playNext() },
+                            openPermissionDialog = {
+                                viewModel.onEvent(WorkoutEvent.ToggleRequestNotificationAccessDialog)
+                            },
+                            modifier = Modifier.navigationBarsPadding().padding(8.dp)
+                        )
                     }
                 }
             }
-        }, detailPane = {
-            AnimatedPane {
-                AnimatedContent(
-                    targetState = rightPaneStack.lastOrNull(),
-                    // insets are window-wide, only keep the ones this pane actually touches
-                    modifier = Modifier.fillMaxSize().recalculateWindowInsets(this@DoublePaneWorkout),
-                    transitionSpec = { slideIntoContainer(
-                        AnimatedContentTransitionScope.SlideDirection.Left,
-                        MotionScheme.expressive().slowSpatialSpec()
-                    ) + fadeIn(
-                        MotionScheme.expressive().slowEffectsSpec()
-                    ) togetherWith
-                            slideOutOfContainer(
-                                AnimatedContentTransitionScope.SlideDirection.Right,
-                                MotionScheme.expressive().slowSpatialSpec()
-                            ) + fadeOut(
-                        MotionScheme.expressive().slowEffectsSpec()
+            val exerciseList = @Composable { headerAbove: Boolean ->
+                // the exercises would go below the buttons of the title bar of a window
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.captionBar)) {
+                    val listState = rememberLazyListState()
+                    val sheetColor = MaterialTheme.colorScheme.surface
+                    val sheetShape = MaterialTheme.shapes.large.copy(
+                        bottomStart = CornerSize(0.dp),
+                        bottomEnd = CornerSize(0.dp)
                     )
-                 },
-                    label = "RightPaneContent"
-                ) { topScreen ->
-                    when (topScreen) {
-                        is ExercisesByMuscleDestination -> ExercisesByMuscle(
-                            animatedVisibilityScope = this@AnimatedContent,
-                            navigator = inPaneNavigator,
-                            programName = topScreen.programName,
-                            workoutId = topScreen.workoutId,
-                            returnAfterAdding = true,
-                            insertAtPosition = topScreen.insertAtPosition,
-                        )
-                        is ViewExercisesDestination -> ViewExercises(
-                            animatedVisibilityScope = this@AnimatedContent,
-                            navigator = inPaneNavigator,
-                            programId = topScreen.programId,
-                            workoutId = topScreen.workoutId,
-                            muscleOrdinal = topScreen.muscleOrdinal,
-                            focusSearch = topScreen.focusSearch,
-                            programName = topScreen.programName,
-                            returnAfterAdding = topScreen.returnAfterAdding,
-                            insertAtPosition = topScreen.insertAtPosition,
-                            viewModel = metroViewModel(key = topScreen.toString())
-                        )
-                        is AddExerciseDialogDestination -> AddExerciseDialog(
-                            animatedVisibilityScope = this@AnimatedContent,
-                            navigator = inPaneNavigator,
-                            previewExercise = topScreen.previewExercise,
-                            programId = topScreen.programId,
-                            workoutId = topScreen.workoutId,
-                            programExerciseId = topScreen.programExerciseId,
-                            returnAfterAdding = topScreen.returnAfterAdding,
-                            insertAtPosition = topScreen.insertAtPosition,
-                            continueAdding = topScreen.continueAdding,
-                            viewModel = metroViewModel(key = topScreen.toString())
-                        )
-                        is CreateExerciseDialogDestination -> CreateExerciseDialog(
-                            navigator = inPaneNavigator,
-                            muscleOrdinal = topScreen.muscleOrdinal,
-                            filterEquipment = topScreen.filterEquipment,
-                            viewModel = metroViewModel(key = topScreen.toString())
-                        )
-                        is ExerciseStatsDestination -> ExerciseStats(
-                            navigator = inPaneNavigator,
-                            exerciseId = topScreen.exerciseId,
-                            viewModel = metroViewModel(key = topScreen.toString())
-                        )
-                        else -> {
-                            var toolbarHeight by remember { mutableStateOf(96.dp) }
-                            Scaffold(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                snackbarHost = { SnackbarHost(snackbarHostState) },
-                                topBar = {
-                                    if (workoutState.workoutStarted) {
-                                        TopAppBar(
-                                            title = {
-                                                Text(currentExerciseState.workoutTimeFormatted)
-                                            },
-                                            colors = TopAppBarDefaults.topAppBarColors(
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                                            ),
-                                            actions = {
-                                                AnimatedVisibility(
-                                                    visible = containerTransitionFinished
-                                                            && !currentExerciseState.isLoading
-                                                            && workoutState.workoutStarted,
-                                                    enter = EnterTransition.None,
-                                                    exit = ExitTransition.None
-                                                ) {
-                                                    FilledIconButton(
-                                                        onClick = {
-                                                            completeWorkout()
-                                                        }, shapes = IconButtonDefaults.shapes(
-                                                            MaterialTheme.shapes.small,
-                                                            MaterialTheme.shapes.extraLarge
-                                                        ),
-                                                        modifier = Modifier.animateEnterExit(
-                                                            enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
-                                                            exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec())
-                                                        )
-                                                    ) {
-                                                        Icon(
-                                                            painterResource(sharedR.drawable.ic_done_all),
-                                                            stringResource(R.string.complete_workout),
-                                                        )
-                                                    }
-                                                }
-                                            }
+                    // the sheet is drawn by the item at its top, or by the list once that is gone
+                    val isSheetTopVisible by remember {
+                        derivedStateOf { listState.firstVisibleItemIndex == 0 }
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScrollbar(listState)
+                            .background(if (isSheetTopVisible) Color.Transparent else sheetColor)
+                    ) {
+                        if (headerAbove) item {
+                            // stays still while the list goes over it
+                            Box(
+                                Modifier.graphicsLayer {
+                                    translationY = if (listState.firstVisibleItemIndex == 0)
+                                        listState.firstVisibleItemScrollOffset.toFloat() else 0f
+                                }
+                            ) { header() }
+                        }
+                        item {
+                            Spacer(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(16.dp)
+                                    .drawBehind {
+                                        // below all the other items, down to the end of the pane
+                                        val sheetSize = Size(
+                                            size.width, listState.layoutInfo.viewportSize.height.toFloat()
+                                        )
+                                        drawOutline(
+                                            sheetShape.createOutline(sheetSize, layoutDirection, this),
+                                            sheetColor
                                         )
                                     }
-                                },
-                                floatingActionButton = {
-                                    AnimatedVisibility(
-                                        visible = containerTransitionFinished && !pagerState.isScrollInProgress,
-                                        enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it / 2 }) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                                        exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it / 2 }) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                                        modifier = Modifier.padding(start = 32.dp) // only necessary when put as a fab
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.End
+                            )
+                        }
+                        exercisesOverviewItems(
+                            exercises = pagesContent.exercises,
+                            exerciseSetsDone = pagesContent.exerciseSetsDone,
+                            currentPage = pagerState.currentPage,
+                            workoutStarted = workoutState.workoutStarted,
+                            onExerciseClick = { page ->
+                                scope.launch {
+                                    inPaneNavigator.popAllRightPanes()
+                                    pagerState.animateScrollToPage(page)
+                                }
+                            },
+                            onFinishClick = {
+                                inPaneNavigator.popAllRightPanes()
+                                scope.launch {
+                                    pagerState.animateScrollToPage(pagesContent.exercises.size)
+                                }
+                            }
+                        )
+                        if (fabHeight > 0.dp) {
+                            item {
+                                Spacer(Modifier.height(fabHeight))
+                            }
+                        }
+                        item {
+                            Spacer(Modifier.navigationBarsPadding())
+                        }
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter)) { media() }
+                }
+            }
+            when {
+                tabletopHinge == null -> exerciseList(true)
+                isWide -> Row {
+                    Box(Modifier.weight(1f)) { header() }
+                    Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { exerciseList(false) }
+                }
+                // the list opens from the title, in the other half
+                else -> Column {
+                    header()
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        WorkoutGlance(currentExerciseState, weightUnit)
+                    }
+                    media()
+                }
+            }
+        }
+    }
+    val bottomBar = @Composable { contentPadding: PaddingValues, containerColor: Color, hideMainAction: Boolean ->
+        WorkoutBottomBar(
+            workoutState = workoutState,
+            currentExerciseState = currentExerciseState,
+            contentPadding = contentPadding,
+            containerColor = containerColor,
+            hideMainAction = hideMainAction,
+            completeSet = completeSet,
+            startWorkout = {
+                scope.launch {
+                    haptics.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
+                }
+                viewModel.onEvent(WorkoutEvent.StartWorkout)
+            },
+            completeWorkout = completeWorkout,
+            startExerciseTimer = {
+                viewModel.onEvent(WorkoutEvent.StartExerciseTimer)
+            },
+            stopExerciseTimer = {
+                viewModel.onEvent(WorkoutEvent.StopExerciseTimer)
+            },
+            resetExerciseTimer = {
+                viewModel.onEvent(WorkoutEvent.ResetExerciseTimer)
+            },
+            addSet = {
+                scope.launch {
+                    haptics.performHapticFeedback(
+                        HapticFeedbackType.ToggleOn
+                    )
+                }
+                viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise)
+            },
+            goToNextExercise = {
+                viewModel.onEvent(WorkoutEvent.GoToNextExercise)
+            },
+            updateReps = { value ->
+                viewModel.onEvent(
+                    WorkoutEvent.UpdateReps(
+                        value
+                    )
+                )
+            },
+            updateWeight = { value ->
+                viewModel.onEvent(
+                    WorkoutEvent.UpdateWeight(
+                        value
+                    )
+                )
+            },
+            autoStepWeight = { newValue, equipment, decrement ->
+                viewModel.onEvent(
+                    WorkoutEvent.AutoStepWeight(
+                        newValue,
+                        equipment,
+                        decrement
+                    )
+                )
+            }
+        )
+    }
+    val detailPane = @Composable {
+        AnimatedContent(
+            targetState = rightPaneStack.lastOrNull(),
+            // insets are window-wide, only keep the ones this pane actually touches
+            modifier = Modifier.fillMaxSize().recalculateWindowInsets(this@DoublePaneWorkout),
+            transitionSpec = { slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.Left,
+                MotionScheme.expressive().slowSpatialSpec()
+            ) + fadeIn(
+                MotionScheme.expressive().slowEffectsSpec()
+            ) togetherWith
+                    slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        MotionScheme.expressive().slowSpatialSpec()
+                    ) + fadeOut(
+                MotionScheme.expressive().slowEffectsSpec()
+            )
+         },
+            label = "RightPaneContent"
+        ) { topScreen ->
+            when (topScreen) {
+                is ExercisesByMuscleDestination -> ExercisesByMuscle(
+                    animatedVisibilityScope = this@AnimatedContent,
+                    navigator = inPaneNavigator,
+                    programName = topScreen.programName,
+                    workoutId = topScreen.workoutId,
+                    returnAfterAdding = true,
+                    insertAtPosition = topScreen.insertAtPosition,
+                )
+                is ViewExercisesDestination -> ViewExercises(
+                    animatedVisibilityScope = this@AnimatedContent,
+                    navigator = inPaneNavigator,
+                    programId = topScreen.programId,
+                    workoutId = topScreen.workoutId,
+                    muscleOrdinal = topScreen.muscleOrdinal,
+                    focusSearch = topScreen.focusSearch,
+                    programName = topScreen.programName,
+                    returnAfterAdding = topScreen.returnAfterAdding,
+                    insertAtPosition = topScreen.insertAtPosition,
+                    viewModel = metroViewModel(key = topScreen.toString())
+                )
+                is AddExerciseDialogDestination -> AddExerciseDialog(
+                    animatedVisibilityScope = this@AnimatedContent,
+                    navigator = inPaneNavigator,
+                    previewExercise = topScreen.previewExercise,
+                    programId = topScreen.programId,
+                    workoutId = topScreen.workoutId,
+                    programExerciseId = topScreen.programExerciseId,
+                    returnAfterAdding = topScreen.returnAfterAdding,
+                    insertAtPosition = topScreen.insertAtPosition,
+                    continueAdding = topScreen.continueAdding,
+                    viewModel = metroViewModel(key = topScreen.toString())
+                )
+                is CreateExerciseDialogDestination -> CreateExerciseDialog(
+                    navigator = inPaneNavigator,
+                    muscleOrdinal = topScreen.muscleOrdinal,
+                    filterEquipment = topScreen.filterEquipment,
+                    viewModel = metroViewModel(key = topScreen.toString())
+                )
+                is ExerciseStatsDestination -> ExerciseStats(
+                    navigator = inPaneNavigator,
+                    exerciseId = topScreen.exerciseId,
+                    viewModel = metroViewModel(key = topScreen.toString())
+                )
+                else -> {
+                    var toolbarHeight by remember { mutableStateOf(96.dp) }
+                    // the user can change the width of the pane
+                    val density = LocalDensity.current
+                    var isPaneNarrow by remember { mutableStateOf(false) }
+                    // the floating toolbar is too narrow for the text fields
+                    val useBottomBar = showTitleInPages || isPaneNarrow
+                    Scaffold(
+                        modifier = Modifier.onSizeChanged {
+                            isPaneNarrow = with(density) { it.width.toDp() } < 440.dp
+                        },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        snackbarHost = { SnackbarHost(snackbarHostState) },
+                        topBar = {
+                            if (workoutState.workoutStarted) {
+                                TopAppBar(
+                                    title = {
+                                        Text(currentExerciseState.workoutTimeFormatted)
+                                    },
+                                    colors = TopAppBarDefaults.topAppBarColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                                    ),
+                                    actions = {
+                                        AnimatedVisibility(
+                                            visible = containerTransitionFinished
+                                                    && !currentExerciseState.isLoading
+                                                    && workoutState.workoutStarted,
+                                            enter = EnterTransition.None,
+                                            exit = ExitTransition.None
                                         ) {
-                                            // normally, floating toolbar is 64.dp and fap is 56.dp but our toolbar
-                                            // is larger, so maintain that ratio
-                                            val density = LocalDensity.current
-                                            // if currentExercise is null, only show fab to complete workout
-                                            if (currentExerciseState.currentExercise != null && workoutState.workoutStarted) {
-                                                HorizontalFloatingToolbar(
-                                                    expanded = false,
-                                                    colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-                                                    modifier = Modifier.weight(1f)
-                                                        .onGloballyPositioned {
-                                                            with(density) {
-                                                                toolbarHeight = it.size.height.toDp()
-                                                            }
-                                                        },
-                                                ) {
-                                                    WorkoutBottomBar(
-                                                        workoutState = workoutState,
-                                                        currentExerciseState = currentExerciseState,
-                                                        contentPadding = PaddingValues(),
-                                                        containerColor = Color.Transparent,
-                                                        hideMainAction = true,
-                                                        completeSet = completeSet,
-                                                        startWorkout = {
-                                                            scope.launch {
-                                                                haptics.performHapticFeedback(
-                                                                    HapticFeedbackType.ToggleOn
-                                                                )
-                                                            }
-                                                            viewModel.onEvent(WorkoutEvent.StartWorkout)
-                                                        },
-                                                        completeWorkout = completeWorkout,
-                                                        startExerciseTimer = {
-                                                            viewModel.onEvent(WorkoutEvent.StartExerciseTimer)
-                                                        },
-                                                        stopExerciseTimer = {
-                                                            viewModel.onEvent(WorkoutEvent.StopExerciseTimer)
-                                                        },
-                                                        resetExerciseTimer = {
-                                                            viewModel.onEvent(WorkoutEvent.ResetExerciseTimer)
-                                                        },
-                                                        addSet = {
-                                                            scope.launch {
-                                                                haptics.performHapticFeedback(
-                                                                    HapticFeedbackType.ToggleOn
-                                                                )
-                                                            }
-                                                            viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise)
-                                                        },
-                                                        goToNextExercise = {
-                                                            viewModel.onEvent(WorkoutEvent.GoToNextExercise)
-                                                        },
-                                                        updateReps = { value ->
-                                                            viewModel.onEvent(
-                                                                WorkoutEvent.UpdateReps(
-                                                                    value
-                                                                )
-                                                            )
-                                                        },
-                                                        updateWeight = { value ->
-                                                            viewModel.onEvent(
-                                                                WorkoutEvent.UpdateWeight(
-                                                                    value
-                                                                )
-                                                            )
-                                                        },
-                                                        autoStepWeight = { newValue, equipment, decrement ->
-                                                            viewModel.onEvent(
-                                                                WorkoutEvent.AutoStepWeight(
-                                                                    newValue,
-                                                                    equipment,
-                                                                    decrement
-                                                                )
-                                                            )
-                                                        }
+                                            LabelTooltip(stringResource(R.string.complete_workout)) {
+                                                FilledIconButton(
+                                                    onClick = {
+                                                        completeWorkout()
+                                                    }, shapes = IconButtonDefaults.shapes(
+                                                        MaterialTheme.shapes.small,
+                                                        MaterialTheme.shapes.extraLarge
+                                                    ),
+                                                    modifier = Modifier.animateEnterExit(
+                                                        enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                                        exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec())
                                                     )
-                                                }
-                                                Spacer(Modifier.width(8.dp))
-                                            }
-                                            if (!workoutState.workoutStarted) {
-                                                // complete workout
-                                                LargeFloatingActionButton({
-                                                    scope.launch {
-                                                        haptics.performHapticFeedback(
-                                                            HapticFeedbackType.ToggleOn
-                                                        )
-                                                    }
-                                                    viewModel.onEvent(WorkoutEvent.StartWorkout)
-                                                }) {
-                                                    Icon(
-                                                        painterResource(sharedR.drawable.ic_play_arrow_filled),
-                                                        stringResource(R.string.start_workout)
-                                                    )
-                                                }
-                                            } else if (currentExerciseState.currentExercise == null) {
-                                                // complete workout
-                                                LargeFloatingActionButton(
-                                                    onClick = completeWorkout
                                                 ) {
                                                     Icon(
                                                         painterResource(sharedR.drawable.ic_done_all),
-                                                        stringResource(R.string.complete_workout)
-                                                    )
-                                                }
-                                            } else if (currentExerciseState.setsDone >= currentExerciseState.currentExercise.reps.size) {
-                                                // next exercise button
-                                                FloatingActionButton(
-                                                    modifier = Modifier.size(toolbarHeight * 56 / 64),
-                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                    onClick = {
-                                                        viewModel.onEvent(WorkoutEvent.GoToNextExercise)
-                                                    }
-                                                ) {
-                                                    Icon(
-                                                        painterResource(sharedR.drawable.ic_skip_next_filled),
-                                                        stringResource(R.string.next_exercise)
-                                                    )
-                                                }
-                                            } else {
-                                                // complete set button
-                                                FloatingActionButton(
-                                                    modifier = Modifier.size(toolbarHeight * 56 / 64),
-                                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                    onClick = completeSet
-                                                ) {
-                                                    Icon(
-                                                        painterResource(sharedR.drawable.ic_check),
-                                                        stringResource(R.string.complete_set)
+                                                        stringResource(R.string.complete_workout),
                                                     )
                                                 }
                                             }
                                         }
                                     }
-                                }
-                            ) { innerPadding ->
-                                // ---- RIGHT PANE: exercise content + bottom bar ----
-                                val layoutDirection = LocalLayoutDirection.current
-                                Column(
-                                    Modifier
-                                        .fillMaxHeight()
-                                        .padding(
-                                            start = innerPadding.calculateStartPadding(layoutDirection),
-                                            end = innerPadding.calculateEndPadding(layoutDirection)
-                                        )
-                                        .verticalScroll(scrollState)
+                                )
+                            }
+                        },
+                        bottomBar = {
+                            if (useBottomBar && containerTransitionFinished) bottomBar(
+                                WindowInsets.safeDrawing
+                                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                                    .asPaddingValues() + PaddingValues(horizontal = 16.dp),
+                                NavigationBarDefaults.containerColor,
+                                false
+                            )
+                        },
+                        floatingActionButton = {
+                            AnimatedVisibility(
+                                visible = containerTransitionFinished && !pagerState.isScrollInProgress && !useBottomBar,
+                                enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it / 2 }) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it / 2 }) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                                modifier = Modifier.padding(start = 32.dp) // only necessary when put as a fab
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.End
                                 ) {
-                                    Spacer(Modifier.height(innerPadding.calculateTopPadding()))
-                                    val currentWorkoutString = stringResource(R.string.current_workout)
-                                    ExercisePages(
-                                        navigator = inPaneNavigator,
-                                        horizontalPagerState = pagerState,
-                                        currentExerciseState = currentExerciseState,
-                                        pagesContent = pagesContent,
-                                        previewExercise = previewExercise,
-                                        workoutState = workoutState,
-                                        bottomPadding = innerPadding.calculateBottomPadding(),
-                                        fabHeight = toolbarHeight + 16.dp,
-                                        restCounterProgress = currentExerciseState.restProgress,
-                                        exerciseTimerCounterProgress = currentExerciseState.exerciseTimerProgress,
-                                        showTitle = false,
-                                        title = title,
-                                        addSet = { viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise) },
-                                        updateBottomBar = { rep, weight ->
-                                            if (rep != null)
-                                                viewModel.onEvent(WorkoutEvent.UpdateReps(rep.toString()))
-                                            else
-                                                Log.e("Workout", "updateBottomBar called with null rep")
-                                            if (weight != null)
-                                                viewModel.onEvent(WorkoutEvent.UpdateWeight(weight.toString()))
-                                        },
-                                        updateValues = { a, b, c, d ->
-                                            viewModel.onEvent(
-                                                WorkoutEvent.EditSetRecord(
-                                                    a,
-                                                    b,
-                                                    c,
-                                                    d
-                                                )
-                                            )
-                                        },
-                                        deleteSet = { exerciseInWorkout, set ->
-                                            viewModel.onEvent(
-                                                WorkoutEvent.DeleteSetRecord(
-                                                    exerciseInWorkout,
-                                                    set
-                                                )
-                                            )
-                                        },
-                                        updateTare = { barbellType ->
-                                            viewModel.onEvent(
-                                                WorkoutEvent.UpdateTare(
-                                                    barbellType.tareKg(workoutState.imperialSystem),
-                                                    barbellType
-                                                )
-                                            )
-                                        },
-                                        toggleOtherEquipment = {
-                                            viewModel.onEvent(WorkoutEvent.ToggleOtherEquipmentDialog)
-                                        },
-                                        addExercise = { exerciseInWorkout, originalSize ->
-                                            viewModel.onEvent(WorkoutEvent.AddExercise(exerciseInWorkout, originalSize))
-                                            navigator.navigate(
-                                                ExercisesByMuscleDestination(
-                                                    programName = currentWorkoutString,
-                                                    workoutId = workoutState.workoutId,
-                                                    returnAfterAdding = true,
-                                                    insertAtPosition = exerciseInWorkout+1
-                                                )
-                                            )
-                                        },
-                                        changeExercise = { exerciseInWorkout, originalSize ->
-                                            viewModel.onEvent(
-                                                WorkoutEvent.ReplaceExercise(
-                                                    exerciseInWorkout,
-                                                    originalSize
-                                                )
-                                            )
-                                            navigator.navigate(
-                                                ExercisesByMuscleDestination(
-                                                    programName = currentWorkoutString,
-                                                    workoutId = workoutState.workoutId,
-                                                    returnAfterAdding = true
-                                                )
-                                            )
-                                        },
-                                        removeExercise = {
-                                            viewModel.onEvent(
-                                                WorkoutEvent.RemoveExercise(
-                                                    it
-                                                )
-                                            )
-                                        },
-                                        mediaControlsDismissed = !mediaState.canAskAccess || mediaControlsDismissed,
-                                        resetMediaControlVisibility = {
+                                    // normally, floating toolbar is 64.dp and fap is 56.dp but our toolbar
+                                    // is larger, so maintain that ratio
+                                    // if currentExercise is null, only show fab to complete workout
+                                    if (currentExerciseState.currentExercise != null && workoutState.workoutStarted) {
+                                        HorizontalFloatingToolbar(
+                                            expanded = false,
+                                            colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+                                            modifier = Modifier.weight(1f)
+                                                .onGloballyPositioned {
+                                                    with(density) {
+                                                        toolbarHeight = it.size.height.toDp()
+                                                    }
+                                                },
+                                        ) {
+                                            bottomBar(PaddingValues(), Color.Transparent, true)
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                    if (!workoutState.workoutStarted) {
+                                        // complete workout
+                                        LargeFloatingActionButton({
                                             scope.launch {
-                                                mediaSwipeState.reset()
-                                                setDismissMediaControl(false)
-                                                mediaVM.resetCanRequestAccess()
+                                                haptics.performHapticFeedback(
+                                                    HapticFeedbackType.ToggleOn
+                                                )
                                             }
-                                        },
-                                        dontRequestOngoingWorkoutNotification = {
-                                            viewModel.onEvent(WorkoutEvent.DontRequestOngoingWorkoutNotification)
-                                        },
-                                        refreshPromotedNotificationAccess = {
-                                            viewModel.onEvent(WorkoutEvent.RefreshHasPromptedNotificationsAccess)
-                                        },
-                                        onAcceptSuggestion = {
-                                            viewModel.onEvent(
-                                                WorkoutEvent.AcceptSuggestedModification(it)
-                                            )
-                                        },
-                                        updateSetType = { page, set, type ->
-                                            viewModel.onEvent(
-                                                WorkoutEvent.UpdateSetType(
-                                                    page,
-                                                    set,
-                                                    type
-                                                )
-                                            )
-                                        },
-                                        finishWorkout = completeWorkout,
-                                        openGymPicker = { viewModel.onEvent(WorkoutEvent.ToggleGymDialog) },
-                                        dismissGymCard = { viewModel.onEvent(WorkoutEvent.DismissGymCard) },
-                                        updateUserWeight = {
-                                            viewModel.onEvent(
-                                                WorkoutEvent.UpdateUserWeight(
-                                                    it
-                                                )
+                                            viewModel.onEvent(WorkoutEvent.StartWorkout)
+                                        }) {
+                                            Icon(
+                                                painterResource(sharedR.drawable.ic_play_arrow_filled),
+                                                stringResource(R.string.start_workout)
                                             )
                                         }
-                                    )
+                                    } else if (currentExerciseState.currentExercise == null) {
+                                        // complete workout
+                                        LargeFloatingActionButton(
+                                            onClick = completeWorkout
+                                        ) {
+                                            Icon(
+                                                painterResource(sharedR.drawable.ic_done_all),
+                                                stringResource(R.string.complete_workout)
+                                            )
+                                        }
+                                    } else if (currentExerciseState.setsDone >= currentExerciseState.currentExercise.reps.size) {
+                                        // next exercise button
+                                        FloatingActionButton(
+                                            modifier = Modifier.size(toolbarHeight * 56 / 64),
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            onClick = {
+                                                viewModel.onEvent(WorkoutEvent.GoToNextExercise)
+                                            }
+                                        ) {
+                                            Icon(
+                                                painterResource(sharedR.drawable.ic_skip_next_filled),
+                                                stringResource(R.string.next_exercise)
+                                            )
+                                        }
+                                    } else {
+                                        // complete set button
+                                        FloatingActionButton(
+                                            modifier = Modifier.size(toolbarHeight * 56 / 64),
+                                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                            onClick = completeSet
+                                        ) {
+                                            Icon(
+                                                painterResource(sharedR.drawable.ic_check),
+                                                stringResource(R.string.complete_set)
+                                            )
+                                        }
+                                    }
                                 }
                             }
+                        }
+                    ) { innerPadding ->
+                        // ---- RIGHT PANE: exercise content + bottom bar ----
+                        val layoutDirection = LocalLayoutDirection.current
+                        Column(
+                            Modifier
+                                .fillMaxHeight()
+                                .padding(
+                                    start = innerPadding.calculateStartPadding(layoutDirection),
+                                    end = innerPadding.calculateEndPadding(layoutDirection)
+                                )
+                                .verticalScrollbar(scrollState)
+                                .verticalScroll(scrollState)
+                        ) {
+                            Spacer(Modifier.height(innerPadding.calculateTopPadding()))
+                            val currentWorkoutString = stringResource(R.string.current_workout)
+                            ExercisePages(
+                                navigator = inPaneNavigator,
+                                horizontalPagerState = pagerState,
+                                currentExerciseState = currentExerciseState,
+                                pagesContent = pagesContent,
+                                previewExercise = previewExercise,
+                                workoutState = workoutState,
+                                bottomPadding = innerPadding.calculateBottomPadding(),
+                                fabHeight = if (useBottomBar) 0.dp else toolbarHeight + 16.dp,
+                                restCounterProgress = currentExerciseState.restProgress,
+                                exerciseTimerCounterProgress = currentExerciseState.exerciseTimerProgress,
+                                showTitle = showTitleInPages,
+                                title = title,
+                                addSet = { viewModel.onEvent(WorkoutEvent.AddSetToCurrentExercise) },
+                                updateBottomBar = { rep, weight ->
+                                    if (rep != null)
+                                        viewModel.onEvent(WorkoutEvent.UpdateReps(rep.toString()))
+                                    else
+                                        Log.e("Workout", "updateBottomBar called with null rep")
+                                    if (weight != null)
+                                        viewModel.onEvent(WorkoutEvent.UpdateWeight(weight.toString()))
+                                },
+                                updateValues = { a, b, c, d ->
+                                    viewModel.onEvent(
+                                        WorkoutEvent.EditSetRecord(
+                                            a,
+                                            b,
+                                            c,
+                                            d
+                                        )
+                                    )
+                                },
+                                deleteSet = { exerciseInWorkout, set ->
+                                    viewModel.onEvent(
+                                        WorkoutEvent.DeleteSetRecord(
+                                            exerciseInWorkout,
+                                            set
+                                        )
+                                    )
+                                },
+                                updateTare = { barbellType ->
+                                    viewModel.onEvent(
+                                        WorkoutEvent.UpdateTare(
+                                            barbellType.tareKg(workoutState.imperialSystem),
+                                            barbellType
+                                        )
+                                    )
+                                },
+                                toggleOtherEquipment = {
+                                    viewModel.onEvent(WorkoutEvent.ToggleOtherEquipmentDialog)
+                                },
+                                addExercise = { exerciseInWorkout, originalSize ->
+                                    viewModel.onEvent(WorkoutEvent.AddExercise(exerciseInWorkout, originalSize))
+                                    navigator.navigate(
+                                        ExercisesByMuscleDestination(
+                                            programName = currentWorkoutString,
+                                            workoutId = workoutState.workoutId,
+                                            returnAfterAdding = true,
+                                            insertAtPosition = exerciseInWorkout+1
+                                        )
+                                    )
+                                },
+                                changeExercise = { exerciseInWorkout, originalSize ->
+                                    viewModel.onEvent(
+                                        WorkoutEvent.ReplaceExercise(
+                                            exerciseInWorkout,
+                                            originalSize
+                                        )
+                                    )
+                                    navigator.navigate(
+                                        ExercisesByMuscleDestination(
+                                            programName = currentWorkoutString,
+                                            workoutId = workoutState.workoutId,
+                                            returnAfterAdding = true
+                                        )
+                                    )
+                                },
+                                removeExercise = {
+                                    viewModel.onEvent(
+                                        WorkoutEvent.RemoveExercise(
+                                            it
+                                        )
+                                    )
+                                },
+                                mediaControlsDismissed = !mediaState.canAskAccess || mediaControlsDismissed,
+                                resetMediaControlVisibility = {
+                                    scope.launch {
+                                        mediaSwipeState.reset()
+                                        setDismissMediaControl(false)
+                                        mediaVM.resetCanRequestAccess()
+                                    }
+                                },
+                                dontRequestOngoingWorkoutNotification = {
+                                    viewModel.onEvent(WorkoutEvent.DontRequestOngoingWorkoutNotification)
+                                },
+                                refreshPromotedNotificationAccess = {
+                                    viewModel.onEvent(WorkoutEvent.RefreshHasPromptedNotificationsAccess)
+                                },
+                                onAcceptSuggestion = {
+                                    viewModel.onEvent(
+                                        WorkoutEvent.AcceptSuggestedModification(it)
+                                    )
+                                },
+                                updateSetType = { page, set, type ->
+                                    viewModel.onEvent(
+                                        WorkoutEvent.UpdateSetType(
+                                            page,
+                                            set,
+                                            type
+                                        )
+                                    )
+                                },
+                                finishWorkout = completeWorkout,
+                                openGymPicker = { viewModel.onEvent(WorkoutEvent.ToggleGymDialog) },
+                                dismissGymCard = { viewModel.onEvent(WorkoutEvent.DismissGymCard) },
+                                updateUserWeight = {
+                                    viewModel.onEvent(
+                                        WorkoutEvent.UpdateUserWeight(
+                                            it
+                                        )
+                                    )
+                                }
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    if (tabletopHinge != null) {
+        TabletopPanes(
+            hinge = tabletopHinge,
+            top = listPane,
+            bottom = detailPane,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+        )
+        return
+    }
+
+    val scaffoldNavigator = rememberListDetailPaneScaffoldNavigator(
+        scaffoldDirective = largeLandscapeDirective()
+    )
+    NavigableListDetailPaneScaffold(
+        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer),
+        navigator = scaffoldNavigator,
+        paneExpansionDragHandle = { PaneDragHandle(it) },
+        listPane = { AnimatedPane { listPane() } },
+        detailPane = { AnimatedPane { detailPane() } }
     )
 }

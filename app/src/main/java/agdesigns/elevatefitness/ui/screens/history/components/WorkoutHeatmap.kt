@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
@@ -133,14 +134,16 @@ fun WorkoutHeatmap(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
-                    enabled = pagerState.currentPage < heatmap.lastIndex
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_chevron_left),
-                        contentDescription = stringResource(R.string.previous_year)
-                    )
+                LabelTooltip(stringResource(R.string.previous_year)) {
+                    IconButton(
+                        onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+                        enabled = pagerState.currentPage < heatmap.lastIndex
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_chevron_left),
+                            contentDescription = stringResource(R.string.previous_year)
+                        )
+                    }
                 }
                 Text(
                     text = currentYear.year.toString(),
@@ -150,14 +153,16 @@ fun WorkoutHeatmap(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(
-                    onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-                    enabled = pagerState.currentPage > 0
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_chevron_right),
-                        contentDescription = stringResource(R.string.next_year)
-                    )
+                LabelTooltip(stringResource(R.string.next_year)) {
+                    IconButton(
+                        onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                        enabled = pagerState.currentPage > 0
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_chevron_right),
+                            contentDescription = stringResource(R.string.next_year)
+                        )
+                    }
                 }
             }
 
@@ -211,11 +216,13 @@ fun WorkoutHeatmap(
                     )
                     HeatmapLegend()
                     if (selected != null) {
-                        IconButton(onClick = { selectedWeek = null }) {
-                            Icon(
-                                painterResource(sharedR.drawable.ic_close),
-                                contentDescription = stringResource(R.string.hide_week_details)
-                            )
+                        LabelTooltip(stringResource(R.string.hide_week_details)) {
+                            IconButton(onClick = { selectedWeek = null }) {
+                                Icon(
+                                    painterResource(sharedR.drawable.ic_close),
+                                    contentDescription = stringResource(R.string.hide_week_details)
+                                )
+                            }
                         }
                     }
                 }

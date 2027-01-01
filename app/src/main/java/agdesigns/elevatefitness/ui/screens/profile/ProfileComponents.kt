@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.formatNumber
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -137,12 +138,14 @@ fun MeasurementRow(
                 )
             }
 
-            IconButton(onClick = {
-                // typing replaces the old value
-                textValue = value.toString().let { TextFieldValue(it, TextRange(0, it.length)) }
-                isEditing = true
-            }) {
-                Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, label))
+            LabelTooltip(stringResource(R.string.edit_icon_measurement_i, label)) {
+                IconButton(onClick = {
+                    // typing replaces the old value
+                    textValue = value.toString().let { TextFieldValue(it, TextRange(0, it.length)) }
+                    isEditing = true
+                }) {
+                    Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, label))
+                }
             }
         } else {
             OutlinedTextField(
@@ -167,20 +170,22 @@ fun MeasurementRow(
                     .focusRequester(focusRequester)
             )
 
-            IconButton(
-                onClick = {
-                    if (isValid) {
-                        submitValue()
-                    } else {
-                        textValue = TextFieldValue(value.toString())
-                        isEditing = false
+            LabelTooltip(stringResource(if (isValid) R.string.done_icon else R.string.cancel_icon)) {
+                IconButton(
+                    onClick = {
+                        if (isValid) {
+                            submitValue()
+                        } else {
+                            textValue = TextFieldValue(value.toString())
+                            isEditing = false
+                        }
                     }
-                }
-            ) {
-                if (isValid) {
-                    Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
-                } else {
-                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                ) {
+                    if (isValid) {
+                        Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
+                    } else {
+                        Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                    }
                 }
             }
         }

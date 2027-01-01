@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.gym
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Gym
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -28,8 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
@@ -122,7 +121,7 @@ fun GymsMap(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.gyms_map)) },
-                navigationIcon = { CloseButton { navigator.navigateUp() } }
+                navigationIcon = { NavigateUpButton(isClose = true) { navigator.navigateUp() } }
             )
         }
     ) { innerPadding ->
@@ -301,7 +300,7 @@ fun PickGymLocation(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.pick_gym_location)) },
-                navigationIcon = { CloseButton { navigator.navigateUp() } }
+                navigationIcon = { NavigateUpButton(isClose = true) { navigator.navigateUp() } }
             )
         }
     ) { innerPadding ->
@@ -414,16 +413,3 @@ fun PickGymLocation(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CloseButton(onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        shapes = IconButtonDefaults.shapes(),
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-        )
-    ) {
-        Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(R.string.close_icon))
-    }
-}

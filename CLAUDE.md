@@ -25,7 +25,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew --no-configuration-cache :app:connectedDe
 
 The instrumented tests (`app/src/androidTest`) cover the schema migrations from every exported schema, the data migrations (`ExerciseDataMigrator`), backup/restore and the drawing of the widgets; they use their own databases and DataStores, never the app's. `--no-configuration-cache` is needed because the test manifest task can't be cached. Set `ANDROID_SERIAL` so the tests don't also run on a connected phone. UI changes still need checking on a device/emulator.
 
-Dependency versions live in `gradle/libs.versions.toml`; check the inline comments there before bumping (several versions are pinned on purpose). `app` targets SDK 36 on purpose (see the comment in `app/build.gradle.kts`). All modules compile with JVM target 17. The app module enables the `-XXLanguage:+ContextParameters` compiler flag, which the navigation entry builders use (`context(sharedTransitionScope: SharedTransitionScope)`).
+Dependency versions live in `gradle/libs.versions.toml`; check the inline comments there before bumping (several versions are pinned on purpose). `app` targets SDK 36 on purpose (see the comment in `app/build.gradle.kts`). Only `app` uses the alphas of Compose (`compose-bom-alpha`, which need compileSdk 37.2), for the scrollbars that can be dragged: `shared` and `wear` stay on the stable BOM. All modules compile with JVM target 17. The app module enables the `-XXLanguage:+ContextParameters` compiler flag, which the navigation entry builders use (`context(sharedTransitionScope: SharedTransitionScope)`).
 
 ## Modules
 
@@ -68,6 +68,17 @@ The project does **not** use Compose Destinations or NavController. It uses Navi
 - `RootGraph.kt` wires up `NavigationSuiteScaffold` (bar or rail depending on window size), the FAB/primary action per screen, and adaptive scene strategies (list-detail and supporting pane, plus `utils/SceneStrategies.kt`). Entries are marked for panes through metadata (`DETAIL_PANE_METADATA_KEY`).
 - Deep links are matched in `DeepLinkMatcher.kt`.
 - The "You" tab (`ui/screens/profile/`, still `Profile*` in the code) is a list of pages: add settings to the right `ProfilePage`, not to the tab itself. Pages use one route (`ProfilePageDestination`) and the view model of the tab (`sharedProfileViewModel()`, scoped to the activity), so exports and restores go on when a page is closed.
+
+### Large screens, foldables and desktop
+The app follows the adaptive quality guidelines up to tier 1. Look for what Compose provides before writing something new. In a new screen:
+- Lists: `Modifier.verticalScrollbar(state)`. Icon-only buttons: wrap them in `LabelTooltip`. Cards with actions: the same actions in a right-click menu (`Modifier.contextMenu` + `ContextMenu`).
+- Keyboard shortcuts are all in the `Shortcut` enum (Android lists them with Meta+/): use `OnShortcut`, or `Modifier.onShortcutPreview` if it has Enter, which Compose uses to press what has the focus.
+- Panes can be resized (`PaneDragHandle`): decide the layout from the size of the pane, not of the window. Images use `heroImage`, lists `readableContentPadding`.
+- The app can have several windows (`openNewWindow`), but the workout is only in one: `isWorkoutInOtherWindow` shows that one instead. `MainActivity` is singleTop, so a window can only be added through `NewWindowActivity`.
+- The workout also has a layout for half-folded phones (`TabletopPanes`), picture-in-picture and full screen (`pictureInPictureAction`, `fullscreenAction`): they are in the menu of the exercise, keep the image free of buttons.
+- Back and close buttons of screens: `NavigateUpButton`, which hides when the title bar of the window has its own back button (desktops up to Android 14, apps can't remove it). Bar icons: `setDarkStatusBarIcons`, which also colors the buttons of that title bar. Keep content out of `WindowInsets.captionBar` (`statusBarsPadding` does not include it).
+- To test a mouse below Android 15 use a virtual one (`adb shell uinput -`): `input mouse` has no wheel and does not press the button.
+- Emulators report a fold only with `adb shell settings put global display_features "'hinge-[0,1318,1080,1319]-half-opened'"` (bounds of the hinge in px), not with the hinge sensor alone.
 
 ### MVVM / state
 Screens under `ui/screens/<feature>/` pair a composable with a view model that exposes a `StateFlow` of a state data class and takes UI actions through `onEvent(SomeEvent)`, where `SomeEvent` is a sealed class.

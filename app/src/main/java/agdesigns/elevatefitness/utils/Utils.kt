@@ -187,12 +187,17 @@ fun launchShareIntent(context: Context, text: String, title: String) {
     context.startActivity(Intent.createChooser(sendIntent, title))
 }
 
-fun launchFileShareIntent(context: Context, fileName: String, json: String, title: String) {
+/** A file with [json] that other apps can read. */
+fun getShareFileUri(context: Context, fileName: String, json: String): Uri {
     val safeName = fileName.replace(Regex("[^a-zA-Z0-9_\\- ]"), "").trim().take(50)
     val cacheDir = File(context.cacheDir, "shared_plans").apply { mkdirs() }
     val file = File(cacheDir, "$safeName$ELEVATE_FITNESS_SHARE_EXTENSION")
     file.writeText(json)
-    val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}
+
+fun launchFileShareIntent(context: Context, fileName: String, json: String, title: String) {
+    val uri = getShareFileUri(context, fileName, json)
     val sendIntent = Intent(Intent.ACTION_SEND).apply {
         type = ELEVATE_FITNESS_SHARE_MIME_TYPE
         putExtra(Intent.EXTRA_STREAM, uri)

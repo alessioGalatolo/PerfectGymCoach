@@ -10,7 +10,6 @@ import agdesigns.elevatefitness.data.Repository
 import agdesigns.elevatefitness.data.db.entity.ExerciseRecordAndInfo
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.data.db.entity.WorkoutProgram
-import agdesigns.elevatefitness.shared.grpc.Workout
 import agdesigns.elevatefitness.utils.inferCurrentPlan
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +63,9 @@ class HomeViewModel(
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
+    /** Task (window) of the ongoing workout, null if there is none. */
+    val ongoingWorkoutTaskId: StateFlow<Int?> = phoneWorkoutRepository.ongoingWorkoutTaskId
+
     private var collectProgramsJob: Job? = null
     private var collectCurrentProgram: Job? = null
     private var getProgramExercisesJob: Job? = null
@@ -72,13 +74,9 @@ class HomeViewModel(
 
     init {
         viewModelScope.launch {
-            // if we are in home, there is no workout. Make sure it is sent to wear
-            // (this could happen if phone app is abruptly terminated)
-            phoneWorkoutRepository.wearWorkoutStores()?.static?.urgentUpdateData {
-                Workout.WorkoutStaticData.newBuilder()
-                    .setActiveWorkout(false)
-                    .build()
-            }
+            // if we are in home, there is no workout (unless it is in another window). Make sure it
+            // is sent to wear (this could happen if phone app is abruptly terminated)
+            phoneWorkoutRepository.clearWatchWorkout()
         }
         viewModelScope.launch {
             preferences.getCurrentPlan().collect { currentPlanId ->

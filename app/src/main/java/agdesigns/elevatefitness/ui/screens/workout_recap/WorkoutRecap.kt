@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.workout_recap
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.formatDuration
 import agdesigns.elevatefitness.utils.formatDayMonth
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -214,14 +217,7 @@ fun WorkoutRecap(
                     Text(stringResource(R.string.workout_recap))
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            navigator.navigateUp()
-                        },
-                        shapes = IconButtonDefaults.shapes()
-                ) {
-                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.close_icon))
-                }},
+                    NavigateUpButton(isClose = true, containerColor = Color.Unspecified) { navigator.navigateUp() }},
                 modifier = Modifier.clickable {
                     // scroll to top when click on top app bar
                     scope.launch {
@@ -994,6 +990,7 @@ fun WorkoutRecap(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .verticalScrollbar(listState, otherPadding)
                         ) {
                             headerItems()
                         }
@@ -1017,6 +1014,7 @@ fun WorkoutRecap(
                                     bottom = otherPadding.calculateBottomPadding()
                                 ),
                                 modifier = Modifier.fillMaxSize()
+                                    .verticalScrollbar(sheetListState, otherPadding)
                             ) {
                                 sheetItems()
                             }
@@ -1028,6 +1026,7 @@ fun WorkoutRecap(
                         contentPadding = otherPadding,
                         modifier = Modifier
                             .fillMaxSize()
+                            .verticalScrollbar(listState, otherPadding)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow),
                     ) {
                         headerItems()
@@ -1113,12 +1112,14 @@ private fun StatCard(
                     )
                 }
                 if (onHelpClick != null) {
-                    IconButton(onClick = onHelpClick, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_help),
-                            contentDescription = stringResource(R.string.more_info),
-                            modifier = Modifier.size(16.dp)
-                        )
+                    LabelTooltip(stringResource(R.string.more_info)) {
+                        IconButton(onClick = onHelpClick, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                painterResource(sharedR.drawable.ic_help),
+                                contentDescription = stringResource(R.string.more_info),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

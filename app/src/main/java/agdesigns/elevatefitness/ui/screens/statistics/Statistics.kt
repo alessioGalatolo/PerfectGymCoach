@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.utils.formatMonthDay
 import agdesigns.elevatefitness.utils.formatDecimals
 import agdesigns.elevatefitness.utils.muscleNameResource
@@ -416,7 +417,8 @@ fun Statistics(
                         LazyVerticalStaggeredGrid(
                             columns = StaggeredGridCells.Adaptive(400.dp),
                             state = gridState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize()
+                                .verticalScrollbar(gridState),
                             contentPadding = PaddingValues(bottom = 16.dp),
                             verticalItemSpacing = 16.dp
                         ) {
@@ -452,7 +454,8 @@ fun Statistics(
                     } else {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize()
+                                .verticalScrollbar(listState),
                             contentPadding = PaddingValues(bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {

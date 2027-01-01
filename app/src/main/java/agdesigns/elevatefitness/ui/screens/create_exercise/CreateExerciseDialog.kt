@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.create_exercise
 
+import agdesigns.elevatefitness.utils.plus
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.utils.muscleNameResource
 import agdesigns.elevatefitness.utils.difficultyResource
 import agdesigns.elevatefitness.utils.imageRes
@@ -21,25 +24,19 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Exercise
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.common.SelectableCard
-import agdesigns.elevatefitness.utils.plus
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.times
 import coil3.compose.AsyncImage
 import agdesigns.elevatefitness.shared.Equipment
 import kotlinx.coroutines.launch
@@ -101,18 +98,7 @@ fun CreateExerciseDialog(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_close),
-                            contentDescription = stringResource(R.string.close_icon)
-                        )
-                    }
+                    NavigateUpButton(isClose = true) { navigator.navigateUp() }
                 },
                 actions = {
                     val keyboardController = LocalSoftwareKeyboardController.current
@@ -141,11 +127,14 @@ fun CreateExerciseDialog(
         }
     ) { innerPadding ->
         BoxWithConstraints {
+            val listState = rememberLazyListState()
             LazyColumn(
+                state = listState,
                 contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScrollbar(listState, innerPadding)
                     .imePadding()
             ) {
                 // Exercise Name Section

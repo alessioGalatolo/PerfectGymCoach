@@ -1,9 +1,12 @@
 package agdesigns.elevatefitness.ui.screens.home
 
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.ui.common.ContextMenu
 import agdesigns.elevatefitness.ui.common.IconAndLabel
 import agdesigns.elevatefitness.ui.common.contextMenu
 import agdesigns.elevatefitness.ui.common.rememberContextMenuState
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.BuildConfig
@@ -166,6 +169,10 @@ fun SharedTransitionScope.Home(
     }
 
     val context = LocalContext.current
+    // the workout can be running in another window: resuming or discarding it from here makes no sense
+    val ongoingWorkoutTaskId by viewModel.ongoingWorkoutTaskId.collectAsState()
+    val taskId = LocalActivity.current?.taskId
+    val workoutInOtherWindow = ongoingWorkoutTaskId != null && ongoingWorkoutTaskId != taskId
 
     LaunchedEffect(state.currentWorkout){
         // done in order to avoid double dialog showing especially when slow transitioning into workout
@@ -309,7 +316,7 @@ fun SharedTransitionScope.Home(
                     AnimatedVisibility(
                         // this screen may come back after the workout ended elsewhere (e.g., opened
                         // from the watch in another activity): hide it right away then
-                        resumeWorkoutPossible && state.currentWorkout != null,
+                        resumeWorkoutPossible && state.currentWorkout != null && !workoutInOtherWindow,
                         enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
                         exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideOutVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
@@ -328,8 +335,11 @@ fun SharedTransitionScope.Home(
                                     }
                                 ),
                             onClose = {
-                                viewModel.onEvent(HomeEvent.ResetCurrentWorkout)
-                                resumeWorkoutPossible = false
+                                // still clickable while it is animating out
+                                if (!workoutInOtherWindow) {
+                                    viewModel.onEvent(HomeEvent.ResetCurrentWorkout)
+                                    resumeWorkoutPossible = false
+                                }
                             },
                             onResume = {
                                 // still clickable while it is animating out
@@ -460,13 +470,15 @@ fun SharedTransitionScope.Home(
                                     zIndexInOverlay = 1f
                                 ),
                             trailingIcons = {
-                                IconButton(onClick = {
-                                    editProgram(currentProgram)
-                                }) {
-                                    Icon(
-                                        painterResource(sharedR.drawable.ic_edit),
-                                        stringResource(R.string.edit_icon_program)
-                                    )
+                                LabelTooltip(stringResource(R.string.edit_icon_program)) {
+                                    IconButton(onClick = {
+                                        editProgram(currentProgram)
+                                    }) {
+                                        Icon(
+                                            painterResource(sharedR.drawable.ic_edit),
+                                            stringResource(R.string.edit_icon_program)
+                                        )
+                                    }
                                 }
                             }
                         )
@@ -673,28 +685,32 @@ fun SharedTransitionScope.Home(
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            IconButton(
-                                                onClick = {
-                                                    editProgram(program)
-                                                }
-                                            ) {
-                                                Icon(
-                                                    painterResource(sharedR.drawable.ic_edit),
-                                                    contentDescription = stringResource(R.string.edit_program_icon),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                            if (exs.isNotEmpty()) {
+                                            LabelTooltip(stringResource(R.string.edit_program_icon)) {
                                                 IconButton(
-                                                    onClick = quickStart
+                                                    onClick = {
+                                                        editProgram(program)
+                                                    }
                                                 ) {
                                                     Icon(
-                                                        painterResource(sharedR.drawable.ic_rocket_launch),
-                                                        contentDescription = stringResource(R.string.quick_start_icon),
-                                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                                        painterResource(sharedR.drawable.ic_edit),
+                                                        contentDescription = stringResource(R.string.edit_program_icon),
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                                         modifier = Modifier.size(18.dp)
                                                     )
+                                                }
+                                            }
+                                            if (exs.isNotEmpty()) {
+                                                LabelTooltip(stringResource(R.string.quick_start_icon)) {
+                                                    IconButton(
+                                                        onClick = quickStart
+                                                    ) {
+                                                        Icon(
+                                                            painterResource(sharedR.drawable.ic_rocket_launch),
+                                                            contentDescription = stringResource(R.string.quick_start_icon),
+                                                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -782,6 +798,7 @@ fun SharedTransitionScope.Home(
                             modifier = Modifier
                                 .weight(1.2f)
                                 .fillMaxHeight()
+                                .verticalScrollbar(lazyListState, innerPadding)
                         ) {
                             mainItems()
                         }
@@ -795,6 +812,7 @@ fun SharedTransitionScope.Home(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .verticalScrollbar(otherProgramsListState, innerPadding)
                         ) {
                             otherProgramsItems()
                             item {
@@ -805,7 +823,8 @@ fun SharedTransitionScope.Home(
                 } else {
                     LazyColumn(
                         state = lazyListState,
-                        contentPadding = innerPadding
+                        contentPadding = innerPadding,
+                        modifier = Modifier.verticalScrollbar(lazyListState, innerPadding)
                     ) {
                         mainItems()
                         item {
@@ -939,16 +958,18 @@ fun PlanChangeReminder(
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(sharedR.drawable.ic_close),
-                        contentDescription = stringResource(R.string.close_icon),
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
+                LabelTooltip(stringResource(R.string.close_icon)) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(sharedR.drawable.ic_close),
+                            contentDescription = stringResource(R.string.close_icon),
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
 
@@ -1025,17 +1046,19 @@ fun ResumeWorkoutCard(
                     .weight(1f),
                 style = MaterialTheme.typography.titleLarge
             )
-            IconButton(
-                onClose,
-                modifier = Modifier.padding(8.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
-            ) {
-                Icon(
-                    painterResource(sharedR.drawable.ic_close),
-                    contentDescription = stringResource(R.string.close_icon)
-                )
+            LabelTooltip(stringResource(R.string.close_icon)) {
+                IconButton(
+                    onClose,
+                    modifier = Modifier.padding(8.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
+                    Icon(
+                        painterResource(sharedR.drawable.ic_close),
+                        contentDescription = stringResource(R.string.close_icon)
+                    )
+                }
             }
         }
         Text(

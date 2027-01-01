@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -58,18 +61,7 @@ fun ReceivePlanScreen(
                 ),
                 title = { Text(stringResource(R.string.receive_plan_title)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 }
             )
         },
@@ -135,10 +127,13 @@ fun ReceivePlanScreen(
             else -> {
                 val plan = state.plan!!
                 BoxWithConstraints {
+                    val listState = rememberLazyListState()
                     LazyColumn(
+                        state = listState,
                         contentPadding = readableContentPadding(maxWidth, innerPadding),
     //                    verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
+                            .verticalScrollbar(listState, innerPadding)
                     ) {
                         item {
                             Column(

@@ -1,5 +1,14 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import agdesigns.elevatefitness.R
+import agdesigns.elevatefitness.di.appGraph
+import android.app.ActivityManager
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.core.content.getSystemService
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.ui.screens.workout.Workout
 import androidx.compose.animation.SharedTransitionScope
@@ -48,6 +57,7 @@ fun EntryProviderScope<Any>.workoutScreenEntryBuilder(
 //                    factory.create(it)
 //                }
 //            )
+            if (isWorkoutInOtherWindow(navigator)) return@entry
             Workout(
                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                 navigator = navigator,
@@ -59,4 +69,20 @@ fun EntryProviderScope<Any>.workoutScreenEntryBuilder(
             )
         }
     }
+}
+
+/** Whether the ongoing workout is in another window: then it shows that window instead of this screen. */
+@Composable
+private fun isWorkoutInOtherWindow(navigator: DestinationsNavigator): Boolean {
+    val activity = LocalActivity.current ?: return false
+    val otherTask = remember {
+        activity.appGraph.phoneWorkoutRepository.claimWorkoutWindow(activity.taskId)
+    } ?: return false
+    LaunchedEffect(Unit) {
+        Toast.makeText(activity, R.string.workout_in_other_window, Toast.LENGTH_LONG).show()
+        // AppTask.moveToFront would also bring the home screen in front of the other windows
+        activity.getSystemService<ActivityManager>()?.moveTaskToFront(otherTask, 0)
+        navigator.navigateUp()
+    }
+    return true
 }

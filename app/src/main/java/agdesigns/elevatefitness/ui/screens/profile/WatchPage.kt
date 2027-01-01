@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.ui.common.GroupedCard
@@ -58,11 +59,13 @@ internal fun WatchPage(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = { helpDialogShown = true }) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_help),
-                            stringResource(R.string.info_icon_wearable)
-                        )
+                    LabelTooltip(stringResource(R.string.info_icon_wearable)) {
+                        IconButton(onClick = { helpDialogShown = true }) {
+                            Icon(
+                                painterResource(sharedR.drawable.ic_help),
+                                stringResource(R.string.info_icon_wearable)
+                            )
+                        }
                     }
                 }
             }

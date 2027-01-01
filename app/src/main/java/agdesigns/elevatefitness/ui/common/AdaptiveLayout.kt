@@ -2,20 +2,23 @@ package agdesigns.elevatefitness.ui.common
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** Max width of a single column of text/cards, beyond this lines get too long to scan. */
 val ReadableContentMaxWidth = 640.dp
@@ -45,8 +48,15 @@ fun Modifier.heroImage(
     maxHeight: Dp = HeroImageMaxHeight
 ): Modifier = this
     .fillMaxWidth()
-    .heightIn(max = maxHeight)
-    .aspectRatio(aspectRatio)
+    // heightIn + aspectRatio would draw over what is around it when the cap is reached
+    .layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.constrainHeight(
+            min((width / aspectRatio).roundToInt(), maxHeight.roundToPx())
+        )
+        val placeable = measurable.measure(Constraints.fixed(width, height))
+        layout(width, height) { placeable.place(0, 0) }
+    }
 
 /**
  * Returns [base] with extra horizontal padding so that the content of a lazy list placed in a

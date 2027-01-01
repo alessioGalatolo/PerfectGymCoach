@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.utils.formatFullMonthYear
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.OnDeviceAiStatus
@@ -88,6 +89,7 @@ fun Profile(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScrollbar(scrollState)
                 .verticalScroll(scrollState)
                 .padding(innerPadding)
                 .readableContentWidth()

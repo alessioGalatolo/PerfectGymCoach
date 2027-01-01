@@ -1395,4 +1395,16 @@
         <item quantity="one">%1$d settimana di fila</item>
         <item quantity="other">%1$d settimane di fila</item>
     </plurals>
+    <string name="enter_fullscreen">Schermo intero</string>
+    <string name="exit_fullscreen">Esci da schermo intero</string>
+    <string name="picture_in_picture">Tieni in primo piano in una piccola finestra</string>
+    <string name="shortcut_primary_action">Pulsante principale della schermata</string>
+    <string name="shortcut_new_window">Nuova finestra</string>
+    <string name="shortcut_complete_set">Completa la serie o vai al passo successivo</string>
+    <string name="shortcut_play_pause">Riproduci o metti in pausa la musica</string>
+    <string name="shortcut_group_workout">Allenamento</string>
+    <string name="workout_in_other_window">L\'allenamento è aperto in un\'altra finestra</string>
+    <string name="drop_plan_here">Rilascia qui la scheda per importarla</string>
+    <string name="pip_seconds">%1$d s</string>
+    <string name="pip_next_set">Serie %1$d di %2$d: %3$s × %4$s %5$s</string>
 </resources>

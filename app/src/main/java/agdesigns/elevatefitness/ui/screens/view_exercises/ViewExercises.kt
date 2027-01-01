@@ -1,5 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.view_exercises
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import androidx.compose.ui.platform.LocalWindowInfo
+import agdesigns.elevatefitness.ui.common.OnShortcut
+import agdesigns.elevatefitness.ui.common.Shortcut
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.muscleNameResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.*
@@ -46,7 +52,6 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -90,6 +95,7 @@ fun SharedTransitionScope.ViewExercises(
         exercisesState.exercisesFilterEquip
 
     val searchBarState = rememberSearchBarState()
+    OnShortcut(Shortcut.SEARCH) { scope.launch { searchBarState.animateToExpanded() } }
 
     var backProgress by remember { mutableFloatStateOf(0f) }
 
@@ -135,18 +141,7 @@ fun SharedTransitionScope.ViewExercises(
                 ),
                 title = { Text(stringResource(Exercise.Muscle.entries[muscleOrdinal].muscleNameResource)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -156,9 +151,12 @@ fun SharedTransitionScope.ViewExercises(
 
             Box (contentAlignment = Center) {
                 BoxWithConstraints {
+                    val scrollbarListState = rememberLazyListState()
                     LazyColumn(
+                        state = scrollbarListState,
                         contentPadding = readableContentPadding(maxWidth, innerPadding),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.verticalScrollbar(scrollbarListState, innerPadding)
                     ) {
                         item{
 
@@ -192,17 +190,19 @@ fun SharedTransitionScope.ViewExercises(
                                         placeholder = { Text(stringResource(R.string.search_exercise)) },
                                         leadingIcon = {
                                             if (searchBarState.currentValue == SearchBarValue.Expanded) {
-                                                IconButton(
-                                                    onClick = {
-                                                        scope.launch {
-                                                            searchBarState.animateToCollapsed()
-                                                            showSearchResultOnMainScreen = false
-                                                    } }
-                                                ) {
-                                                    Icon(
-                                                        painterResource(sharedR.drawable.ic_arrow_back),
-                                                        contentDescription = stringResource(R.string.go_back_icon)
-                                                    )
+                                                LabelTooltip(stringResource(R.string.go_back_icon)) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            scope.launch {
+                                                                searchBarState.animateToCollapsed()
+                                                                showSearchResultOnMainScreen = false
+                                                        } }
+                                                    ) {
+                                                        Icon(
+                                                            painterResource(sharedR.drawable.ic_arrow_back),
+                                                            contentDescription = stringResource(R.string.go_back_icon)
+                                                        )
+                                                    }
                                                 }
                                             } else {
                                                 Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null)
@@ -210,13 +210,15 @@ fun SharedTransitionScope.ViewExercises(
                                         },
                                         trailingIcon = {
                                             if (viewModel.searchFieldState.text.isNotEmpty()) {
-                                                IconButton(onClick = {
-                                                    viewModel.searchFieldState.clearText()
-                                                    showSearchResultOnMainScreen = false
-                                                }) {
-                                                    Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(
-                                                        R.string.close_icon_clear_textfield
-                                                    ))
+                                                LabelTooltip(stringResource(R.string.close_icon_clear_textfield)) {
+                                                    IconButton(onClick = {
+                                                        viewModel.searchFieldState.clearText()
+                                                        showSearchResultOnMainScreen = false
+                                                    }) {
+                                                        Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(
+                                                            R.string.close_icon_clear_textfield
+                                                        ))
+                                                    }
                                                 }
                                             }
                                         }
@@ -260,7 +262,12 @@ fun SharedTransitionScope.ViewExercises(
                                     )
                                     LazyColumn(
                                         state = lazyListState,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        // it covers the window, also when this screen is a pane
+                                        contentPadding = readableContentPadding(
+                                            LocalWindowInfo.current.containerDpSize.width
+                                        ),
+                                        modifier = Modifier.verticalScrollbar(lazyListState)
                                     ) {
                                         if (exercisesState.recentSearches.isNotEmpty()) {
                                             item {

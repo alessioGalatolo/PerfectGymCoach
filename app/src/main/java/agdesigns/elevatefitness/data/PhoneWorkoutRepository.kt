@@ -26,6 +26,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -214,6 +217,21 @@ class PhoneWorkoutRepository(
         remoteActivityHelper.startRemoteActivity(openWearIntent)
     }
 
+    /** Task (window) of the ongoing workout: there can be many windows but only one workout. */
+    private val _ongoingWorkoutTaskId = MutableStateFlow<Int?>(null)
+    val ongoingWorkoutTaskId: StateFlow<Int?> = _ongoingWorkoutTaskId.asStateFlow()
+
+    /**
+     * Call it before opening a workout in the window of [taskId]. If the ongoing workout is in
+     * another window it returns the task of that window, and the workout must not be opened.
+     */
+    fun claimWorkoutWindow(taskId: Int): Int? {
+        val current = _ongoingWorkoutTaskId.value
+        if (ongoingWorkout && current != null && current != taskId) return current
+        _ongoingWorkoutTaskId.value = taskId
+        return null
+    }
+
     fun startOngoingWorkout(owner: Any) {
         ongoingWorkoutOwner = owner
         ongoingWorkoutStarted = false
@@ -230,6 +248,7 @@ class PhoneWorkoutRepository(
     fun stopOngoingWorkout(owner: Any): Boolean {
         if (ongoingWorkoutOwner !== owner) return false
         ongoingWorkoutOwner = null
+        _ongoingWorkoutTaskId.value = null
         ongoingWorkoutStarted = false
         secondaryScope.launch {
             if (!datalayerHelper.isAvailable())
@@ -250,7 +269,7 @@ class PhoneWorkoutRepository(
      * Tells the watch that no workout is open, unless one is. Checked under the store's lock, so a
      * workout screen that opens meanwhile (and claims [ongoingWorkout] before writing) always wins.
      */
-    private suspend fun clearWatchWorkout() {
+    suspend fun clearWatchWorkout() {
         wearWorkoutStores()?.static?.urgentUpdateData { current ->
             if (ongoingWorkout) current
             else Workout.WorkoutStaticData.newBuilder()

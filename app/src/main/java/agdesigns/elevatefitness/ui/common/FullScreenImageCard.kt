@@ -20,11 +20,10 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.compose.ui.zIndex
-import androidx.core.view.WindowCompat
 
 
 @OptIn(
@@ -77,19 +76,14 @@ fun SharedTransitionScope.FullScreenImageCard(
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: LocalActivity.current?.window
     val view = LocalView.current
     val transitionStarted = transition > 0.0
-    DisposableEffect(transitionStarted, brightImage, darkTheme) {
-        window?.let {
-            WindowCompat.getInsetsController(it, view)
-        }?.let {
-            it.isAppearanceLightStatusBars = (brightImage && !transitionStarted) || (transitionStarted && !darkTheme)
-        }
+    // the configuration because MainActivity sets the colors of the theme again when it changes
+    DisposableEffect(transitionStarted, brightImage, darkTheme, LocalConfiguration.current) {
+        window?.setDarkStatusBarIcons(
+            view, dark = if (transitionStarted) !darkTheme else brightImage
+        )
         onDispose {
             // revert icon colors
-            window?.let {
-                WindowCompat.getInsetsController(it, view)
-            }?.let {
-                it.isAppearanceLightStatusBars = !darkTheme
-            }
+            window?.setDarkStatusBarIcons(view, dark = !darkTheme)
         }
     }
 
@@ -160,6 +154,7 @@ fun SharedTransitionScope.FullScreenImageCard(
                         Modifier
                             .fillMaxSize()
                             .nestedScroll(scrollBehavior.nestedScrollConnection)
+                            .verticalScrollbar(scrollState)
                             .verticalScroll(scrollState)
                     ) {
                         // space the same as the image height

@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.planDragSource
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.ui.common.ContextMenu
 import agdesigns.elevatefitness.ui.common.contextMenu
 import agdesigns.elevatefitness.ui.common.rememberContextMenuState
@@ -7,7 +10,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
-import agdesigns.elevatefitness.data.SharableElement
 import agdesigns.elevatefitness.data.SharedWorkoutPlanModel
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlan
 import agdesigns.elevatefitness.data.db.entity.WorkoutPlanRename
@@ -42,7 +44,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +86,6 @@ import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import kotlin.math.abs
 import agdesigns.elevatefitness.ui.common.readableContentPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -208,17 +208,9 @@ fun AddWorkoutPlan(
                 subCard(onClick = {
                     planToShare = null
                     scope.launch {
-                        val data = viewModel.getFullPlanData(planId)
-                        val sharableData = SharableElement(
-                            type = SharableElement.Type.WORKOUT_PLAN,
-                            Json.encodeToString(data)
-                        )
-                        val json = Json.encodeToString(sharableData)
+                        val (name, json) = viewModel.getPlanFile(planId)
                         launchFileShareIntent(
-                            context,
-                            getPlanDisplayName(data.planName, context),
-                            json,
-                            chooserTitle
+                            context, getPlanDisplayName(name, context), json, chooserTitle
                         )
                     }
                 }) {
@@ -269,18 +261,7 @@ fun AddWorkoutPlan(
                 ),
                 title = { Text(stringResource(R.string.manage_workout_plans)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -301,11 +282,14 @@ fun AddWorkoutPlan(
             val planSetAsCurrentString = stringResource(R.string.plan_set_as_current)
             val positionalThresholdFun = SwipeToDismissBoxDefaults.positionalThreshold
             BoxWithConstraints {
+                val listState = rememberLazyListState()
                 LazyColumn(
+                    state = listState,
                     contentPadding = readableContentPadding(maxWidth, innerPadding),
                     verticalArrangement = Arrangement.spacedBy(
                         dimensionResource(R.dimen.grouped_cards_between_cards)
                     ),
+                    modifier = Modifier.verticalScrollbar(listState, innerPadding)
                 ) {
                     if (state.mainPlanMapPrograms != null) {
                         item(key = "currentPlanHeader") {
@@ -389,6 +373,7 @@ fun AddWorkoutPlan(
                                         snackbarHostState.showSnackbar(planSetAsCurrentString)
                                     }
                                 },
+                                planJson = { viewModel.getPlanFile(plan.planId).second },
                                 trailingActions = listOf(
                                     IconAndLabel(
                                         sharedR.drawable.ic_drive_file_rename_outline,
@@ -518,6 +503,7 @@ fun AddWorkoutPlan(
                                     snackbarHostState.showSnackbar(planSetAsCurrentString)
                                 }
                             },
+                            planJson = { viewModel.getPlanFile(plan.first.planId).second },
                             trailingActions = listOf(
                                 IconAndLabel(
                                     sharedR.drawable.ic_drive_file_rename_outline,
@@ -633,7 +619,10 @@ fun LazyItemScope.PlanCard(
     onPrimaryAction: (() -> Unit) = {},
     modifier: Modifier = Modifier,
     trailingActions: List<IconAndLabel> = emptyList(),
+    /** content of the file to drag to other apps, null if it can't be dragged */
+    planJson: (suspend () -> String)? = null,
 ) {
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val positionalThresholdFun = SwipeToDismissBoxDefaults.positionalThreshold
@@ -787,6 +776,11 @@ fun LazyItemScope.PlanCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (trailingActions.isNotEmpty()) Modifier.contextMenu(contextMenuState) else Modifier)
+                .then(
+                    if (planJson != null)
+                        Modifier.planDragSource(getPlanDisplayName(plan.name), planJson)
+                    else Modifier
+                )
         ) {
             ContextMenu(contextMenuState, trailingActions)
             Column(modifier = Modifier.padding(

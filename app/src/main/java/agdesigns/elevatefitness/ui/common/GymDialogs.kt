@@ -130,17 +130,19 @@ fun GymSelectionCard(
                         .padding(horizontal = 12.dp, vertical = 16.dp)
                         .weight(1f)
                 )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.padding(8.dp),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_close),
-                        contentDescription = stringResource(R.string.close_icon)
-                    )
+                LabelTooltip(stringResource(R.string.close_icon)) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.padding(8.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_close),
+                            contentDescription = stringResource(R.string.close_icon)
+                        )
+                    }
                 }
             }
             Text(
@@ -316,11 +318,13 @@ private fun GymOption(
                 }
             }
             if (onEdit != null) {
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_edit),
-                        contentDescription = stringResource(R.string.edit_gym_named, label)
-                    )
+                LabelTooltip(stringResource(R.string.edit_gym_named, label)) {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_edit),
+                            contentDescription = stringResource(R.string.edit_gym_named, label)
+                        )
+                    }
                 }
             }
         }

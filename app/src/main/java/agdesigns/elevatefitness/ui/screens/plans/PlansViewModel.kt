@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.data.SharableElement
+import kotlinx.serialization.json.Json
 import agdesigns.elevatefitness.data.PreferenceRepository
 import agdesigns.elevatefitness.data.SharedWorkoutPlanModel
 import androidx.lifecycle.ViewModel
@@ -145,5 +147,13 @@ class PlansViewModel(
 
     suspend fun getFullPlanData(planId: Long): SharedWorkoutPlanModel =
         repository.getFullPlanData(planId)
+
+    /** Name of a plan and content of the file to share it. */
+    suspend fun getPlanFile(planId: Long): Pair<String, String> {
+        val data = getFullPlanData(planId)
+        return data.planName to Json.encodeToString(
+            SharableElement(SharableElement.Type.WORKOUT_PLAN, Json.encodeToString(data))
+        )
+    }
 
 }

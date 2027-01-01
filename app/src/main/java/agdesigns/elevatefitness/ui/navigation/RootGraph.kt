@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import agdesigns.elevatefitness.ui.common.OnShortcut
+import agdesigns.elevatefitness.ui.common.PaneDragHandle
+import agdesigns.elevatefitness.ui.common.Shortcut
+import agdesigns.elevatefitness.ui.common.openNewWindow
 import agdesigns.elevatefitness.ui.common.EscapeGoesBack
 import androidx.compose.ui.res.painterResource
 import androidx.annotation.DrawableRes
@@ -111,7 +115,8 @@ fun RootDestinationGraph(
 
     val innerListDetail = rememberListDetailSceneStrategy<Any>(
         backNavigationBehavior = BackNavigationBehavior.PopUntilContentChange,
-        directive = largeLandscapeDirective()
+        directive = largeLandscapeDirective(),
+        paneExpansionDragHandle = { PaneDragHandle(it) }
     )
     // Only activate the list-detail two-pane layout when a detailPane entry (marked with
     // DETAIL_PANE_METADATA_KEY) is actually in the back stack. Without this guard, any listPane
@@ -131,7 +136,8 @@ fun RootDestinationGraph(
         AdaptiveDialogSceneStrategy<Any>(showFormsAsDialogs)
     }
     val supportingPaneSceneStrategy = rememberSupportingPaneSceneStrategy<Any>(
-        directive = largeLandscapeDirective()
+        directive = largeLandscapeDirective(),
+        paneExpansionDragHandle = { PaneDragHandle(it) }
     )
     val refreshContentFlow = remember { MutableSharedFlow<Any>(
         replay = 0,      // Number of values replayed to new subscribers
@@ -140,6 +146,23 @@ fun RootDestinationGraph(
 
     val activity = LocalActivity.current
     EscapeGoesBack()
+    OnShortcut(Shortcut.NEW_WINDOW) { activity?.let { openNewWindow(it) } }
+    OnShortcut(Shortcut.PRIMARY_ACTION, enabled = primaryActionContent != null) {
+        primaryActionContent?.onClick?.invoke()
+    }
+    val openTab = { destination: BottomBarDestination ->
+        if (destination == navigator.topLevelKey) {
+            navigator.navigateUpTo(destination)
+        } else {
+            navigator.navigate(destination)
+        }
+        if (navigator.visibleBackStack.lastOrNull() == destination) {
+            refreshContentFlow.tryEmit(destination)
+        }
+    }
+    BOTTOM_BAR_ROUTES.zip(Shortcut.TABS).forEach { (destination, shortcut) ->
+        OnShortcut(shortcut, enabled = showNavBar) { openTab(destination) }
+    }
     NavigationSuiteScaffold(
         state = state,
         navigationSuiteType = navSuiteType,
@@ -157,16 +180,7 @@ fun RootDestinationGraph(
                     },
                     label = { Text(stringResource(destination.label)) },
                     selected = selected,
-                    onClick = {
-                        if (selected) {
-                            navigator.navigateUpTo(destination)
-                        } else {
-                            navigator.navigate(destination)
-                        }
-                        if (navigator.visibleBackStack.lastOrNull() == destination) {
-                            refreshContentFlow.tryEmit(destination)
-                        }
-                    }
+                    onClick = { openTab(destination) }
                 )
             }
         },

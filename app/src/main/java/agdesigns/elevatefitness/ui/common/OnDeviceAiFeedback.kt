@@ -85,23 +85,27 @@ fun OnDeviceAiFeedback(
                 color = mutedColor,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = regenerate) {
-                Icon(
-                    painterResource(sharedR.drawable.ic_refresh),
-                    contentDescription = stringResource(R.string.ai_feedback_regenerate)
-                )
-            }
-            IconToggleButton(
-                checked = disliked,
-                onCheckedChange = {
-                    disliked = it
-                    if (!it) problem = null
+            LabelTooltip(stringResource(R.string.ai_feedback_regenerate)) {
+                IconButton(onClick = regenerate) {
+                    Icon(
+                        painterResource(sharedR.drawable.ic_refresh),
+                        contentDescription = stringResource(R.string.ai_feedback_regenerate)
+                    )
                 }
-            ) {
-                Icon(
-                    painterResource(if (disliked) sharedR.drawable.ic_thumb_down_filled else sharedR.drawable.ic_thumb_down),
-                    contentDescription = stringResource(R.string.ai_feedback_dislike)
-                )
+            }
+            LabelTooltip(stringResource(R.string.ai_feedback_dislike)) {
+                IconToggleButton(
+                    checked = disliked,
+                    onCheckedChange = {
+                        disliked = it
+                        if (!it) problem = null
+                    }
+                ) {
+                    Icon(
+                        painterResource(if (disliked) sharedR.drawable.ic_thumb_down_filled else sharedR.drawable.ic_thumb_down),
+                        contentDescription = stringResource(R.string.ai_feedback_dislike)
+                    )
+                }
             }
         }
         AnimatedVisibility(

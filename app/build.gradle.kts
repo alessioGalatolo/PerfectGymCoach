@@ -36,7 +36,9 @@ protobuf {
 
 android {
     namespace = "agdesigns.elevatefitness"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "agdesigns.elevatefitness"
@@ -128,7 +130,7 @@ dependencies {
     implementation(libs.maplibre.android)
     implementation(libs.vico.compose.m3)
     implementation(project(":shared"))
-    implementation(platform(libs.compose.bom))
+    implementation(platform(libs.compose.bom.alpha))
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)

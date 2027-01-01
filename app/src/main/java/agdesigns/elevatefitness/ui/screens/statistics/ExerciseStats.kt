@@ -1,5 +1,7 @@
 package agdesigns.elevatefitness.ui.screens.statistics
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.utils.formatShortDecimal
 import agdesigns.elevatefitness.utils.formatNumber
 import agdesigns.elevatefitness.utils.formatDecimals
@@ -56,11 +58,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,15 +71,11 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -182,18 +178,7 @@ fun ExerciseStats(
                         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                     ),
                     navigationIcon = {
-                        IconButton(
-                            onClick = { navigator.navigateUp() },
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            )
-                        ) {
-                            Icon(
-                                painter = painterResource(sharedR.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.go_back_icon)
-                            )
-                        }
+                        NavigateUpButton { navigator.navigateUp() }
                     },
                     modifier = Modifier.clickable {
                         scope.launch { listState.animateScrollToItem(0) }
@@ -231,6 +216,7 @@ fun ExerciseStats(
                 ),
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScrollbar(listState, innerPadding)
                     .padding(top = innerPadding.calculateTopPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)

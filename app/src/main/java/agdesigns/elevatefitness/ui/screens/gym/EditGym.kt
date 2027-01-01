@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.gym
 
+import agdesigns.elevatefitness.utils.plus
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.GymLocator
 import agdesigns.elevatefitness.shared.Equipment
@@ -10,7 +14,6 @@ import agdesigns.elevatefitness.ui.navigation.EditGymDestination
 import agdesigns.elevatefitness.ui.navigation.PickGymLocationDestination
 import kotlinx.coroutines.flow.filterNotNull
 import agdesigns.elevatefitness.ui.screens.create_exercise.getEquipmentIcon
-import agdesigns.elevatefitness.utils.plus
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +44,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -163,18 +164,7 @@ fun EditGym(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_close),
-                            contentDescription = stringResource(R.string.close_icon)
-                        )
-                    }
+                    NavigateUpButton(isClose = true) { navigator.navigateUp() }
                 },
                 actions = {
                     FilledTonalButton(
@@ -200,11 +190,14 @@ fun EditGym(
         if (!state.isLoaded) return@Scaffold
         val unit = stringResource(if (state.imperialSystem) R.string.lb else R.string.kg)
         BoxWithConstraints {
+            val listState = rememberLazyListState()
             LazyColumn(
+                state = listState,
                 contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .fillMaxSize()
+                    .verticalScrollbar(listState, innerPadding)
                     .imePadding()
             ) {
                 item {

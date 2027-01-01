@@ -1,5 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.view_exercises
 
+import agdesigns.elevatefitness.utils.plus
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.OnShortcut
+import agdesigns.elevatefitness.ui.common.Shortcut
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
 import agdesigns.elevatefitness.utils.muscleNameResource
 import agdesigns.elevatefitness.utils.imageRes
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -28,7 +34,6 @@ import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.navigation.ViewExercisesDestination
 import agdesigns.elevatefitness.ui.common.SharedElementGeneralKeys
 import agdesigns.elevatefitness.ui.common.lazyGroupedCard
-import agdesigns.elevatefitness.utils.plus
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionScope
@@ -69,6 +74,18 @@ fun SharedTransitionScope.ExercisesByMuscle(
     }
 
 
+    val openSearch = {
+        navigator.navigate(ViewExercisesDestination(
+            programId = programId,
+            workoutId = workoutId,
+            insertAtPosition = insertAtPosition,
+            muscleOrdinal = Exercise.Muscle.EVERYTHING.ordinal,
+            focusSearch = true,
+            programName = programName,
+            returnAfterAdding = returnAfterAdding,
+        ))
+    }
+    OnShortcut(Shortcut.SEARCH, onPress = openSearch)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
@@ -101,26 +118,18 @@ fun SharedTransitionScope.ExercisesByMuscle(
                 },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 }
             )
         }, content = { innerPadding ->
             BoxWithConstraints {
+                val listState = rememberLazyListState()
                 LazyColumn(
+                    state = listState,
                     contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(
                         bottom = dimensionResource(R.dimen.screen_edge_padding)
                     )),
+                    modifier = Modifier.verticalScrollbar(listState, innerPadding)
                 ) {
                     item {
                         // search bar
@@ -129,17 +138,7 @@ fun SharedTransitionScope.ExercisesByMuscle(
                         LaunchedEffect(searchBarState.currentValue) {
                             if (searchBarState.currentValue == SearchBarValue.Expanded) {
                                 searchBarState.snapTo(0f)
-                                navigator.navigate(
-                                    ViewExercisesDestination(
-                                        programId = programId,
-                                        workoutId = workoutId,
-                                        insertAtPosition = insertAtPosition,
-                                        muscleOrdinal = Exercise.Muscle.EVERYTHING.ordinal,
-                                        focusSearch = true,
-                                        programName = programName,
-                                        returnAfterAdding = returnAfterAdding,
-                                    )
-                                )
+                                openSearch()
                             }
                         }
                         SearchBarDefaults.InputField(
@@ -151,17 +150,7 @@ fun SharedTransitionScope.ExercisesByMuscle(
                             searchBarState = searchBarState,
                             textFieldState = textFieldState,
                             readOnly = true,
-                            onSearch = { navigator.navigate(
-                                ViewExercisesDestination(
-                                    programId = programId,
-                                    workoutId = workoutId,
-                                    insertAtPosition = insertAtPosition,
-                                    muscleOrdinal = Exercise.Muscle.EVERYTHING.ordinal,
-                                    focusSearch = true,
-                                    programName = programName,
-                                    returnAfterAdding = returnAfterAdding,
-                                )
-                            ) },
+                            onSearch = { openSearch() },
                             placeholder = { Text(stringResource(R.string.search_exercise)) },
                             leadingIcon = {
                                 Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null)

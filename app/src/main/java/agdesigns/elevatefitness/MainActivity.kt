@@ -1,5 +1,11 @@
 package agdesigns.elevatefitness
 
+import agdesigns.elevatefitness.ui.common.FullscreenState
+import agdesigns.elevatefitness.ui.common.PlanDropTarget
+import agdesigns.elevatefitness.ui.common.keyboardShortcutGroups
+import agdesigns.elevatefitness.ui.common.setDarkStatusBarIcons
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import agdesigns.elevatefitness.data.ELEVATE_FITNESS_SHARE_EXTENSION
 import agdesigns.elevatefitness.data.ELEVATE_FITNESS_SHARE_MIME_TYPE
 import agdesigns.elevatefitness.data.PreferenceRepository
@@ -31,6 +37,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
@@ -83,9 +90,13 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW -> intent.data
             else -> @Suppress("DEPRECATION") intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
         }) ?: return null
+        return destinationOfFile(fileUri, intent.type)
+    }
 
+    /** Same as [destinationOf], for a file that was opened, shared or dropped on the app. */
+    private fun destinationOfFile(fileUri: Uri, mimeType: String?): Route? {
         // Accept if MIME type matches, or if the file's display name / URI path ends with .efplan
-        val mimeTypeOk = intent.type == ELEVATE_FITNESS_SHARE_MIME_TYPE
+        val mimeTypeOk = mimeType == ELEVATE_FITNESS_SHARE_MIME_TYPE
         val displayName: String? = runCatching {
             contentResolver.query(
                 fileUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
@@ -107,6 +118,13 @@ class MainActivity : ComponentActivity() {
             SharableElement.Type.WORKOUT_PLAN -> ReceivePlanDestination(sharedElement.element)
             // other sharable types...
         }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data.addAll(keyboardShortcutGroups(this))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -148,20 +166,30 @@ class MainActivity : ComponentActivity() {
             // but keep the initial call above to avoid flicker on first frame.
             val view = LocalView.current
             if (!view.isInEditMode) {
-                SideEffect {
+                // only when they change, or it would undo the colors set by the screens. The
+                // configuration because enableEdgeToEdge sets its first style again when it changes
+                DisposableEffect(darkTheme, LocalConfiguration.current) {
                     enableEdgeToEdge(
                         statusBarStyle = SystemBarStyle.auto(
                             android.graphics.Color.TRANSPARENT,
                             android.graphics.Color.TRANSPARENT,
                         ) { darkTheme }
                     )
+                    window.setDarkStatusBarIcons(view, dark = !darkTheme)
+                    onDispose {}
                 }
             }
 
             CompositionLocalProvider(LocalMetroViewModelFactory provides appGraph.metroViewModelFactory) {
                 ElevateFitnessTheme (darkTheme = darkTheme) {
                     ProvideVicoTheme(rememberM3VicoTheme()) {
-                        RootDestinationGraph(navigator = navigator)
+                        PlanDropTarget(onDrop = { uri ->
+                            destinationOfFile(uri, contentResolver.getType(uri))
+                                ?.takeIf { it !is NoDestination }
+                                ?.let { navigator.navigate(it) }
+                        }) {
+                            FullscreenState { RootDestinationGraph(navigator = navigator) }
+                        }
                         OnDeviceAiLanguageCheck()
                     }
                 }

@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.shortName
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -95,14 +96,16 @@ fun CompactWorkoutHeatmap(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = { previousWeek?.let(onWeekOpen) },
-                enabled = previousWeek != null
-            ) {
-                Icon(
-                    painterResource(sharedR.drawable.ic_chevron_left),
-                    contentDescription = stringResource(R.string.previous_month)
-                )
+            LabelTooltip(stringResource(R.string.previous_month)) {
+                IconButton(
+                    onClick = { previousWeek?.let(onWeekOpen) },
+                    enabled = previousWeek != null
+                ) {
+                    Icon(
+                        painterResource(sharedR.drawable.ic_chevron_left),
+                        contentDescription = stringResource(R.string.previous_month)
+                    )
+                }
             }
             Text(
                 text = shownMonth.month.shortName(LocalLocale.current.platformLocale) + " " + shownMonth.year,
@@ -131,14 +134,16 @@ fun CompactWorkoutHeatmap(
                     )
                 }
             }
-            IconButton(
-                onClick = { nextWeek?.let(onWeekOpen) },
-                enabled = nextWeek != null
-            ) {
-                Icon(
-                    painterResource(sharedR.drawable.ic_chevron_right),
-                    contentDescription = stringResource(R.string.next_month)
-                )
+            LabelTooltip(stringResource(R.string.next_month)) {
+                IconButton(
+                    onClick = { nextWeek?.let(onWeekOpen) },
+                    enabled = nextWeek != null
+                ) {
+                    Icon(
+                        painterResource(sharedR.drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.next_month)
+                    )
+                }
             }
         }
     }

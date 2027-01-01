@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -154,17 +155,19 @@ private fun NotificationPermissionCard(
                     .weight(1f),
                 style = MaterialTheme.typography.titleLarge
             )
-            IconButton(
-                onClose,
-                modifier = Modifier.padding(8.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
-            ) {
-                Icon(
-                    painterResource(sharedR.drawable.ic_close),
-                    contentDescription = stringResource(R.string.close_icon)
-                )
+            LabelTooltip(stringResource(R.string.close_icon)) {
+                IconButton(
+                    onClose,
+                    modifier = Modifier.padding(8.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                ) {
+                    Icon(
+                        painterResource(sharedR.drawable.ic_close),
+                        contentDescription = stringResource(R.string.close_icon)
+                    )
+                }
             }
         }
         Text(

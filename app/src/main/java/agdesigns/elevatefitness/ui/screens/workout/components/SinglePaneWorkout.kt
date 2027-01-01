@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import androidx.compose.foundation.layout.plus
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -41,7 +44,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
@@ -50,7 +52,6 @@ import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
@@ -160,18 +161,7 @@ fun SharedTransitionScope.SinglePaneWorkout(
                 enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
                 exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec())
             ) {
-                IconButton(
-                    shapes = IconButtonDefaults.shapes(),
-                    onClick = onClose,
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    )
-                ) {
-                    Icon(
-                        painter = painterResource(sharedR.drawable.ic_close),
-                        contentDescription = stringResource(R.string.close_icon),
-                    )
-                }
+                NavigateUpButton(isClose = true, onClick = onClose)
             }
         },
         topAppBarActions = { appBarShown ->
@@ -197,23 +187,25 @@ fun SharedTransitionScope.SinglePaneWorkout(
                             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
                         )
                     )
-                    Spacer(Modifier.width(4.dp))
-                    FilledIconButton(
-                        onClick = {
-                            completeWorkout()
-                        }, shapes = IconButtonDefaults.shapes(
-                            MaterialTheme.shapes.small,
-                            MaterialTheme.shapes.extraLarge
-                        ),
-                        modifier = Modifier.animateEnterExit(
-                            enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
-                            exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec())
-                        )
-                    ) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_done_all),
-                            stringResource(R.string.complete_workout),
-                        )
+                    Spacer(Modifier.width(8.dp))
+                    LabelTooltip(stringResource(R.string.complete_workout)) {
+                        FilledIconButton(
+                            onClick = {
+                                completeWorkout()
+                            }, shapes = IconButtonDefaults.shapes(
+                                MaterialTheme.shapes.small,
+                                MaterialTheme.shapes.extraLarge
+                            ),
+                            modifier = Modifier.animateEnterExit(
+                                enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec())
+                            )
+                        ) {
+                            Icon(
+                                painterResource(sharedR.drawable.ic_done_all),
+                                stringResource(R.string.complete_workout),
+                            )
+                        }
                     }
                 }
             }

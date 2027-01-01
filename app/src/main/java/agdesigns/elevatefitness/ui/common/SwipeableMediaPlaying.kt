@@ -70,9 +70,10 @@ fun SwipeableMediaPlaying(
         stringResource(R.string.tease_media_access_learn_more)
     } else mediaState.artist ?: stringResource(R.string.no_music_playing_info)
     val context = LocalContext.current
-    SpaceTogglesPlayback(
+    OnShortcut(
+        Shortcut.PLAY_PAUSE,
         enabled = !shouldTeaseMediaAccess && mediaState.title != null,
-        togglePlayPause = togglePlayPause
+        onPress = togglePlayPause
     )
 
     SwipeToDismissBox(
@@ -180,30 +181,34 @@ fun SwipeableMediaPlaying(
                             // if we are just teasing, gain space by removing buttons
                             if (!shouldTeaseMediaAccess && mediaState.title != null) {
                                 Spacer(Modifier.width(8.dp))
-                                FilledIconToggleButton(
-                                    checked = mediaState.isPlaying,
-                                    onCheckedChange = { togglePlayPause() },
-                                    shapes = IconButtonDefaults.toggleableShapes(),
-                                    modifier = Modifier.size(IconButtonDefaults.smallContainerSize(
-                                        IconButtonDefaults.IconButtonWidthOption.Wide))
-                                ) {
-                                    if (mediaState.isPlaying) {
-                                        Icon(painterResource(sharedR.drawable.ic_pause_filled),
-                                            stringResource(R.string.pause_icon),
-                                        )
-                                    } else {
-                                        Icon(painterResource(sharedR.drawable.ic_play_arrow_filled),
-                                            stringResource(R.string.play_icon)
-                                        )
+                                LabelTooltip(stringResource(if (mediaState.isPlaying) R.string.pause_icon else R.string.play_icon)) {
+                                    FilledIconToggleButton(
+                                        checked = mediaState.isPlaying,
+                                        onCheckedChange = { togglePlayPause() },
+                                        shapes = IconButtonDefaults.toggleableShapes(),
+                                        modifier = Modifier.size(IconButtonDefaults.smallContainerSize(
+                                            IconButtonDefaults.IconButtonWidthOption.Wide))
+                                    ) {
+                                        if (mediaState.isPlaying) {
+                                            Icon(painterResource(sharedR.drawable.ic_pause_filled),
+                                                stringResource(R.string.pause_icon),
+                                            )
+                                        } else {
+                                            Icon(painterResource(sharedR.drawable.ic_play_arrow_filled),
+                                                stringResource(R.string.play_icon)
+                                            )
+                                        }
                                     }
                                 }
-                                FilledTonalIconButton(
-                                    shapes = IconButtonDefaults.shapes(),
-                                    onClick = playNext
-                                ) {
-                                    Icon(painterResource(sharedR.drawable.ic_skip_next_filled),
-                                        stringResource(R.string.skipnext_icon_track)
-                                    )
+                                LabelTooltip(stringResource(R.string.skipnext_icon_track)) {
+                                    FilledTonalIconButton(
+                                        shapes = IconButtonDefaults.shapes(),
+                                        onClick = playNext
+                                    ) {
+                                        Icon(painterResource(sharedR.drawable.ic_skip_next_filled),
+                                            stringResource(R.string.skipnext_icon_track)
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -144,32 +145,38 @@ fun WorkoutBottomBar(
                         stringResource(R.string.exercise_timer),
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    IconButton(
-                        onClick = startExerciseTimer,
-                        enabled = !isPreparing && !timerStarted
-                    ) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_play_arrow_filled),
-                            stringResource(R.string.start_exercise_timer)
-                        )
+                    LabelTooltip(stringResource(R.string.start_exercise_timer)) {
+                        IconButton(
+                            onClick = startExerciseTimer,
+                            enabled = !isPreparing && !timerStarted
+                        ) {
+                            Icon(
+                                painterResource(sharedR.drawable.ic_play_arrow_filled),
+                                stringResource(R.string.start_exercise_timer)
+                            )
+                        }
                     }
-                    IconButton(
-                        onClick = stopExerciseTimer,
-                        enabled = timerRunning || stopwatchActive
-                    ) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_stop_filled),
-                            stringResource(R.string.stop_exercise_timer)
-                        )
+                    LabelTooltip(stringResource(R.string.stop_exercise_timer)) {
+                        IconButton(
+                            onClick = stopExerciseTimer,
+                            enabled = timerRunning || stopwatchActive
+                        ) {
+                            Icon(
+                                painterResource(sharedR.drawable.ic_stop_filled),
+                                stringResource(R.string.stop_exercise_timer)
+                            )
+                        }
                     }
-                    IconButton(
-                        onClick = resetExerciseTimer,
-                        enabled = isPreparing || timerStarted || stopwatchActive
-                    ) {
-                        Icon(
-                            painterResource(sharedR.drawable.ic_replay),
-                            stringResource(R.string.reset_exercise_timer)
-                        )
+                    LabelTooltip(stringResource(R.string.reset_exercise_timer)) {
+                        IconButton(
+                            onClick = resetExerciseTimer,
+                            enabled = isPreparing || timerStarted || stopwatchActive
+                        ) {
+                            Icon(
+                                painterResource(sharedR.drawable.ic_replay),
+                                stringResource(R.string.reset_exercise_timer)
+                            )
+                        }
                     }
                 }
             }

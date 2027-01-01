@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.formatDayMonth
 import agdesigns.elevatefitness.utils.formatDate
 import agdesigns.elevatefitness.R
@@ -98,9 +101,12 @@ internal fun WeightPage(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     )
     BoxWithConstraints {
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             contentPadding = readableContentPadding(maxWidth, innerPadding.plus(PaddingValues(16.dp))),
             modifier = Modifier.fillMaxSize()
+                .verticalScrollbar(listState, innerPadding)
         ) {
             if (dailyWeights.size >= 2) {
                 item {
@@ -159,14 +165,16 @@ internal fun WeightPage(
                             }
                             // there is always a current weight
                             if (history.size > 1) {
-                                IconButton(onClick = { toDelete = bodyWeight.bodyWeightId }) {
-                                    Icon(
-                                        painterResource(sharedR.drawable.ic_delete),
-                                        stringResource(
-                                            R.string.weight_delete_description,
-                                            bodyWeight.date.toLocalDate().formatDate()
+                                LabelTooltip(stringResource(R.string.weight_delete_description, bodyWeight.date.toLocalDate().formatDate())) {
+                                    IconButton(onClick = { toDelete = bodyWeight.bodyWeightId }) {
+                                        Icon(
+                                            painterResource(sharedR.drawable.ic_delete),
+                                            stringResource(
+                                                R.string.weight_delete_description,
+                                                bodyWeight.date.toLocalDate().formatDate()
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
                         }

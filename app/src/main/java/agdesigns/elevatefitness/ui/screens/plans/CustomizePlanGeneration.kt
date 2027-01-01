@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.utils.plus
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.muscleNameResource
 import agdesigns.elevatefitness.utils.goalResource
 import agdesigns.elevatefitness.utils.expertiseResource
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.FlowRow
 import agdesigns.elevatefitness.ui.common.SelectableCard
 import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesEvent
 import agdesigns.elevatefitness.ui.screens.view_exercises.ExercisesViewModel
-import agdesigns.elevatefitness.utils.plus
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -147,55 +150,49 @@ fun CustomizePlanGeneration(
                 title = { Text(stringResource(R.string.generate_a_new_plan)) },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_close),
-                            contentDescription = stringResource(R.string.close_icon)
-                        )
-                    }
+                    NavigateUpButton(isClose = true) { navigator.navigateUp() }
                 },
                 actions = {
-                    FilledIconButton(
-                        onClick = {
-                            navigator.navigateUp()
-                            navigator.navigate(
-                                ViewGeneratedPlanDestination(
-                                    goalChoice.value,
-                                    expertiseLevel.value,
-                                    workoutSplit.value,
-                                    excludedExerciseIds.toList(),
-                                    customMuscleDays.map {
-                                        it.muscleOrdinals.toList()
-                                    }
+                    LabelTooltip(stringResource(R.string.done_icon)) {
+                        FilledIconButton(
+                            onClick = {
+                                navigator.navigateUp()
+                                navigator.navigate(
+                                    ViewGeneratedPlanDestination(
+                                        goalChoice.value,
+                                        expertiseLevel.value,
+                                        workoutSplit.value,
+                                        excludedExerciseIds.toList(),
+                                        customMuscleDays.map {
+                                            it.muscleOrdinals.toList()
+                                        }
+                                    )
                                 )
+                            },
+                            shapes = IconButtonDefaults.shapes(
+                                MaterialTheme.shapes.small,
+                                MaterialTheme.shapes.extraLarge
+                            ),
+                            enabled = customSplitIsValid || workoutSplit.value != WorkoutPlanSplit.CUSTOM
+                        ) {
+                            Icon(
+                                painter = painterResource(sharedR.drawable.ic_check),
+                                contentDescription = stringResource(R.string.done_icon)
                             )
-                        },
-                        shapes = IconButtonDefaults.shapes(
-                            MaterialTheme.shapes.small,
-                            MaterialTheme.shapes.extraLarge
-                        ),
-                        enabled = customSplitIsValid || workoutSplit.value != WorkoutPlanSplit.CUSTOM
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_check),
-                            contentDescription = stringResource(R.string.done_icon)
-                        )
+                        }
                     }
                 }
             )
         }
     ) { innerPadding ->
         BoxWithConstraints {
+            val scrollbarListState = rememberLazyListState()
             LazyColumn(
+                state = scrollbarListState,
                 contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.fillMaxSize()
+                    .verticalScrollbar(scrollbarListState, innerPadding)
             ) {
                 item {
                     Card(
@@ -647,18 +644,7 @@ fun ExcludeExercisesScreen(
                 title = { Text(pluralStringResource(R.plurals.n_exercises_excluded, localExcludedIds.size, localExcludedIds.size)) },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 },
                 actions = {
                     if (localExcludedIds.isNotEmpty()) {
@@ -689,8 +675,10 @@ fun ExcludeExercisesScreen(
                 leadingIcon = { Icon(painterResource(sharedR.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (searchQuery.isNotEmpty()) {
                     {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(R.string.clear_search))
+                        LabelTooltip(stringResource(R.string.clear_search)) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(painterResource(sharedR.drawable.ic_close), contentDescription = stringResource(R.string.clear_search))
+                            }
                         }
                     }
                 } else null,
@@ -809,6 +797,7 @@ fun ExcludeExercisesScreen(
 //            contentPadding = innerPadding + PaddingValues(bottom = 16.dp),
                     contentPadding = readableContentPadding(maxWidth),
                     modifier = Modifier.fillMaxSize()
+                        .verticalScrollbar(listState, innerPadding)
                 ) {
                     if (newExercises.size > 1) {
                         item {
@@ -912,34 +901,25 @@ fun CustomSplitEditorScreen(
                 title = { Text(stringResource(R.string.custom_split_editor_title)) },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_close),
-                            contentDescription = stringResource(R.string.close_icon)
-                        )
-                    }
+                    NavigateUpButton(isClose = true) { navigator.navigateUp() }
                 },
                 actions = {
-                    FilledIconButton(
-                        onClick = {
-                            navigator.navigateUp()
-                        },
-                        enabled = !noValidDays,
-                        shapes = IconButtonDefaults.shapes(
-                            MaterialTheme.shapes.small,
-                            MaterialTheme.shapes.extraLarge
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_check),
-                            contentDescription = stringResource(R.string.done_icon)
-                        )
+                    LabelTooltip(stringResource(R.string.done_icon)) {
+                        FilledIconButton(
+                            onClick = {
+                                navigator.navigateUp()
+                            },
+                            enabled = !noValidDays,
+                            shapes = IconButtonDefaults.shapes(
+                                MaterialTheme.shapes.small,
+                                MaterialTheme.shapes.extraLarge
+                            ),
+                        ) {
+                            Icon(
+                                painter = painterResource(sharedR.drawable.ic_check),
+                                contentDescription = stringResource(R.string.done_icon)
+                            )
+                        }
                     }
                 }
             )
@@ -963,6 +943,7 @@ fun CustomSplitEditorScreen(
                 state = lazyListState,
                 contentPadding = readableContentPadding(maxWidth, innerPadding + PaddingValues(bottom = 16.dp)),
                 modifier = Modifier.fillMaxSize()
+                    .verticalScrollbar(lazyListState, innerPadding)
             ) {
                 lazyGroupedCard(
                     colors = cardColors
@@ -985,17 +966,19 @@ fun CustomSplitEditorScreen(
                                     enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                                     exit = scaleOut(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())
                                 ) {
-                                    FilledIconButton(
-                                        onClick = {
-                                            viewModel.removeCustomDay(day.dayIndex)
-                                        },
-                                        shapes = IconButtonDefaults.shapes()
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(sharedR.drawable.ic_delete),
-                                            contentDescription = stringResource(R.string.delete_custom_split_day, day.dayIndex + 1),
-    //                                        tint = MaterialTheme.colorScheme.error
-                                        )
+                                    LabelTooltip(stringResource(R.string.delete_custom_split_day, day.dayIndex + 1)) {
+                                        FilledIconButton(
+                                            onClick = {
+                                                viewModel.removeCustomDay(day.dayIndex)
+                                            },
+                                            shapes = IconButtonDefaults.shapes()
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(sharedR.drawable.ic_delete),
+                                                contentDescription = stringResource(R.string.delete_custom_split_day, day.dayIndex + 1),
+        //                                        tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
                                     }
                                 }
                             }

@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.utils.displayRes
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.Sex
@@ -125,8 +126,10 @@ private fun NameRow(
                     .weight(1f)
                     .focusRequester(focusRequester)
             )
-            IconButton(onClick = submit) {
-                Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
+            LabelTooltip(stringResource(R.string.done_icon)) {
+                IconButton(onClick = submit) {
+                    Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
+                }
             }
         } else {
             Column(Modifier.weight(1f)) {
@@ -140,11 +143,13 @@ private fun NameRow(
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
-            IconButton(onClick = {
-                textFieldState.setTextAndSelectAll(name)
-                isEditing = true
-            }) {
-                Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_user_name))
+            LabelTooltip(stringResource(R.string.edit_icon_user_name)) {
+                IconButton(onClick = {
+                    textFieldState.setTextAndSelectAll(name)
+                    isEditing = true
+                }) {
+                    Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_user_name))
+                }
             }
         }
     }
@@ -218,11 +223,13 @@ fun PersonalInfoContent(
                 )
             }
 
-            IconButton(onClick = { editYear = true }) {
-                if (editYear) {
-                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
-                } else {
-                    Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_age))
+            LabelTooltip(stringResource(if (editYear) R.string.cancel_icon else R.string.edit_icon_age)) {
+                IconButton(onClick = { editYear = true }) {
+                    if (editYear) {
+                        Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                    } else {
+                        Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_age))
+                    }
                 }
             }
         }
@@ -321,8 +328,10 @@ fun PhysicalMeasurementsContent(
                         )
                     }
 
-                    IconButton(onClick = { isEditing = true }) {
-                        Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, stringResource(R.string.height)))
+                    LabelTooltip(stringResource(R.string.edit_icon_measurement_i, stringResource(R.string.height))) {
+                        IconButton(onClick = { isEditing = true }) {
+                            Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_measurement_i, stringResource(R.string.height)))
+                        }
                     }
                 } else {
                     OutlinedTextField(
@@ -363,21 +372,23 @@ fun PhysicalMeasurementsContent(
                         modifier = Modifier.weight(1f)
                     )
 
-                    IconButton(
-                        onClick = {
-                            if (inchesIsValid && feetIsValid) {
-                                submitValue()
-                            } else {
-                                feetText = (profileState.height / 2.54f / 12).toInt().toString()
-                                inchesText = ((profileState.height / 2.54f) % 12).toInt().toString()
-                                isEditing = false
+                    LabelTooltip(stringResource(if (inchesIsValid && feetIsValid) R.string.done_icon else R.string.cancel_icon)) {
+                        IconButton(
+                            onClick = {
+                                if (inchesIsValid && feetIsValid) {
+                                    submitValue()
+                                } else {
+                                    feetText = (profileState.height / 2.54f / 12).toInt().toString()
+                                    inchesText = ((profileState.height / 2.54f) % 12).toInt().toString()
+                                    isEditing = false
+                                }
                             }
-                        }
-                    ) {
-                        if (inchesIsValid && feetIsValid) {
-                            Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
-                        } else {
-                            Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                        ) {
+                            if (inchesIsValid && feetIsValid) {
+                                Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
+                            } else {
+                                Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                            }
                         }
                     }
                 }
@@ -424,8 +435,10 @@ fun PhysicalMeasurementsContent(
                 )
             }
 
-            IconButton(onClick = onBmiInfoClick) {
-                Icon(painterResource(sharedR.drawable.ic_help), stringResource(R.string.info_icon_bmi))
+            LabelTooltip(stringResource(R.string.info_icon_bmi)) {
+                IconButton(onClick = onBmiInfoClick) {
+                    Icon(painterResource(sharedR.drawable.ic_help), stringResource(R.string.info_icon_bmi))
+                }
             }
         }
     }

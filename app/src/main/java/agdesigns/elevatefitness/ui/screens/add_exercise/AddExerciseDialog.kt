@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.add_exercise
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
@@ -164,18 +168,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                 ) },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_close),
-                            contentDescription = stringResource(R.string.close_icon)
-                        )
-                    }
+                    NavigateUpButton(isClose = true) { navigator.navigateUp() }
                 }, actions = {
                     val keyboardController = LocalSoftwareKeyboardController.current
                     val fillString = stringResource(R.string.fill_every_field)
@@ -368,22 +361,24 @@ fun SharedTransitionScope.AddExerciseDialog(
                                 verticalAlignment = CenterVertically,
                                 modifier = Modifier.weight(0.5f)
                             ) {
-                                FilledTonalIconButton(
-                                    shapes = IconButtonDefaults.shapes(
-                                        shape = MaterialTheme.shapes.medium,
-                                        pressedShape = MaterialTheme.shapes.extraExtraLarge
-                                    ),
-                                    onClick = {
-                                        viewModel.onEvent(
-                                            AddExerciseEvent.UpdateSets(
-                                                max(1, state.repsArray.size-1).toUInt()
+                                LabelTooltip(stringResource(R.string.decrease_sets)) {
+                                    FilledTonalIconButton(
+                                        shapes = IconButtonDefaults.shapes(
+                                            shape = MaterialTheme.shapes.medium,
+                                            pressedShape = MaterialTheme.shapes.extraExtraLarge
+                                        ),
+                                        onClick = {
+                                            viewModel.onEvent(
+                                                AddExerciseEvent.UpdateSets(
+                                                    max(1, state.repsArray.size-1).toUInt()
+                                                )
                                             )
+                                        }
+                                    ) {
+                                        Icon(painterResource(sharedR.drawable.ic_remove),
+                                            stringResource(R.string.decrease_sets)
                                         )
                                     }
-                                ) {
-                                    Icon(painterResource(sharedR.drawable.ic_remove),
-                                        stringResource(R.string.decrease_sets)
-                                    )
                                 }
                                 Column {
                                     Text(stringResource(R.string.sets), style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(
@@ -393,19 +388,21 @@ fun SharedTransitionScope.AddExerciseDialog(
                                         Alignment.CenterHorizontally
                                     ))
                                 }
-                                FilledTonalIconButton(
-                                    shapes = IconButtonDefaults.shapes(
-                                        shape = MaterialTheme.shapes.medium,
-                                        pressedShape = MaterialTheme.shapes.extraExtraLarge
-                                    ),
-                                    onClick = {
-                                    viewModel.onEvent(
-                                        AddExerciseEvent.UpdateSets(
-                                            (state.repsArray.size + 1).toUInt()
+                                LabelTooltip(stringResource(R.string.increase_sets)) {
+                                    FilledTonalIconButton(
+                                        shapes = IconButtonDefaults.shapes(
+                                            shape = MaterialTheme.shapes.medium,
+                                            pressedShape = MaterialTheme.shapes.extraExtraLarge
+                                        ),
+                                        onClick = {
+                                        viewModel.onEvent(
+                                            AddExerciseEvent.UpdateSets(
+                                                (state.repsArray.size + 1).toUInt()
+                                            )
                                         )
-                                    )
-                                }) {
-                                    Icon(painterResource(sharedR.drawable.ic_add), stringResource(R.string.increase_sets))
+                                    }) {
+                                        Icon(painterResource(sharedR.drawable.ic_add), stringResource(R.string.increase_sets))
+                                    }
                                 }
                             }
                             Row(
@@ -591,14 +588,16 @@ fun SharedTransitionScope.AddExerciseDialog(
                                         val currentSetType = state.setTypesArray.getOrElse(index) { SetType.NORMAL }
                                         // used to see if this set can be a warm-up, we disallow warmups in the middle
                                         val previousWereWarmups = totalWarmupSets >= index
-                                        FilledTonalIconToggleButton(
-                                            checked = false,
-                                            onCheckedChange = { expanded = !expanded },
-                                        ) {
-                                            if (currentSetType == SetType.NORMAL) {
-                                                Text((index + 1 - totalWarmupSets).toString())
-                                            } else {
-                                                Text(stringResource(currentSetType.displayRes).first().uppercase())
+                                        LabelTooltip(stringResource(currentSetType.displayRes)) {
+                                            FilledTonalIconToggleButton(
+                                                checked = false,
+                                                onCheckedChange = { expanded = !expanded },
+                                            ) {
+                                                if (currentSetType == SetType.NORMAL) {
+                                                    Text((index + 1 - totalWarmupSets).toString())
+                                                } else {
+                                                    Text(stringResource(currentSetType.displayRes).first().uppercase())
+                                                }
                                             }
                                         }
                                         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -750,7 +749,9 @@ fun SharedTransitionScope.AddExerciseDialog(
                                 .aspectRatio(3f / 2f),
                             MaterialTheme.shapes.extraLarge
                         )
+                        val scrollbarListState = rememberLazyListState()
                         LazyColumn(
+                            state = scrollbarListState,
                             contentPadding = PaddingValues(
                                 end = innerPadding.calculateEndPadding(layoutDirection),
                                 top = innerPadding.calculateTopPadding(),
@@ -759,6 +760,7 @@ fun SharedTransitionScope.AddExerciseDialog(
                             modifier = Modifier
                                 .weight(1.2f)
                                 .fillMaxHeight()
+                                .verticalScrollbar(scrollbarListState, innerPadding)
                                 .imePadding(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -766,10 +768,13 @@ fun SharedTransitionScope.AddExerciseDialog(
                         }
                     }
                 } else {
+                    val scrollbarListState1 = rememberLazyListState()
                     LazyColumn(
+                        state = scrollbarListState1,
                         contentPadding = innerPadding,
                         modifier = Modifier
                             .fillMaxSize()
+                            .verticalScrollbar(scrollbarListState1, innerPadding)
                             .imePadding(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

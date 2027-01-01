@@ -1,5 +1,14 @@
 package agdesigns.elevatefitness.ui.screens.workout
 
+import androidx.compose.ui.graphics.Color
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.OnShortcut
+import agdesigns.elevatefitness.ui.common.onShortcutPreview
+import agdesigns.elevatefitness.ui.common.Shortcut
+import agdesigns.elevatefitness.ui.common.isInPictureInPicture
+import agdesigns.elevatefitness.ui.screens.workout.components.WorkoutMainAction
+import agdesigns.elevatefitness.ui.screens.workout.components.WorkoutPictureInPicture
+import agdesigns.elevatefitness.ui.screens.workout.components.tabletopHinge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.focusRequester
@@ -311,6 +320,32 @@ fun SharedTransitionScope.Workout(
     }
 
 
+    val startWorkout: () -> Unit = {
+        scope.launch { haptics.performHapticFeedback(HapticFeedbackType.ToggleOn) }
+        viewModel.onEvent(WorkoutEvent.StartWorkout)
+    }
+    val currentExercise = currentExerciseState.currentExercise
+    val mainAction = when {
+        !workoutState.workoutStarted -> WorkoutMainAction(
+            sharedR.drawable.ic_play_arrow_filled, stringResource(R.string.start_workout), startWorkout
+        )
+        currentExercise == null -> WorkoutMainAction(
+            sharedR.drawable.ic_done_all, stringResource(R.string.complete_workout), completeWorkout
+        )
+        currentExerciseState.setsDone >= currentExercise.reps.size -> WorkoutMainAction(
+            sharedR.drawable.ic_skip_next_filled, stringResource(R.string.next_exercise)
+        ) { viewModel.onEvent(WorkoutEvent.GoToNextExercise) }
+        else -> WorkoutMainAction(
+            sharedR.drawable.ic_check, stringResource(R.string.complete_set), completeSet
+        )
+    }
+    OnShortcut(Shortcut.PREVIOUS_EXERCISE, enabled = pagerState.currentPage > 0) {
+        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+    }
+    OnShortcut(Shortcut.NEXT_EXERCISE, enabled = pagerState.currentPage < pagerState.pageCount - 1) {
+        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+    }
+
     var mediaControlsDismissed by rememberSaveable { mutableStateOf(false) }
     val mediaSwipeState = rememberSwipeToDismissBoxState()
 
@@ -329,15 +364,32 @@ fun SharedTransitionScope.Workout(
             previewImageShouldDisappear = true
         }
     }
-    if (pagesContent.exercises.isNotEmpty() || (currentExerciseState.isLoading && previewExercise != null)) {
-        val windowSize = currentWindowAdaptiveInfoV2().windowSizeClass
+    if (isInPictureInPicture()) {
+        WorkoutPictureInPicture(
+            currentExerciseState = currentExerciseState,
+            weightUnit = stringResource(if (workoutState.imperialSystem) R.string.lb else R.string.kg),
+            mainAction = mainAction
+        )
+    } else if (pagesContent.exercises.isNotEmpty() || (currentExerciseState.isLoading && previewExercise != null)) {
+        val windowInfo = currentWindowAdaptiveInfoV2()
+        val tabletopHinge = windowInfo.windowPosture.tabletopHinge()
+        val isWide = windowInfo.windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
         // otherwise the first key pressed on a keyboard gives the focus to the close button, and
         // space would press it instead of controlling the music
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
-        Box(Modifier.focusRequester(focusRequester).focusTarget()) {
-            if (windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) {
+        Box(
+            Modifier
+                .onShortcutPreview(Shortcut.COMPLETE_SET) {
+                    if (!currentExerciseState.isLoading) mainAction.onClick()
+                }
+                .focusRequester(focusRequester)
+                .focusTarget()
+        ) {
+            if (isWide || tabletopHinge != null) {
                 DoublePaneWorkout(
+                    tabletopHinge = tabletopHinge,
+                    isWide = isWide,
                     animatedVisibilityScope = animatedVisibilityScope,
                     navigator = navigator,
                     previewExercise = previewExercise,
@@ -404,12 +456,7 @@ fun SharedTransitionScope.Workout(
                     ),
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = { navigator.navigateUp() }) {
-                            Icon(
-                                painter = painterResource(sharedR.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.go_back_icon)
-                            )
-                        }
+                        NavigateUpButton(containerColor = Color.Unspecified) { navigator.navigateUp() }
                     },
                     scrollBehavior = scrollBehavior
                 )

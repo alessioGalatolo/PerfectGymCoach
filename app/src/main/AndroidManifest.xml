@@ -6,6 +6,8 @@
          @bool/widgets_supported) -->
     <uses-sdk tools:overrideLibrary="androidx.compose.remote.creation.compose" />
 
+    <!-- to show the window with the ongoing workout -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <!--Permission for posting notifications-->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- map tiles of the gyms map (OpenFreeMap) -->
@@ -155,8 +157,15 @@
         <activity
             android:name=".MainActivity"
             android:launchMode="singleTop"
+            android:supportsPictureInPicture="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:theme="@style/Theme.ElevateFitness">
+
+            <!-- lets the launcher and the taskbar open more windows of the app -->
+            <property
+                android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
+                android:value="true" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -235,6 +244,12 @@
 
 
         </activity>
+
+        <!-- opens one more window of MainActivity -->
+        <activity
+            android:name=".ui.common.NewWindowActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver
             android:name=".widget.NextWorkoutWidgetProvider"

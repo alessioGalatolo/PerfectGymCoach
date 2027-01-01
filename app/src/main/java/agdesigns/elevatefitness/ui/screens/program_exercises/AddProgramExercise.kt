@@ -1,5 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.program_exercises
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.data.db.entity.Exercise
+import agdesigns.elevatefitness.ui.navigation.ViewExercisesDestination
+import agdesigns.elevatefitness.ui.common.Shortcut
+import agdesigns.elevatefitness.ui.common.OnShortcut
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.core.Animatable
@@ -97,6 +103,16 @@ fun SharedTransitionScope.AddProgramExercise(
                 break
         }
     }
+    OnShortcut(Shortcut.SEARCH) {
+        navigator.navigate(
+            ViewExercisesDestination(
+                programName = programName,
+                programId = programId,
+                muscleOrdinal = Exercise.Muscle.EVERYTHING.ordinal,
+                focusSearch = true,
+            )
+        )
+    }
     val expandedFab by remember { derivedStateOf { !listState.isScrollInProgress } }
     val dragStarted = rememberSaveable { mutableStateOf(false) }
 
@@ -120,18 +136,7 @@ fun SharedTransitionScope.AddProgramExercise(
                 ),
                 title = { Text(getProgramDisplayName(programName)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -183,7 +188,8 @@ fun SharedTransitionScope.AddProgramExercise(
             } else {
                 BoxWithConstraints {
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                            .verticalScrollbar(listState, innerPadding),
                         state = listState,
                         contentPadding = readableContentPadding(maxWidth, innerPadding),
                         horizontalAlignment = Alignment.CenterHorizontally

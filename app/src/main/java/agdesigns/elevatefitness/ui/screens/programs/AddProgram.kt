@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.programs
 
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
 import agdesigns.elevatefitness.ui.common.ContextMenu
 import agdesigns.elevatefitness.ui.common.contextMenu
@@ -136,18 +139,7 @@ fun SharedTransitionScope.AddProgram(
                     )
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -205,7 +197,8 @@ fun SharedTransitionScope.AddProgram(
                     LazyColumn(
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                            .verticalScrollbar(listState, innerPadding),
                         contentPadding = readableContentPadding(maxWidth, innerPadding)
                     ) {
                         if (state.aiSummary != null || state.isGeneratingAiSummary) {
@@ -247,27 +240,31 @@ fun SharedTransitionScope.AddProgram(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column (horizontalAlignment = Alignment.CenterHorizontally){
-                                    IconButton(onClick = {
-                                        viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
-                                            WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan-1),
-                                            WorkoutProgramReorder(state.programs[index-1].programId, programEntry.orderInWorkoutPlan)
-                                        )))
-                                    }, enabled = index > 0) {
-                                        Icon(painterResource(sharedR.drawable.ic_arrow_upward),
-                                            stringResource(R.string.move_program_up_info)
-                                        )
+                                    LabelTooltip(stringResource(R.string.move_program_up_info)) {
+                                        IconButton(onClick = {
+                                            viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
+                                                WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan-1),
+                                                WorkoutProgramReorder(state.programs[index-1].programId, programEntry.orderInWorkoutPlan)
+                                            )))
+                                        }, enabled = index > 0) {
+                                            Icon(painterResource(sharedR.drawable.ic_arrow_upward),
+                                                stringResource(R.string.move_program_up_info)
+                                            )
+                                        }
                                     }
                                     Text(stringResource(R.string.day), fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)
                                     Text("${programEntry.orderInWorkoutPlan+1}",
                                         fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)
-                                    IconButton(onClick = {
-                                        viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
-                                            WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan+1),
-                                            WorkoutProgramReorder(state.programs[index+1].programId, programEntry.orderInWorkoutPlan)
-                                        ))) }, enabled = index+1 < state.programs.size) {
-                                        Icon(painterResource(sharedR.drawable.ic_arrow_downward),
-                                            stringResource(R.string.move_program_down_info)
-                                        )
+                                    LabelTooltip(stringResource(R.string.move_program_down_info)) {
+                                        IconButton(onClick = {
+                                            viewModel.onEvent(ProgramsEvent.ReorderProgram(listOf(
+                                                WorkoutProgramReorder(programEntry.programId, programEntry.orderInWorkoutPlan+1),
+                                                WorkoutProgramReorder(state.programs[index+1].programId, programEntry.orderInWorkoutPlan)
+                                            ))) }, enabled = index+1 < state.programs.size) {
+                                            Icon(painterResource(sharedR.drawable.ic_arrow_downward),
+                                                stringResource(R.string.move_program_down_info)
+                                            )
+                                        }
                                     }
                                 }
                                 val interactionSource = remember { MutableInteractionSource() }

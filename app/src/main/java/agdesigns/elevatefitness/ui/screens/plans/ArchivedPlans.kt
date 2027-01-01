@@ -1,12 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
-import androidx.compose.ui.res.painterResource
+import agdesigns.elevatefitness.ui.common.NavigateUpButton
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -25,7 +24,6 @@ import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.ui.navigation.DestinationsNavigator
 import agdesigns.elevatefitness.ui.common.EmptyScreenInfo
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -58,18 +56,7 @@ fun ArchivedPlans(
                 ),
                 title = { Text(stringResource(R.string.archived_plans_title)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigator.navigateUp() },
-                        shapes = IconButtonDefaults.shapes(),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(sharedR.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.go_back_icon)
-                        )
-                    }
+                    NavigateUpButton { navigator.navigateUp() }
                 },
                 scrollBehavior = scrollBehavior
             )
@@ -83,9 +70,12 @@ fun ArchivedPlans(
         } else {
             // if you have some archived plans
             BoxWithConstraints {
+                val listState = rememberLazyListState()
                 LazyColumn(
+                    state = listState,
                     contentPadding = readableContentPadding(maxWidth, innerPadding),
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
+                        .verticalScrollbar(listState, innerPadding).padding(horizontal = 16.dp)
                 ) {
                     itemsIndexed(items = archiveState.archivedPlans, key = { _, it -> it.first.planId })
                     { index, plan ->

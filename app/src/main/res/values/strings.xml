@@ -1386,4 +1386,16 @@
         <item quantity="one">%1$d-week streak</item>
         <item quantity="other">%1$d-week streak</item>
     </plurals>
+    <string name="enter_fullscreen">Full screen</string>
+    <string name="exit_fullscreen">Exit full screen</string>
+    <string name="picture_in_picture">Keep on top in a small window</string>
+    <string name="shortcut_primary_action">Main button of the screen</string>
+    <string name="shortcut_new_window">New window</string>
+    <string name="shortcut_complete_set">Complete set or go to the next step</string>
+    <string name="shortcut_play_pause">Play or pause the music</string>
+    <string name="shortcut_group_workout">Workout</string>
+    <string name="workout_in_other_window">The workout is open in another window</string>
+    <string name="drop_plan_here">Drop the plan here to import it</string>
+    <string name="pip_seconds">%1$d s</string>
+    <string name="pip_next_set">Set %1$d of %2$d: %3$s × %4$s %5$s</string>
 </resources>

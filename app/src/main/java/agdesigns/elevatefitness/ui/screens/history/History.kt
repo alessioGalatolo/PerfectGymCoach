@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.history
 
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
 import agdesigns.elevatefitness.utils.formatNumber
 import agdesigns.elevatefitness.utils.formatFullMonth
 import agdesigns.elevatefitness.utils.formatDateAndTime
@@ -108,6 +109,7 @@ fun History(
                     contentPadding = readableContentPadding(maxWidth, innerPadding),
                     state = listState,
                     modifier = Modifier.fillMaxSize()
+                        .verticalScrollbar(listState, innerPadding)
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

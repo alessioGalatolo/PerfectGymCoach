@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.screens.profile
 
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.R
 import agdesigns.elevatefitness.data.db.entity.WorkoutRecord
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -259,8 +260,10 @@ fun IncrementRow(
                 )
             }
 
-            IconButton(onClick = { isEditing = true }) {
-                Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_increment_i, label))
+            LabelTooltip(stringResource(R.string.edit_icon_increment_i, label)) {
+                IconButton(onClick = { isEditing = true }) {
+                    Icon(painterResource(sharedR.drawable.ic_edit), stringResource(R.string.edit_icon_increment_i, label))
+                }
             }
         } else {
             OutlinedTextField(
@@ -282,20 +285,22 @@ fun IncrementRow(
                 modifier = Modifier.weight(1f)
             )
 
-            IconButton(
-                onClick = {
-                    if (isValid) {
-                        submitValue()
-                    } else {
-                        textValue = value.toString()
-                        isEditing = false
+            LabelTooltip(stringResource(if (isValid) R.string.done_icon else R.string.cancel_icon)) {
+                IconButton(
+                    onClick = {
+                        if (isValid) {
+                            submitValue()
+                        } else {
+                            textValue = value.toString()
+                            isEditing = false
+                        }
                     }
-                }
-            ) {
-                if (isValid) {
-                    Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
-                } else {
-                    Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                ) {
+                    if (isValid) {
+                        Icon(painterResource(sharedR.drawable.ic_check), stringResource(R.string.done_icon))
+                    } else {
+                        Icon(painterResource(sharedR.drawable.ic_close), stringResource(R.string.cancel_icon))
+                    }
                 }
             }
         }

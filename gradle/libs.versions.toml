@@ -1,17 +1,19 @@
 [versions]
 # Jetpack compose
 compose_bom = "2026.09.00"
+# the phone app uses alphas: material3 1.6 has the scrollbars. Needs compileSdk 37.2 and AGP 9.4+
+compose_bom_alpha = "2026.12.01"
 kotlinx_serialization = "1.11.0"
 kotlinx_datetime = "0.8.0"  # 0.9+ needs a newer kotlin
-material3 = "1.5.0-rc01"  # handle material 3 seperately to get latest
+material3 = "1.6.0-alpha03"  # interactiveScrollbar is not in 1.5
 activity_compose = "1.13.0"  # back handler, etc.
 accompanist = "0.37.3"
 coil = "3.4.0"
 # navigation and adaptive
-nav3Core = "1.1.0"
+nav3Core = "1.2.2"
 lifecycleViewmodelNav3 = "2.10.0"
-material3AdaptiveNavigationSuite = "1.5.0-rc01"
-adaptive = "1.3.0"
+material3AdaptiveNavigationSuite = "1.6.0-alpha03"
+adaptive = "1.4.0-alpha03"
 reorderable = "3.0.0"
 # facilitators
 hilt = "2.59.2"
@@ -59,19 +61,19 @@ grpc-gen-kotlin = "1.5.0:jdk8@jar"
 grpc-kotlin = "1.5.0"
 protobuf-gen-javalite = "3.0.0"
 # Plugin versions
-android_application = "9.2.1"
-android_library = "9.2.1"
+android_application = "9.5.3"
+android_library = "9.5.3"
 kotlin_android = "2.3.20"
 kotlin_serialization = "2.3.20"
 compose_plugin = "2.3.20"
 ksp = "2.3.2"
 hilt_plugin = "2.59.2"  # only used by the watch app, the phone app uses metro
 metro = "1.6.1"
-protobuf_plugin = "0.9.6"
+protobuf_plugin = "0.10.1"
 google_services = "4.4.4"
 firebase_bom = "34.12.0"
 crashlytics = "3.0.7"
-adaptive_navigation3 = "1.3.0"
+adaptive_navigation3 = "1.4.0-alpha03"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android_application" }
@@ -93,6 +95,7 @@ crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyti
 maplibre-android = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose_bom" }
+compose-bom-alpha = { group = "androidx.compose", name = "compose-bom-alpha", version.ref = "compose_bom_alpha" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }

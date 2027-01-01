@@ -1,7 +1,11 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import agdesigns.elevatefitness.ui.common.verticalScrollbar
+import androidx.compose.foundation.lazy.rememberLazyListState
+import agdesigns.elevatefitness.ui.common.LabelTooltip
 import agdesigns.elevatefitness.ui.common.ContextMenu
 import agdesigns.elevatefitness.ui.common.contextMenu
+import agdesigns.elevatefitness.ui.common.fullscreenAction
 import agdesigns.elevatefitness.ui.common.onSecondaryClick
 import agdesigns.elevatefitness.ui.common.rememberContextMenuState
 import agdesigns.elevatefitness.utils.formatDecimals
@@ -209,8 +213,11 @@ fun SharedTransitionScope.ExercisePages(
             onDismissRequest = { exercisesOverviewSheetOpen = false },
             sheetState = sheetState
         ) {
+            val listState = rememberLazyListState()
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 8.dp)
+                state = listState,
+                contentPadding = PaddingValues(bottom = 8.dp),
+                modifier = Modifier.verticalScrollbar(listState)
             ) {
                 exercisesOverviewItems(
                     exercises = pagesContent.exercises,
@@ -248,20 +255,22 @@ fun SharedTransitionScope.ExercisePages(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            horizontalPagerState.animateScrollToPage(
-                                horizontalPagerState.currentPage - 1
-                            )
-                        }
-                    },
-                    enabled = horizontalPagerState.currentPage > 0,
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_arrow_back),
-                        stringResource(R.string.arrowback_icon_previous_ex)
-                    )
+                LabelTooltip(stringResource(R.string.arrowback_icon_previous_ex)) {
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                horizontalPagerState.animateScrollToPage(
+                                    horizontalPagerState.currentPage - 1
+                                )
+                            }
+                        },
+                        enabled = horizontalPagerState.currentPage > 0,
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_arrow_back),
+                            stringResource(R.string.arrowback_icon_previous_ex)
+                        )
+                    }
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -292,21 +301,23 @@ fun SharedTransitionScope.ExercisePages(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            horizontalPagerState.animateScrollToPage(
-                                horizontalPagerState.currentPage + 1
-                            )
-                        }
-                    },
-                    enabled = horizontalPagerState.currentPage < horizontalPagerState.pageCount - 1,
-                    modifier = Modifier
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_arrow_forward),
-                        stringResource(R.string.arrowforward_icon_next_ex)
-                    )
+                LabelTooltip(stringResource(R.string.arrowforward_icon_next_ex)) {
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                horizontalPagerState.animateScrollToPage(
+                                    horizontalPagerState.currentPage + 1
+                                )
+                            }
+                        },
+                        enabled = horizontalPagerState.currentPage < horizontalPagerState.pageCount - 1,
+                        modifier = Modifier
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_arrow_forward),
+                            stringResource(R.string.arrowforward_icon_next_ex)
+                        )
+                    }
                 }
             }
         }
@@ -461,7 +472,8 @@ fun SharedTransitionScope.ExercisePages(
                                 {}, {},
                                 {},
                                 false,
-                                {}
+                                {},
+                                workoutStarted = false
                             )
                         },
                         addSet = {},
@@ -553,7 +565,8 @@ fun SharedTransitionScope.ExercisePages(
                                         )
                                     },
                                     mediaControlsDismissed = mediaControlsDismissed,
-                                    showMediaControls = resetMediaControlVisibility
+                                    showMediaControls = resetMediaControlVisibility,
+                                    workoutStarted = workoutState.workoutStarted
                                 )
                             },
                             addSet = addSet,
@@ -660,10 +673,12 @@ fun ExercisePage(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            IconButton(
-                onClick = toggleInfoDialog
-            ) {
-                Icon(painterResource(sharedR.drawable.ic_info), stringResource(R.string.info_icon_ex_desc))
+            LabelTooltip(stringResource(R.string.info_icon_ex_desc)) {
+                IconButton(
+                    onClick = toggleInfoDialog
+                ) {
+                    Icon(painterResource(sharedR.drawable.ic_info), stringResource(R.string.info_icon_ex_desc))
+                }
             }
             if (supersetWith != null) {
                 Text(
@@ -970,21 +985,23 @@ fun SuggestModificationCard(
                         .weight(1f),
                     style = MaterialTheme.typography.titleLarge
                 )
-                IconButton(
-                    {
-                        if (!disableActions) {
-                            notToday = true
-                        }
-                    },
-                    modifier = Modifier.padding(8.dp),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_close),
-                        contentDescription = stringResource(R.string.close_icon)
-                    )
+                LabelTooltip(stringResource(R.string.close_icon)) {
+                    IconButton(
+                        {
+                            if (!disableActions) {
+                                notToday = true
+                            }
+                        },
+                        modifier = Modifier.padding(8.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_close),
+                            contentDescription = stringResource(R.string.close_icon)
+                        )
+                    }
                 }
             }
             Text(
@@ -1075,18 +1092,20 @@ fun SuggestBodyweightUpdate(
                         .weight(1f),
                     style = MaterialTheme.typography.titleLarge
                 )
-                IconButton({
-                        notToday = true
-                    },
-                    modifier = Modifier.padding(8.dp),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
-                ) {
-                    Icon(
-                        painterResource(sharedR.drawable.ic_close),
-                        contentDescription = stringResource(R.string.close_icon)
-                    )
+                LabelTooltip(stringResource(R.string.close_icon)) {
+                    IconButton({
+                            notToday = true
+                        },
+                        modifier = Modifier.padding(8.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        Icon(
+                            painterResource(sharedR.drawable.ic_close),
+                            contentDescription = stringResource(R.string.close_icon)
+                        )
+                    }
                 }
             }
             Text(
@@ -1286,8 +1305,14 @@ fun ExerciseSettingsMenu(
     addExercise: () -> Unit,
     viewStatistics: () -> Unit,
     mediaControlsDismissed: Boolean,
-    showMediaControls: () -> Unit
+    showMediaControls: () -> Unit,
+    workoutStarted: Boolean
 ) {
+    // here instead of in the top bar, which is on top of the image
+    val windowActions = listOfNotNull(
+        fullscreenAction(),
+        if (workoutStarted) pictureInPictureAction() else null
+    )
     IconsWithOverflow(
         maxVisibleItems = 0,
         contents = buildList {
@@ -1328,6 +1353,7 @@ fun ExerciseSettingsMenu(
                     )
                 )
             }
+            addAll(windowActions)
         }
     )
 }
