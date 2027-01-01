@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.programs
 
+import agdesigns.elevatefitness.data.db.entity.ProgramExerciseAndInfo
+import agdesigns.elevatefitness.ui.common.ContextMenu
+import agdesigns.elevatefitness.ui.common.contextMenu
+import agdesigns.elevatefitness.ui.common.rememberContextMenuState
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.foundation.layout.*
@@ -267,7 +271,71 @@ fun SharedTransitionScope.AddProgram(
                                     }
                                 }
                                 val interactionSource = remember { MutableInteractionSource() }
-                                ReorderableItem(reorderableState, key = programEntry.programId) {
+                                val contextMenuState = rememberContextMenuState()
+                                val menuItems: @Composable (ProgramExerciseAndInfo?) -> List<IconAndLabel> = { currentExercise ->
+                                    listOf(
+                                    IconAndLabel(
+                                        sharedR.drawable.ic_play_circle,
+                                        stringResource(R.string.start_workout),
+                                        onClick = {
+                                            navigator.navigate(
+                                                WorkoutDestination(
+                                                    programId = programEntry.programId,
+                                                    previewExercise = currentExercise
+                                                )
+                                            )
+                                        }
+                                    ),
+                                    IconAndLabel(
+                                        sharedR.drawable.ic_edit,
+                                        stringResource(R.string.edit),
+                                        onClick = {
+                                            navigator.navigate(
+                                                AddProgramExerciseDestination(
+                                                    programName = programEntry.name,
+                                                    programId = programEntry.programId
+                                                )
+                                            )
+                                        }
+                                    ),
+                                    IconAndLabel(
+                                        sharedR.drawable.ic_drive_file_rename_outline,
+                                        stringResource(R.string.rename),
+
+                                    ) {
+                                        viewModel.onEvent(
+                                            ProgramsEvent.ToggleChangeNameDialog(
+                                                programEntry.programId
+                                            )
+                                        )
+                                    },
+                                    IconAndLabel(
+                                        sharedR.drawable.ic_content_copy,
+                                        stringResource(R.string.duplicate),
+                                    ) {
+                                        viewModel.onEvent(
+                                            ProgramsEvent.DuplicateProgram(
+                                                programEntry.programId
+                                            )
+                                        )
+                                    },
+                                    IconAndLabel(
+                                        sharedR.drawable.ic_delete,
+                                        stringResource(R.string.delete),
+                                    ) {
+                                        viewModel.onEvent(ProgramsEvent.DeleteProgram(programEntry.programId))
+                                    }
+                                )
+                                }
+                                ReorderableItem(
+                                    reorderableState,
+                                    key = programEntry.programId,
+                                    modifier = Modifier.contextMenu(contextMenuState)
+                                ) {
+                                    ContextMenu(
+                                        contextMenuState,
+                                        menuItems(state.exercisesAndInfo[programEntry.programId]?.firstOrNull())
+                                    )
                                     WorkoutCard(
                                         navigator = navigator,
                                         showCompact = isDragging,
@@ -335,61 +403,7 @@ fun SharedTransitionScope.AddProgram(
                                                 zIndexInOverlay = 1f
                                             ),
                                         trailingIcons = { currentExercise ->
-                                            IconsWithOverflow(
-                                                contents = listOf(
-                                                    IconAndLabel(
-                                                        sharedR.drawable.ic_play_circle,
-                                                        stringResource(R.string.start_workout),
-                                                        onClick = {
-                                                            navigator.navigate(
-                                                                WorkoutDestination(
-                                                                    programId = programEntry.programId,
-                                                                    previewExercise = currentExercise
-                                                                )
-                                                            )
-                                                        }
-                                                    ),
-                                                    IconAndLabel(
-                                                        sharedR.drawable.ic_edit,
-                                                        stringResource(R.string.edit),
-                                                        onClick = {
-                                                            navigator.navigate(
-                                                                AddProgramExerciseDestination(
-                                                                    programName = programEntry.name,
-                                                                    programId = programEntry.programId
-                                                                )
-                                                            )
-                                                        }
-                                                    ),
-                                                    IconAndLabel(
-                                                        sharedR.drawable.ic_drive_file_rename_outline,
-                                                        stringResource(R.string.rename),
-
-                                                    ) {
-                                                        viewModel.onEvent(
-                                                            ProgramsEvent.ToggleChangeNameDialog(
-                                                                programEntry.programId
-                                                            )
-                                                        )
-                                                    },
-                                                    IconAndLabel(
-                                                        sharedR.drawable.ic_content_copy,
-                                                        stringResource(R.string.duplicate),
-                                                    ) {
-                                                        viewModel.onEvent(
-                                                            ProgramsEvent.DuplicateProgram(
-                                                                programEntry.programId
-                                                            )
-                                                        )
-                                                    },
-                                                    IconAndLabel(
-                                                        sharedR.drawable.ic_delete,
-                                                        stringResource(R.string.delete),
-                                                    ) {
-                                                        viewModel.onEvent(ProgramsEvent.DeleteProgram(programEntry.programId))
-                                                    }
-                                                )
-                                            )
+                                            IconsWithOverflow(contents = menuItems(currentExercise))
                                         }
                                     )
                                 }

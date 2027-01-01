@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.history.components
 
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
 import agdesigns.elevatefitness.utils.initial
 import agdesigns.elevatefitness.utils.formatWeekdayAndDay
 import agdesigns.elevatefitness.utils.formatTime
@@ -245,13 +248,11 @@ private fun HeatmapYearBlock(
     onWeekClick: (HeatmapWeek) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = Modifier.fillMaxWidth()
     ) {
         year.months.forEachIndexed { monthIndex, weeks ->
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -286,16 +287,27 @@ private fun HeatmapCell(
 ) {
     val shape = RoundedCornerShape(4.dp)
     val color = heatmapColor(heatmapLevel(week.workouts, maxWeeklyWorkouts))
+    val interactionSource = remember { MutableInteractionSource() }
+    // the space between the cells can be tapped too
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            .then(
+                if (week.isFuture) Modifier else Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null, // drawn on the cell
+                    onClick = onClick
+                )
+            )
+            .padding(2.dp)
+            .clip(shape)
             .background(if (week.isFuture) color.copy(alpha = 0.35f) else color, shape)
             .then(
                 if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape)
                 else Modifier
             )
-            .then(if (week.isFuture) Modifier else Modifier.clickable(onClick = onClick))
+            .indication(interactionSource, ripple())
     )
 }
 

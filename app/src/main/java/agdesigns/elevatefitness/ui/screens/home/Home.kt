@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.home
 
+import agdesigns.elevatefitness.ui.common.ContextMenu
+import agdesigns.elevatefitness.ui.common.IconAndLabel
+import agdesigns.elevatefitness.ui.common.contextMenu
+import agdesigns.elevatefitness.ui.common.rememberContextMenuState
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.BuildConfig
@@ -290,6 +294,7 @@ fun SharedTransitionScope.Home(
             val emptyWorkoutSharedContentState = rememberSharedContentState(
                 workoutKey(SharedElementType.Bounds, programId = null)
             )
+            val contextMenuStates = otherPrograms.map { key(it.programId) { rememberContextMenuState() } }
             val otherProgramsPagerStates = otherPrograms.map { program ->
                 key(program.programId) {
                     rememberPagerState(pageCount = {
@@ -380,74 +385,92 @@ fun SharedTransitionScope.Home(
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     Spacer(modifier = Modifier.height(dimensionResource(R.dimen.header_to_content_padding)))
-                    WorkoutCard(
-                        program = currentProgram,
-                        exercises = currentExercises,
-                        cardShape = MaterialTheme.shapes.extraLarge,
-                        cardElevation = 2.dp,
-                        // TODO: add message when no exercises in the program
-                        onCardClick = { previewExercise ->
-                            navigator.navigate(
-                                WorkoutDestination(
-                                    programId = currentProgram.programId,
-                                    previewExercise = previewExercise
-                                ),
+                    val contextMenuState = rememberContextMenuState()
+                    Box(Modifier.contextMenu(contextMenuState)) {
+                        ContextMenu(
+                            contextMenuState,
+                            programMenuItems(
+                                quickStart = {
+                                    navigator.navigate(
+                                        WorkoutDestination(
+                                            programId = currentProgram.programId,
+                                            previewExercise = currentExercises.first(),
+                                            quickStart = true
+                                        )
+                                    )
+                                }.takeIf { currentExercises.isNotEmpty() },
+                                edit = { editProgram(currentProgram) }
                             )
-                        },
-                        navigator = navigator,
-                        // FIXME: suboptimal solution
-                        cardModifier = Modifier
-                            .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
-                            .sharedBounds(
-                                sharedContentState = rememberSharedContentState(
-                                    workoutKey(SharedElementType.Bounds, currentProgram.programId)
-                                ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ ->
-                                    MotionScheme.expressive().slowSpatialSpec()
-                                }
-//                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
-                            ),
-                        imageModifier = Modifier
-                            .sharedBounds(
-                                sharedContentState =
-                                    rememberSharedContentState(
-                                        workoutKey(SharedElementType.Image, currentProgram.programId)
+                        )
+                        WorkoutCard(
+                            program = currentProgram,
+                            exercises = currentExercises,
+                            cardShape = MaterialTheme.shapes.extraLarge,
+                            cardElevation = 2.dp,
+                            // TODO: add message when no exercises in the program
+                            onCardClick = { previewExercise ->
+                                navigator.navigate(
+                                    WorkoutDestination(
+                                        programId = currentProgram.programId,
+                                        previewExercise = previewExercise
                                     ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
-                                boundsTransform = { _, _ ->
-                                    MotionScheme.expressive().slowSpatialSpec()
-                                }
-                            )
-                            .graphicsLayer(
-                                shape = MaterialTheme.shapes.extraLarge,
-                                clip = true
-                            ),
-                        // bounds, not element: the Workout title is a different text and style
-                        exerciseModifier = Modifier
-                            .sharedBounds(
-                                sharedContentState = rememberSharedContentState(
-                                    workoutKey(SharedElementType.Title, currentProgram.programId)
-                                ),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                boundsTransform = { _, _ ->
-                                    MotionScheme.expressive().slowSpatialSpec()
-                                },
-                                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
-                                zIndexInOverlay = 1f
-                            ),
-                        trailingIcons = {
-                            IconButton(onClick = {
-                                editProgram(currentProgram)
-                            }) {
-                                Icon(
-                                    painterResource(sharedR.drawable.ic_edit),
-                                    stringResource(R.string.edit_icon_program)
                                 )
+                            },
+                            navigator = navigator,
+                            // FIXME: suboptimal solution
+                            cardModifier = Modifier
+                                .padding(horizontal = dimensionResource(R.dimen.screen_edge_padding))
+                                .sharedBounds(
+                                    sharedContentState = rememberSharedContentState(
+                                        workoutKey(SharedElementType.Bounds, currentProgram.programId)
+                                    ),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ ->
+                                        MotionScheme.expressive().slowSpatialSpec()
+                                    }
+    //                            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds
+                                ),
+                            imageModifier = Modifier
+                                .sharedBounds(
+                                    sharedContentState =
+                                        rememberSharedContentState(
+                                            workoutKey(SharedElementType.Image, currentProgram.programId)
+                                        ),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    clipInOverlayDuringTransition = OverlayClip(MaterialTheme.shapes.extraLarge),
+                                    boundsTransform = { _, _ ->
+                                        MotionScheme.expressive().slowSpatialSpec()
+                                    }
+                                )
+                                .graphicsLayer(
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    clip = true
+                                ),
+                            // bounds, not element: the Workout title is a different text and style
+                            exerciseModifier = Modifier
+                                .sharedBounds(
+                                    sharedContentState = rememberSharedContentState(
+                                        workoutKey(SharedElementType.Title, currentProgram.programId)
+                                    ),
+                                    animatedVisibilityScope = animatedVisibilityScope,
+                                    boundsTransform = { _, _ ->
+                                        MotionScheme.expressive().slowSpatialSpec()
+                                    },
+                                    resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+                                    zIndexInOverlay = 1f
+                                ),
+                            trailingIcons = {
+                                IconButton(onClick = {
+                                    editProgram(currentProgram)
+                                }) {
+                                    Icon(
+                                        painterResource(sharedR.drawable.ic_edit),
+                                        stringResource(R.string.edit_icon_program)
+                                    )
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
             val otherProgramsItems: LazyListScope.() -> Unit = {
@@ -472,6 +495,15 @@ fun SharedTransitionScope.Home(
                             val exs = state.exercisesAndInfo[program.programId]?.sortedBy {
                                 it.orderInProgram
                             } ?: emptyList()
+                            val quickStart = {
+                                navigator.navigate(
+                                    WorkoutDestination(
+                                        programId = program.programId,
+                                        previewExercise = exs[pagerState.currentPage],
+                                        quickStart = true
+                                    )
+                                )
+                            }
                             subCard(
                                 modifier = Modifier
                                     .padding(horizontal = 8.dp)
@@ -483,6 +515,7 @@ fun SharedTransitionScope.Home(
                                         }
                                     )
                                     .fillMaxWidth()
+                                    .contextMenu(contextMenuStates[programIndex])
                                     .combinedClickable(
                                         onLongClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -497,6 +530,13 @@ fun SharedTransitionScope.Home(
                                         )
                                     }
                             ) {
+                                ContextMenu(
+                                    contextMenuStates[programIndex],
+                                    programMenuItems(
+                                        quickStart = quickStart.takeIf { exs.isNotEmpty() },
+                                        edit = { editProgram(program) }
+                                    )
+                                )
                                 Column {
                                     // Main content row
                                     Row(
@@ -636,8 +676,7 @@ fun SharedTransitionScope.Home(
                                             IconButton(
                                                 onClick = {
                                                     editProgram(program)
-                                                },
-                                                modifier = Modifier.size(36.dp)
+                                                }
                                             ) {
                                                 Icon(
                                                     painterResource(sharedR.drawable.ic_edit),
@@ -648,16 +687,7 @@ fun SharedTransitionScope.Home(
                                             }
                                             if (exs.isNotEmpty()) {
                                                 IconButton(
-                                                    onClick = {
-                                                        navigator.navigate(
-                                                            WorkoutDestination(
-                                                                programId = program.programId,
-                                                                previewExercise = exs[pagerState.currentPage],
-                                                                quickStart = true
-                                                            )
-                                                        )
-                                                    },
-                                                    modifier = Modifier.size(36.dp) // Smaller buttons
+                                                    onClick = quickStart
                                                 ) {
                                                     Icon(
                                                         painterResource(sharedR.drawable.ic_rocket_launch),
@@ -963,6 +993,15 @@ fun PlanChangeReminder(
         }
     }
 }
+
+/** Actions of a program in the menu opened by a right click, no [quickStart] if it is empty. */
+@Composable
+private fun programMenuItems(quickStart: (() -> Unit)?, edit: () -> Unit): List<IconAndLabel> = listOfNotNull(
+    quickStart?.let {
+        IconAndLabel(sharedR.drawable.ic_rocket_launch, stringResource(R.string.quick_start), onClick = it)
+    },
+    IconAndLabel(sharedR.drawable.ic_edit, stringResource(R.string.edit_icon_program), onClick = edit),
+)
 
 @Composable
 fun ResumeWorkoutCard(

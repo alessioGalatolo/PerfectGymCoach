@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
-import android.R.attr.checked
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,7 +43,48 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import kotlin.math.roundToInt
 
-data class IconAndLabel(@DrawableRes val icon: Int, val label: String, val onClick: () -> Unit)
+data class IconAndLabel(
+    @DrawableRes val icon: Int,
+    val label: String,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit
+)
+
+/** Menu with an item for each of [items], closed when one is chosen. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun IconAndLabelMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    items: List<IconAndLabel>
+) {
+    DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismissRequest) {
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(0, 1),
+            interactionSource = remember { MutableInteractionSource() },
+        ) {
+            items.fastForEachIndexed { index, item ->
+                DropdownMenuItem(
+                    shape = MenuDefaults.itemShape(index, items.size).shape,
+                    text = { Text(item.label) },
+                    enabled = item.enabled,
+                    leadingIcon = {
+                        Icon(
+                            painterResource(item.icon),
+                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        onDismissRequest()
+                        item.onClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IconsWithOverflow(
@@ -57,8 +97,6 @@ fun IconsWithOverflow(
     var expanded by remember { mutableStateOf(false) }
 
     val overflowContent: @Composable (List<IconAndLabel>) -> Unit = { items ->
-        val groupInteractionSource = remember { MutableInteractionSource() }
-
         Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
             TooltipBox(
                 positionProvider =
@@ -70,30 +108,7 @@ fun IconsWithOverflow(
                     Icon(painterResource(sharedR.drawable.ic_more_vert), null)
                 }
             }
-            DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-                DropdownMenuGroup(
-                    shapes = MenuDefaults.groupShape(0, 1),
-                    interactionSource = groupInteractionSource,
-                ) {
-                    items.fastForEachIndexed { index, item ->
-                        DropdownMenuItem(
-                            shape = MenuDefaults.itemShape(index, items.size).shape,
-                            text = { Text(item.label) },
-                            leadingIcon = {
-                                Icon(
-                                    painterResource(item.icon),
-                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                                    contentDescription = null,
-                                )
-                            },
-                            onClick = {
-                                expanded = false
-                                item.onClick()
-                            },
-                        )
-                    }
-                }
-            }
+            IconAndLabelMenu(expanded = expanded, onDismissRequest = { expanded = false }, items = items)
         }
     }
 

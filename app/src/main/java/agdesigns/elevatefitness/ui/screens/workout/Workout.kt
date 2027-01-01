@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.workout
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -327,58 +331,64 @@ fun SharedTransitionScope.Workout(
     }
     if (pagesContent.exercises.isNotEmpty() || (currentExerciseState.isLoading && previewExercise != null)) {
         val windowSize = currentWindowAdaptiveInfoV2().windowSizeClass
-        if (windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) {
-            DoublePaneWorkout(
-                animatedVisibilityScope = animatedVisibilityScope,
-                navigator = navigator,
-                previewExercise = previewExercise,
-                workoutState = workoutState,
-                currentExerciseState = currentExerciseState,
-                pagesContent = pagesContent,
-                mediaState = mediaState,
-                pagerState = pagerState,
-                sharedStateCard = sharedStateCard,
-                sharedStateImg = sharedStateImg,
-                containerTransitionFinished = containerTransitionFinished,
-                previewImageShouldDisappear = previewImageShouldDisappear,
-                mediaControlsDismissed = mediaControlsDismissed,
-                setDismissMediaControl = { mediaControlsDismissed = it },
-                mediaSwipeState = mediaSwipeState,
-                snackbarHostState = snackbarHostState,
-                scrollState = scrollState,
-                title = title,
-                completeWorkout = completeWorkout,
-                completeSet = completeSet,
-                onClose = onClose,
-                viewModel = viewModel,
-                mediaVM = mediaVM
-            )
-        } else {
-            SinglePaneWorkout(
-                animatedVisibilityScope = animatedVisibilityScope,
-                navigator = navigator,
-                previewExercise = previewExercise,
-                workoutState = workoutState,
-                currentExerciseState = currentExerciseState,
-                pagesContent = pagesContent,
-                mediaState = mediaState,
-                pagerState = pagerState,
-                sharedStateCard = sharedStateCard,
-                sharedStateImg = sharedStateImg,
-                containerTransitionFinished = containerTransitionFinished,
-                previewImageShouldDisappear = previewImageShouldDisappear,
-                mediaControlsDismissed = mediaControlsDismissed,
-                setDismissMediaControl = { mediaControlsDismissed = it },
-                mediaSwipeState = mediaSwipeState,
-                snackbarHostState = snackbarHostState,
-                scrollState = scrollState,
-                title = title,
-                completeWorkout = completeWorkout,
-                completeSet = completeSet,
-                onClose = onClose,
-                viewModel = viewModel,
-                mediaVM = mediaVM
-            )
+        // otherwise the first key pressed on a keyboard gives the focus to the close button, and
+        // space would press it instead of controlling the music
+        val focusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        Box(Modifier.focusRequester(focusRequester).focusTarget()) {
+            if (windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)) {
+                DoublePaneWorkout(
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    navigator = navigator,
+                    previewExercise = previewExercise,
+                    workoutState = workoutState,
+                    currentExerciseState = currentExerciseState,
+                    pagesContent = pagesContent,
+                    mediaState = mediaState,
+                    pagerState = pagerState,
+                    sharedStateCard = sharedStateCard,
+                    sharedStateImg = sharedStateImg,
+                    containerTransitionFinished = containerTransitionFinished,
+                    previewImageShouldDisappear = previewImageShouldDisappear,
+                    mediaControlsDismissed = mediaControlsDismissed,
+                    setDismissMediaControl = { mediaControlsDismissed = it },
+                    mediaSwipeState = mediaSwipeState,
+                    snackbarHostState = snackbarHostState,
+                    scrollState = scrollState,
+                    title = title,
+                    completeWorkout = completeWorkout,
+                    completeSet = completeSet,
+                    onClose = onClose,
+                    viewModel = viewModel,
+                    mediaVM = mediaVM
+                )
+            } else {
+                SinglePaneWorkout(
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    navigator = navigator,
+                    previewExercise = previewExercise,
+                    workoutState = workoutState,
+                    currentExerciseState = currentExerciseState,
+                    pagesContent = pagesContent,
+                    mediaState = mediaState,
+                    pagerState = pagerState,
+                    sharedStateCard = sharedStateCard,
+                    sharedStateImg = sharedStateImg,
+                    containerTransitionFinished = containerTransitionFinished,
+                    previewImageShouldDisappear = previewImageShouldDisappear,
+                    mediaControlsDismissed = mediaControlsDismissed,
+                    setDismissMediaControl = { mediaControlsDismissed = it },
+                    mediaSwipeState = mediaSwipeState,
+                    snackbarHostState = snackbarHostState,
+                    scrollState = scrollState,
+                    title = title,
+                    completeWorkout = completeWorkout,
+                    completeSet = completeSet,
+                    onClose = onClose,
+                    viewModel = viewModel,
+                    mediaVM = mediaVM
+                )
+            }
         }
     } else if (workoutState.workoutId != 0L){
         // program is empty, prompt to add an exercise

@@ -1,5 +1,9 @@
 package agdesigns.elevatefitness.ui.screens.workout.components
 
+import agdesigns.elevatefitness.ui.common.ContextMenu
+import agdesigns.elevatefitness.ui.common.contextMenu
+import agdesigns.elevatefitness.ui.common.onSecondaryClick
+import agdesigns.elevatefitness.ui.common.rememberContextMenuState
 import agdesigns.elevatefitness.utils.formatDecimals
 import agdesigns.elevatefitness.utils.formatDayMonthAndShortYear
 import androidx.compose.ui.res.painterResource
@@ -1470,11 +1474,25 @@ fun WorkoutRepsWeightRow(
         },
         deleteSet = deleteSet
     )
+    var expanded by remember { mutableStateOf(false) }
+    val contextMenuState = rememberContextMenuState()
+    ContextMenu(
+        contextMenuState,
+        listOf(
+            IconAndLabel(sharedR.drawable.ic_edit, stringResource(R.string.edit)) { dialogIsOpen = true },
+            IconAndLabel(sharedR.drawable.ic_delete, stringResource(R.string.delete), onClick = deleteSet),
+        )
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clip(CardDefaults.shape) // rounded bounds when clicking
+            .then(
+                // only completed sets can be edited, of the others only the type can change
+                if (toBeDone) Modifier.onSecondaryClick { expanded = true }
+                else Modifier.contextMenu(contextMenuState)
+            )
             .combinedClickable(onLongClick = {
                 if (!toBeDone) {
                     haptic.performHapticFeedback(
@@ -1494,7 +1512,6 @@ fun WorkoutRepsWeightRow(
             })
     ) {
         val tooltipState = rememberTooltipState()
-        var expanded by remember { mutableStateOf(false) }
         Box {
             TooltipBox(
                 positionProvider =

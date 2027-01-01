@@ -1,5 +1,6 @@
 package agdesigns.elevatefitness.ui.navigation
 
+import agdesigns.elevatefitness.ui.common.EscapeGoesBack
 import androidx.compose.ui.res.painterResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.*
@@ -138,6 +139,7 @@ fun RootDestinationGraph(
     ) }
 
     val activity = LocalActivity.current
+    EscapeGoesBack()
     NavigationSuiteScaffold(
         state = state,
         navigationSuiteType = navSuiteType,
@@ -229,15 +231,12 @@ fun RootDestinationGraph(
                         ) {
                             Icon(
                                 painter = painterResource(content.icon),
-                                contentDescription = if (content.showLabel) null
-                                    else stringResource(content.labelId),
+                                // no space for a label in the collapsed rail
+                                contentDescription = stringResource(content.labelId),
                                 modifier = Modifier.size(
                                     FloatingActionButtonDefaults.MediumIconSize
                                 )
                             )
-                            if (content.showLabel) {
-                                Text(stringResource(content.labelId))
-                            }
                         }
                     }
                     NavigationSuiteType.WideNavigationRailExpanded -> {

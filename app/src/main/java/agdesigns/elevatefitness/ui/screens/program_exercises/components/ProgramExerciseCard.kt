@@ -1,5 +1,10 @@
 package agdesigns.elevatefitness.ui.screens.program_exercises.components
 
+import agdesigns.elevatefitness.ui.common.ContextMenu
+import agdesigns.elevatefitness.ui.common.IconAndLabel
+import agdesigns.elevatefitness.ui.common.IconAndLabelMenu
+import agdesigns.elevatefitness.ui.common.contextMenu
+import agdesigns.elevatefitness.ui.common.rememberContextMenuState
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import agdesigns.elevatefitness.R
@@ -26,15 +31,11 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -104,20 +105,29 @@ fun SharedTransitionScope.ProgramExerciseCard(
     }
     // On multi-pane layouts the dialog opens in another pane while this card stays on screen
     val sharedConfig = sharedContentEnabled(!isMultiPaneLayout())
+    val editExercise = {
+        navigator.navigate(
+            AddExerciseDialogDestination(
+                previewExercise = exercise!!,
+                programId = programExercise.extProgramId,
+                programExerciseId = programExercise.programExerciseId,
+                continueAdding = false
+            )
+        )
+    }
+    val menuItems = listOf(
+        IconAndLabel(sharedR.drawable.ic_arrow_upward, stringResource(R.string.move_up), canMoveUp, moveUp),
+        IconAndLabel(sharedR.drawable.ic_arrow_downward, stringResource(R.string.move_down), canMoveDown, moveDown),
+        IconAndLabel(sharedR.drawable.ic_edit, stringResource(R.string.edit), onClick = editExercise),
+        IconAndLabel(sharedR.drawable.ic_content_copy, stringResource(R.string.duplicate), onClick = duplicateExercise),
+        IconAndLabel(sharedR.drawable.ic_delete, stringResource(R.string.remove), onClick = deleteExercise),
+    )
+    val contextMenuState = rememberContextMenuState()
     with(lazyItemScope) {
         ReorderableItem(reorderableListState, key = programExercise.programExerciseId) {
             val interactionSource = remember { MutableInteractionSource() }
             ElevatedCard(
-                onClick = {
-                    navigator.navigate(
-                        AddExerciseDialogDestination(
-                            previewExercise = exercise!!,
-                            programId = programExercise.extProgramId,
-                            programExerciseId = programExercise.programExerciseId,
-                            continueAdding = false
-                        )
-                    )
-                },
+                onClick = editExercise,
                 interactionSource = interactionSource,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -149,7 +159,9 @@ fun SharedTransitionScope.ProgramExerciseCard(
                     // clip removes card elevation, we need to reapply the shadow
                     .shadow(1.dp, CardDefaults.shape)
                     .clip(CardDefaults.shape)
+                    .contextMenu(contextMenuState)
             ) {
+                ContextMenu(contextMenuState, menuItems)
                 this@ElevatedCard.AnimatedVisibility(!dragStarted.value) {
                     Box(Modifier.fillMaxWidth()) {
                         AsyncImage(
@@ -231,95 +243,11 @@ fun SharedTransitionScope.ProgramExerciseCard(
                                     )
                                 }
                             }
-                            DropdownMenuPopup(
+                            IconAndLabelMenu(
                                 expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false }
-                            ) {
-                                DropdownMenuGroup(
-                                    shapes = MenuDefaults.groupShape(0, 1),
-                                    interactionSource = remember { MutableInteractionSource() },
-                                ) {
-                                    DropdownMenuItem(
-                                        shape = MenuDefaults.itemShape(0, 5).shape,
-                                        text = { Text(stringResource(R.string.move_up)) },
-                                        onClick = {
-                                            moveUp()
-                                            menuExpanded = false
-                                        },
-                                        enabled = canMoveUp,
-                                        leadingIcon = {
-                                            Icon(
-                                                painterResource(sharedR.drawable.ic_arrow_upward),
-                                                contentDescription = null
-                                            )
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        shape = MenuDefaults.itemShape(1, 5).shape,
-                                        text = { Text(stringResource(R.string.move_down)) },
-                                        onClick = {
-                                            moveDown()
-                                            menuExpanded = false
-                                        },
-                                        enabled = canMoveDown,
-                                        leadingIcon = {
-                                            Icon(
-                                                painterResource(sharedR.drawable.ic_arrow_downward),
-                                                contentDescription = null
-                                            )
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        shape = MenuDefaults.itemShape(2, 5).shape,
-                                        text = { Text(stringResource(R.string.edit)) },
-                                        onClick = {
-                                            navigator.navigate(
-                                                AddExerciseDialogDestination(
-                                                    previewExercise = exercise!!,
-                                                    programId = programExercise.extProgramId,
-                                                    programExerciseId = programExercise.programExerciseId,
-                                                    continueAdding = false
-                                                )
-                                            )
-                                            menuExpanded = false
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                painterResource(sharedR.drawable.ic_edit),
-                                                contentDescription = null
-                                            )
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        shape = MenuDefaults.itemShape(3, 5).shape,
-                                        text = { Text(stringResource(R.string.duplicate)) },
-                                        onClick = {
-                                            duplicateExercise()
-                                            menuExpanded = false
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                painterResource(sharedR.drawable.ic_content_copy),
-                                                contentDescription = null // the item's text describes it
-                                            )
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        shape = MenuDefaults.itemShape(4, 5).shape,
-                                        text = { Text(stringResource(R.string.remove)) },
-                                        onClick = {
-                                            deleteExercise()
-                                            menuExpanded = false
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                painterResource(sharedR.drawable.ic_delete),
-                                                contentDescription = null
-                                            )
-                                        }
-                                    )
-                                }
-                            }
+                                onDismissRequest = { menuExpanded = false },
+                                items = menuItems
+                            )
                         }
                     }
                 }

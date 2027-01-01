@@ -10,6 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,7 +112,7 @@ fun CompactWorkoutHeatmap(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .weight(1f)
+                    .minimumInteractiveComponentSize()
                     .clip(MaterialTheme.shapes.small)
                     .clickable(
                         onClickLabel = stringResource(R.string.show_workout_activity),
@@ -116,13 +120,14 @@ fun CompactWorkoutHeatmap(
                     )
                     .padding(horizontal = 4.dp, vertical = 8.dp)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.weight(1f)) {
                 months[monthIndex].second.forEach { week ->
                     CompactHeatmapCell(
                         week = week,
                         maxWeeklyWorkouts = maxWeeklyWorkouts,
                         current = week.weekStart == currentWeek,
-                        onClick = { onWeekOpen(week.weekStart) }
+                        onClick = { onWeekOpen(week.weekStart) },
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
             }
@@ -144,12 +149,27 @@ private fun CompactHeatmapCell(
     week: HeatmapWeek,
     maxWeeklyWorkouts: Int,
     current: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(6.dp)
     val color = heatmapColor(heatmapLevel(week.workouts, maxWeeklyWorkouts))
+    val interactionSource = remember { MutableInteractionSource() }
+    // the cell is small, so what can be tapped is larger: as wide as the space of the bar allows
     Box(
-        modifier = Modifier
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(48.dp)
+            // rest weeks have nothing to show in the list
+            .then(
+                if (week.workouts > 0) Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null, // drawn on the cell
+                    onClick = onClick
+                ) else Modifier
+            )
+    ) {
+        Box(Modifier
             .size(24.dp)
             .clip(shape)
             .background(if (week.isFuture) color.copy(alpha = 0.35f) else color)
@@ -157,7 +177,7 @@ private fun CompactHeatmapCell(
                 if (current) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape)
                 else Modifier
             )
-            // rest weeks have nothing to show in the list
-            .then(if (week.workouts > 0) Modifier.clickable(onClick = onClick) else Modifier)
-    )
+            .indication(interactionSource, ripple())
+        )
+    }
 }

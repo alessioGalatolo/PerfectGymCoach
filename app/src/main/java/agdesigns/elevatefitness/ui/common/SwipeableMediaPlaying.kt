@@ -70,6 +70,10 @@ fun SwipeableMediaPlaying(
         stringResource(R.string.tease_media_access_learn_more)
     } else mediaState.artist ?: stringResource(R.string.no_music_playing_info)
     val context = LocalContext.current
+    SpaceTogglesPlayback(
+        enabled = !shouldTeaseMediaAccess && mediaState.title != null,
+        togglePlayPause = togglePlayPause
+    )
 
     SwipeToDismissBox(
         state = swipeState,

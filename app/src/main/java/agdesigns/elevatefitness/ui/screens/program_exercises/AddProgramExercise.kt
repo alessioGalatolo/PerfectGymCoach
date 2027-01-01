@@ -3,7 +3,9 @@ package agdesigns.elevatefitness.ui.screens.program_exercises
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -38,7 +40,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -344,11 +345,8 @@ fun SupersetSelection(
         horizontalArrangement = Arrangement.Center,
         modifier = Modifier
             .clip(CardDefaults.shape)
-            .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick, onLongClick = {})
-            .wrapContentHeight()
+            .toggleable(value = linked, role = Role.Switch, onValueChange = { onClick() })
+            .minimumInteractiveComponentSize()
             .padding(horizontal = 16.dp)
     ) {
         val orientation = remember { Animatable(0f) }
@@ -364,7 +362,7 @@ fun SupersetSelection(
                 sharedR.drawable.ic_link
             else
                 sharedR.drawable.ic_link_off),
-            stringResource(if (linked) R.string.superset else R.string.superset_off),
+            null, // the label and the state of the toggle say it
             Modifier
                 .scale(scale.value)
                 .rotate(orientation.value)

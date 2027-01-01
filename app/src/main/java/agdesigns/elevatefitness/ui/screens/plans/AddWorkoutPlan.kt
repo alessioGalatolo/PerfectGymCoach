@@ -1,5 +1,8 @@
 package agdesigns.elevatefitness.ui.screens.plans
 
+import agdesigns.elevatefitness.ui.common.ContextMenu
+import agdesigns.elevatefitness.ui.common.contextMenu
+import agdesigns.elevatefitness.ui.common.rememberContextMenuState
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.res.painterResource
 import agdesigns.elevatefitness.shared.R as sharedR
@@ -745,6 +748,7 @@ fun LazyItemScope.PlanCard(
             }
         }
     ) {
+        val contextMenuState = rememberContextMenuState()
         // TODO: use GroupedCard instead
         val cardShape = when (secondaryCardPosition) {
             CardPositionInGroup.FIRST -> MaterialTheme.shapes.extraLarge.copy(
@@ -782,7 +786,9 @@ fun LazyItemScope.PlanCard(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (trailingActions.isNotEmpty()) Modifier.contextMenu(contextMenuState) else Modifier)
         ) {
+            ContextMenu(contextMenuState, trailingActions)
             Column(modifier = Modifier.padding(
                 dimensionResource(R.dimen.card_inner_padding)
             )) {

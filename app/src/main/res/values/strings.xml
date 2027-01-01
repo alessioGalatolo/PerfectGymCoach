@@ -971,7 +971,6 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="superset">Superset</string>
-    <string name="superset_off">Superset off</string>
     <string name="add_exercise">Add exercise</string>
     <string name="snackbar_exercise_added">Exercise added successfully, you can continue adding</string>
     <string name="image_highlighting_the_muscle">Image highlighting the muscle</string>
