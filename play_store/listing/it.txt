@@ -1,0 +1,54 @@
+Stanco delle app da palestra che richiedono un abbonamento solo per aprirle? Anch’io.
+
+Elevate Fitness è un’app gratuita e open source per tracciare i tuoi allenamenti in palestra, su telefono e smartwatch Wear OS. Impara le tue abitudini e routine, così passi meno tempo al telefono e più tempo ad allenarti.
+
+🏋🏻‍♂️ PIANIFICA I TUOI ALLENAMENTI
+• Crea piani e allenamenti personalizzati illimitati, anche con superset
+• Genera un nuovo piano in base al tuo obiettivo: massa muscolare, forza, resistenza o cardio
+• Scegli tra oltre 100 esercizi con istruzioni, o crea i tuoi
+• Condividi i tuoi piani con gli amici
+
+✒️ REGISTRA OGNI SERIE
+• Registra pesi e ripetizioni, con serie di riscaldamento, drop set e serie a cedimento
+• La compilazione intelligente suggerisce i valori in base agli allenamenti precedenti
+• Timer di recupero tra le serie
+• Salva le palestre in cui ti alleni e ricevi suggerimenti sui pesi per ognuna
+• Controlla la musica senza uscire dall’allenamento
+
+📊 GUARDA I TUOI PROGRESSI
+• Grafici e statistiche per i tuoi esercizi, incluso l’1RM stimato
+• Record personali, traguardi e settimane consecutive di allenamento
+• Cronologia completa degli allenamenti e andamento del peso corporeo
+
+⌚ APP PER WEAR OS
+• Avvia e segui l’allenamento dal polso, e registra le serie senza tirare fuori il telefono
+• Durante il recupero vedi quale peso caricare, e una vibrazione ti avvisa quando è finito
+• Tieni traccia di battito cardiaco e calorie
+• Monitoraggio facoltativo di ripetizioni, tempo e ROM per gli esercizi supportati
+• Controlla la musica
+L’app per Wear OS funziona insieme all’app per telefono, che deve essere installata.
+
+⌚ RIQUADRO (TILE) PER WEAR OS
+Aggiungi il riquadro "Prossimo allenamento" al tuo smartwatch per vedere cosa prevede il tuo piano e quanti allenamenti hai fatto questa settimana. Tocca Inizia per cominciare, o Riprendi per tornare a un allenamento in corso. Sugli smartwatch che supportano i widget di Wear OS, viene mostrato come widget.
+
+📱 WIDGET PER LA SCHERMATA HOME
+• Prossimo allenamento: cosa prevede il tuo piano
+• Questa settimana: gli allenamenti della settimana e le settimane consecutive
+
+✨ ALLENATORE IA (FACOLTATIVO)
+Ricevi un riassunto dei nuovi piani e un riepilogo di ogni allenamento, scritti interamente sul tuo dispositivo da Gemini Nano. Disponibile solo sui telefoni supportati.
+
+🔒 I TUOI DATI SONO TUOI
+• Nessun account necessario
+• (Opt-in) Backup automatici in una cartella a tua scelta
+• Esporta gli allenamenti in Health Connect e sincronizza il peso corporeo
+• Le segnalazioni degli arresti anomali si possono disattivare
+
+🌅 PENSATA PER ANDROID
+• Design Material 3 Expressive, con colori dinamici
+• Si adatta a telefoni, pieghevoli e tablet
+
+🚫 Nessuna pubblicità
+🚫 Nessun abbonamento
+
+L’app è ancora in fase di sviluppo e può contenere bug. Se ne trovi uno, segnalalo su GitHub: https://github.com/alessioGalatolo/PerfectGymCoach/issues

@@ -1,0 +1,54 @@
+Tired of gym apps that require a subscription just to open the app? Me too.
+
+Elevate Fitness is a free and open source gym workout tracker for your phone and your Wear OS watch. It learns your habits and routines, so you can spend less time on your phone and more time lifting.
+
+🏋🏻‍♂️ PLAN YOUR WORKOUTS
+• Create unlimited custom plans and workouts, with supersets
+• Generate a new plan based on your goal: muscle, strength, endurance or cardio
+• Choose from over 100 exercises with instructions, or create your own
+• Share your plans with friends
+
+✒️ LOG EVERY SET
+• Log weights and reps, including warm-ups, drop sets and sets to failure
+• Smart auto-fill suggests values based on your previous workouts
+• Rest timer between sets
+• Save the gyms you train at and get weight suggestions for each one
+• Control your music without leaving the workout
+
+📊 SEE YOUR PROGRESS
+• Graphs and statistics for your exercises, including estimated 1RM
+• Personal records, achievements and weekly streaks
+• Full workout history and body weight tracking
+
+⌚ WEAR OS APP
+• Start and follow your workout from your wrist, and log sets without taking out your phone
+• See which weight to load next while you rest, and feel a vibration when rest is over
+• Track heart rate and calories
+• Optional tracking of reps, tempo and range of motion for supported exercises
+• Control your music
+The Wear OS app works together with the phone app and needs it to be installed.
+
+⌚ WEAR OS TILE
+Add the "Next workout" tile to your watch to see the upcoming workout of your plan and how many workouts you have done this week. Tap Start to begin, or Resume to go back to a workout in progress. On watches that support Wear OS widgets, it is shown as a widget.
+
+📱 HOME SCREEN WIDGETS
+• Next workout: what is coming up in your plan
+• This week: your workouts of the week and your streak
+
+✨ AI COACH (OPTIONAL)
+Get a summary of your new plans and a recap of each workout, written entirely on your device by Gemini Nano. Only available on supported phones.
+
+🔒 YOUR DATA IS YOURS
+• No account needed
+• (Opt-in) Automatic backups to a folder you choose
+• Export your workouts to Health Connect and sync your body weight
+• Crash reports can be turned off
+
+🌅 DESIGNED FOR ANDROID
+• Material 3 Expressive design, with dynamic colors
+• Adapts to phones, foldables and tablets
+
+🚫 No ads
+🚫 No subscriptions
+
+This app is still in development and may contain bugs. If you find one, please report it on GitHub: https://github.com/alessioGalatolo/PerfectGymCoach/issues
